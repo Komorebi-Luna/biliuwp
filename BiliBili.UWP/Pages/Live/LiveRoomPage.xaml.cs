@@ -528,7 +528,8 @@ namespace BiliBili.UWP.Pages
         }
         private async void GetMyGifts()
         {
-            var m = await liveRoom.GetAllGifts();
+            if (!int.TryParse(_roomid, out var room)) return;
+            var m = await liveRoom.GetMyGifts(room);
             if (m.success)
             {
                 gridview_myGifts.ItemsSource = m.data;

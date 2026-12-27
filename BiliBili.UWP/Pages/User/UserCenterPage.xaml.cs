@@ -130,7 +130,9 @@ namespace BiliBili.UWP.Pages.User
 
         private async void btnRefreshSubmitVideos_Click(object sender, RoutedEventArgs e)
         {
-            await userCenterVM.SubmitVideos.RefreshAsync();
+            if (userCenterVM == null || userCenterVM.Loading) return;
+            if (userCenterVM.SubmitVideos == null) await userCenterVM.GetUserDetail();
+            else await userCenterVM.SubmitVideos.RefreshAsync();
         }
 
         private void pivot_SelectionChanged(object sender, SelectionChangedEventArgs e)

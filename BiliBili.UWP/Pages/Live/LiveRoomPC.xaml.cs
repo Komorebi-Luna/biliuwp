@@ -212,10 +212,7 @@ namespace BiliBili.UWP.Pages.Live
                 _ = ShowAnchorAsync(roomInfo.data);
                 //加载我的信息
                 LoadMyInfo();
-                //加载礼物
-                LoadGifts(roomInfo.data.area_id, roomInfo.data.parent_area_id);
-                //加载我的礼物
-                LoadMyGifts();
+                cd_BuyGiftNum.Visibility = Visibility.Collapsed;
 
                 //读取最近10条弹幕
                 LoadLastMsg();
@@ -272,39 +269,44 @@ namespace BiliBili.UWP.Pages.Live
 
             pr_Loading.Visibility = Visibility.Collapsed;
         }
-        /// <summary>
-        /// 读取礼物列表
-        /// </summary>
-        private async void LoadGifts(int area_id, int parent_area_id)
+        private int giftRequest, bagRequest;
+
+        private void GiftPanel_Opened(object sender, object e)
         {
-            var gifts = await liveRoom.GetRoomGifts(roomId, area_id, parent_area_id);
-            if (gifts.success)
-            {
-                gridview_Gifts.ItemsSource = gifts.data;
-            }
-            else
-            {
-                Utils.ShowMessageToast(gifts.message);
-            }
+            LoadGifts();
+            LoadMyGifts();
         }
-        /// <summary>
-        /// 读取我的包裹
-        /// </summary>
+
+        private void RefreshGifts_Click(object sender, RoutedEventArgs e) => LoadGifts();
+        private void RefreshBag_Click(object sender, RoutedEventArgs e) => LoadMyGifts();
+
+        private async void LoadGifts()
+        {
+            int version = ++giftRequest;
+            var connection = _biliLiveDanmu;
+            gridview_Gifts.ItemsSource = null;
+            giftStatus.Content = "正在读取礼物…";
+            giftStatus.Visibility = Visibility.Visible;
+            var room = DataContext as LiveRoomInfoModel;
+            var gifts = await liveRoom.GetRoomGifts(roomId, room?.area_id ?? 0, room?.parent_area_id ?? 0);
+            if (version != giftRequest || connection == null || connection != _biliLiveDanmu) return;
+            gridview_Gifts.ItemsSource = gifts.data;
+            giftStatus.Content = gifts.success ? "当前直播间暂无可用礼物" : gifts.message;
+            giftStatus.Visibility = gifts.data?.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
+        }
+
         private async void LoadMyGifts()
         {
-            if (ApiHelper.IsLogin())
-            {
-                var mygifts = await liveRoom.GetMyGifts();
-                if (mygifts.success)
-                {
-                    gridview_myGifts.ItemsSource = mygifts.data;
-                }
-                else
-                {
-                    Utils.ShowMessageToast(mygifts.message);
-                }
-
-            }
+            int version = ++bagRequest;
+            var connection = _biliLiveDanmu;
+            gridview_myGifts.ItemsSource = null;
+            bagStatus.Content = "正在读取道具包裹…";
+            bagStatus.Visibility = Visibility.Visible;
+            var gifts = await liveRoom.GetMyGifts(roomId);
+            if (version != bagRequest || connection == null || connection != _biliLiveDanmu) return;
+            gridview_myGifts.ItemsSource = gifts.data;
+            bagStatus.Content = gifts.success ? "道具包裹为空" : gifts.message;
+            bagStatus.Visibility = gifts.data?.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
         }
         /// <summary>
         /// 读取我的信息
@@ -1576,7 +1578,7 @@ namespace BiliBili.UWP.Pages.Live
         private async void btn_SendOk_Buy_Click(object sender, RoutedEventArgs e)
         {
             int onum = 0;
-            if (!int.TryParse(txt_BuyGiftNum.Text, out onum))
+            if (!int.TryParse(txt_BuyGiftNum.Text, out onum) || onum <= 0)
             {
                 Utils.ShowMessageToast("错误的数量", 3000);
                 return;
@@ -1584,6 +1586,11 @@ namespace BiliBili.UWP.Pages.Live
             if ((sender as Button).DataContext is LiveMyGiftsModel)
             {
                 var data = (sender as Button).DataContext as LiveMyGiftsModel;
+                if (data.bag_id <= 0 || onum > data.gift_num)
+                {
+                    Utils.ShowMessageToast("请检查包裹道具和剩余数量");
+                    return;
+                }
                 var results = await liveRoom.SendMyGift(ApiHelper.GetUserId(), uId.ToString(), data.gift_id, onum, data.bag_id, roomId);
                 if (results.success)
                 {
@@ -1605,6 +1612,11 @@ namespace BiliBili.UWP.Pages.Live
                     type = "gold";
                 }
                 var data = (sender as Button).DataContext as AllGiftsModel;
+                if (data == null || type != data.coin_type || data.price <= 0 || (long)data.price * onum > int.MaxValue)
+                {
+                    Utils.ShowMessageToast("请核对礼物价格、数量和赠送类型");
+                    return;
+                }
                 var results = await liveRoom.SendGift(ApiHelper.GetUserId(), uId.ToString(), data.id, onum, roomId, type, data.price);
                 if (results.success)
                 {

@@ -219,7 +219,23 @@
                     <ListView  ItemsSource="{Binding replies}" ItemContainerStyle="{StaticResource replyStyle}"  SelectionMode="None" IsItemClickEnabled="False" ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Hidden">
                         <ListView.ItemTemplate>
                             <DataTemplate>
-                                <StackPanel>
+                                <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="40"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <HyperlinkButton VerticalAlignment="Top" Width="36" Height="36" Padding="2" Tag="{Binding mid}" Click="btn_User_Click" AutomationProperties.Name="{Binding member.uname}">
+                                            <Grid Width="32" Height="32">
+                                                <Ellipse Fill="#307F7F7F"/>
+                                                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE77B;" FontSize="16" Foreground="Gray"/>
+                                                <Ellipse>
+                                                    <Ellipse.Fill>
+                                                        <ImageBrush Stretch="UniformToFill" ImageSource="{Binding member.avatar}"/>
+                                                    </Ellipse.Fill>
+                                                </Ellipse>
+                                            </Grid>
+                                        </HyperlinkButton>
+                                        <StackPanel Grid.Column="1">
                                     <HyperlinkButton Foreground="{Binding Path=member.vip_co}" Tag="{Binding Path=mid}" Click="btn_User_Click">
                                         <StackPanel Orientation="Horizontal"  >
                                             <TextBlock  Text="{Binding Path=member.uname}" VerticalAlignment="Center"></TextBlock>
@@ -297,7 +313,8 @@
                                             <Button x:Name="btn_ReplyAt" Click="btn_ReplyAt_Click" FontSize="12" Padding="4" Width="64" Foreground="White" Background="{ThemeResource Bili-ForeColor}" HorizontalAlignment="Right">回复</Button>
                                         </Grid>
                                     </StackPanel>
-                                </StackPanel>
+                                        </StackPanel>
+                                    </Grid>
                             </DataTemplate>
                           
                         </ListView.ItemTemplate>

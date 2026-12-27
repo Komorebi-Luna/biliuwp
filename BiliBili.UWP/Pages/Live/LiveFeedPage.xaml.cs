@@ -59,92 +59,76 @@ namespace BiliBili.UWP.Pages
                 b_btn_Refresh.Visibility = Visibility.Collapsed;
             }
 
-            if (e.NavigationMode == NavigationMode.New)
-            {
-                LoadData();
-            }
+            LoadData();
         }
 
-        private async void LoadData()
+        private readonly ObservableCollection<LivingModel> live = new ObservableCollection<LivingModel>();
+        private readonly ObservableCollection<NotLivingModel> offline = new ObservableCollection<NotLivingModel>();
+        private readonly HashSet<int> seen = new HashSet<int>();
+        private int version;
+        private bool failed;
+
+        protected override void OnNavigatedFrom(NavigationEventArgs e)
         {
-          
+            ++version;
+            _loadend = true;
+            base.OnNavigatedFrom(e);
+        }
+
+        private void LoadData()
+        {
+            ++version;
             _page = 1;
-            _loading = true;
-            _loadend = false;
-            list_Live.ItemsSource = null;
-            list_UnLive.ItemsSource = null;
-            await LoadLive();
-            LoadUnLive();
+            _loading = _loadend = failed = false;
+            live.Clear();
+            offline.Clear();
+            seen.Clear();
+            list_Live.ItemsSource = live;
+            list_UnLive.ItemsSource = offline;
+            LoadNext();
         }
 
-        /// <summary>
-        /// 加载直播中
-        /// </summary>
-        private async Task LoadLive()
+        private async void LoadNext()
         {
-            pr_Load.Visibility = Visibility.Visible;
-            var data = await liveCenter.GetLiveList();
-            if (data.success)
-            {
-                list_Live.ItemsSource = data.data;
-            }
-            else
-            {
-                Utils.ShowMessageToast(data.message);
-            }
-            pr_Load.Visibility = Visibility.Collapsed;
-        }
-
-        /// <summary>
-        /// 加载未在直播
-        /// </summary>
-        private async void LoadUnLive()
-        {
-            pr_Load.Visibility = Visibility.Visible;
+            if (_loading || _loadend) return;
+            int current = version;
             _loading = true;
-            var data = await liveCenter.GetUnLiveList(_page);
-            if (data.success)
+            pr_Load.Visibility = Visibility.Visible;
+            btn_LoadMore.IsEnabled = false;
+            btn_LoadMore.Content = "正在加载…";
+            try
             {
-                if (data.data == null || data.data.Count == 0)
+                var result = await liveCenter.GetFollowing(_page);
+                if (current != version) return;
+                failed = !result.success;
+                if (failed)
                 {
-                    _loadend = true;
-                    Utils.ShowMessageToast("加载完了");
+                    btn_LoadMore.Content = result.message + " · 重新加载";
                     return;
                 }
-                if (list_UnLive.ItemsSource == null)
-                {
-                    list_UnLive.ItemsSource = data.data;
-                }
-                else
-                {
-                    var ls = (list_UnLive.ItemsSource as ObservableCollection<NotLivingModel>);
-                    foreach (var item in data.data)
-                    {
-                        ls.Add(item);
-                    }
-                }
-
+                int oldCount = seen.Count;
+                foreach (var m in result.data.Live)
+                    if (seen.Add(m.roomid)) live.Add(m);
+                foreach (var m in result.data.Offline)
+                    if (seen.Add(m.roomid)) offline.Add(m);
                 _page++;
+                _loadend = !result.data.More || oldCount == seen.Count;
+                btn_LoadMore.Content = !_loadend ? "加载更多" : seen.Count == 0 ? "暂无关注的主播" : "已加载全部关注";
             }
-            else
+            finally
             {
-                Utils.ShowMessageToast(data.message);
+                if (current == version)
+                {
+                    pr_Load.Visibility = Visibility.Collapsed;
+                    _loading = false;
+                    btn_LoadMore.IsEnabled = !_loadend;
+                }
             }
-            pr_Load.Visibility = Visibility.Collapsed;
-            _loading = false;
-           
         }
-
 
         private void sv_ViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
         {
-            if (sv.VerticalOffset == sv.ScrollableHeight)
-            {
-                if (!_loading && !_loadend)
-                {
-                    LoadUnLive();
-                }
-            }
+            if (!failed && sv.ScrollableHeight > 0 && sv.VerticalOffset >= sv.ScrollableHeight - 1) LoadNext();
         }
 
         private void list_Feed_ItemClick(object sender, ItemClickEventArgs e)
@@ -161,14 +145,14 @@ namespace BiliBili.UWP.Pages
             {
                 d = 3;
             }
-            bor_Width.Width = this.ActualWidth / d - 22;
+            bor_Width.Width = Math.Max(1, this.ActualWidth / Math.Max(1, d) - 22);
         }
 
         private void btn_LoadMore_Click(object sender, RoutedEventArgs e)
         {
             if (!_loading && !_loadend)
             {
-                LoadUnLive();
+                LoadNext();
             }
         }
 

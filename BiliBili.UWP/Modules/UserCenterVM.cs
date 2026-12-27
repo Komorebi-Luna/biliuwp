@@ -58,12 +58,17 @@ namespace BiliBili.UWP.Modules
 
 
 
+        private int detailVersion;
         public async Task GetUserDetail()
         {
+            var request = ++detailVersion;
+            var owner = mid;
+            SubmitVideos = null;
             try
             {
                 Loading = true;
                 var obj = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/web-interface/card?mid=" + mid + "&photo=false", false);
+                if (request != detailVersion) return;
                 if ((int?)obj["code"] == 0 && obj["data"] != null)
                 {
                     var data = obj["data"] as JObject;
@@ -104,9 +109,13 @@ namespace BiliBili.UWP.Modules
                         }
                         catch (Exception) { }
                     }
+                    if (request != detailVersion) return;
                     UserCenterDetail = detail;
                     top_image = "ms-appx:///Assets/Img/toutu.png";
-                    SubmitVideos = new IncrementalLoadingCollection<UserSubmitVideoSource, SubmitVideoItemModel>(new UserSubmitVideoSource(mid), 30);
+                    // The grid can be measured before the collection is bound. Load page one explicitly.
+                    var videos = new IncrementalLoadingCollection<UserSubmitVideoSource, SubmitVideoItemModel>(new UserSubmitVideoSource(owner), 30);
+                    await videos.LoadMoreItemsAsync(30);
+                    if (request == detailVersion) SubmitVideos = videos;
                 }
                 else
                 {
@@ -120,7 +129,7 @@ namespace BiliBili.UWP.Modules
             }
             finally
             {
-                Loading = false;
+                if (request == detailVersion) Loading = false;
             }
         }
 
@@ -168,12 +177,12 @@ namespace BiliBili.UWP.Modules
                             {
                                 aid = ((string)v["aid"]) ?? "",
                                 title = (string)v["title"] ?? "",
-                                pic = (string)(v["pic"] ?? v["cover"]) ?? "",
+                                pic = (string)v["pic"] ?? (string)v["cover"] ?? "",
                                 author = (string)v["author"] ?? "",
                                 description = (string)v["description"] ?? "",
                                 length = (string)v["length"] ?? "",
                                 play = ((string)v["play"]) ?? (((long?)v["stat"]?["view"] ?? 0).ToString()),
-                                video_review = (int?)v["video_review"] ?? (int?)(v["stat"]?["danmaku"]) ?? 0,
+                                video_review = (string)v["video_review"] ?? (string)v["stat"]?["danmaku"] ?? "0",
                                 created = (long?)v["created"] ?? (long?)v["pubdate"] ?? 0,
                                 comment = (int?)v["comment"] ?? 0
                             });
@@ -208,8 +217,8 @@ namespace BiliBili.UWP.Modules
                                     author = (string)it["modules"]?["module_author"]?["name"] ?? "",
                                     description = (string)archive["desc"] ?? "",
                                     length = (string)archive["duration_text"] ?? "",
-                                    play = ((long?)archive["stat"]?["play"] ?? 0).ToString(),
-                                    video_review = (int?)archive["stat"]?["danmaku"] ?? 0,
+                                    play = (string)archive["stat"]?["play"] ?? "0",
+                                    video_review = (string)archive["stat"]?["danmaku"] ?? "0",
                                     created = (long?)it["modules"]?["module_author"]?["pub_ts"] ?? 0
                                 });
                             }
@@ -463,7 +472,7 @@ namespace BiliBili.UWP.Modules
 
             public string pic
             {
-                get { return _pic == null ? "" : _pic.Replace("//", "https://"); }
+                get { return global::BiliBili.UWP.Helper.ClientData7.ImageUrl(_pic); }
                 set { _pic = value; }
             }
             public string description { get; set; }
@@ -472,7 +481,7 @@ namespace BiliBili.UWP.Modules
             public string length { get; set; }
             public string aid { get; set; }
             public long created { get; set; }
-            public int video_review { get; set; }
+            public string video_review { get; set; }
         }
     }
 }

@@ -389,17 +389,7 @@ namespace BiliBili.UWP.Pages
 
         }
 
-        private void txt_desc_Tapped(object sender, TappedRoutedEventArgs e)
-        {
-            if (txt_desc.MaxLines == 3)
-            {
-                txt_desc.MaxLines = 0;
-            }
-            else
-            {
-                txt_desc.MaxLines = 3;
-            }
-        }
+
 
         private void gv_Play_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
@@ -1219,9 +1209,15 @@ namespace BiliBili.UWP.Pages
             this.Frame.Navigate(typeof(UserCenterPage), data.mid);
         }
 
-        private void Txt_desc_RightTapped(object sender, RightTappedRoutedEventArgs e)
+        private void CopyDescription_Click(object sender, RoutedEventArgs e)
         {
-            txt_desc.IsTextSelectionEnabled = !txt_desc.IsTextSelectionEnabled;
+            if (string.IsNullOrWhiteSpace(txt_desc.Text)) return;
+            try
+            {
+                Utils.SetClipboard(txt_desc.Text);
+                Utils.ShowMessageToast("已复制简介");
+            }
+            catch (Exception) { Utils.ShowMessageToast("剪贴板暂时不可用，请重试"); }
         }
 
         private async void Btn_Triple_Click(object sender, RoutedEventArgs e)

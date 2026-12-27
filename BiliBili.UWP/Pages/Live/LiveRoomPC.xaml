@@ -50,7 +50,7 @@
                 </Paragraph>
             </RichTextBlock>
         </DataTemplate>
-        <Flyout x:Name="fy" x:Key="fy_gift" >
+        <Flyout x:Name="fy" x:Key="fy_gift" Opened="GiftPanel_Opened" >
             <StackPanel >
                 <Pivot Width="300" Height="300">
                     <PivotItem Margin="0">
@@ -58,12 +58,12 @@
                             <TextBlock FontSize="16">赠送道具</TextBlock>
                         </PivotItem.Header>
                         <Grid>
-                            <GridView x:Name="gridview_Gifts" HorizontalAlignment="Center" ItemsSource="{Binding roomgifts}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="gridview_Gifts_ItemClick">
+                            <GridView x:Name="gridview_Gifts" HorizontalAlignment="Center" SelectionMode="None" IsItemClickEnabled="True" ItemClick="gridview_Gifts_ItemClick">
                                 <GridView.ItemTemplate>
                                     <DataTemplate>
                                         <Grid>
                                             <StackPanel ToolTipService.ToolTip="{Binding price}">
-                                                <Image Source="{Binding img_basic}" Width="56" ></Image>
+                                                <Image Source="{Binding img_basic}" Width="56" Height="56" ></Image>
                                                 <TextBlock HorizontalAlignment="Center" FontSize="12" Text="{Binding name}" ></TextBlock>
                                                 <TextBlock Foreground="{Binding costColor}" HorizontalAlignment="Center" FontSize="12" Text="{Binding price}" Visibility="Visible"></TextBlock>
                                             </StackPanel>
@@ -75,6 +75,8 @@
                                     </DataTemplate>
                                 </GridView.ItemTemplate>
                             </GridView>
+                            <Button x:Name="giftStatus" Background="Transparent" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    Click="RefreshGifts_Click" ToolTipService.ToolTip="点击重新读取" Content="加载中…" />
 
                         </Grid>
                     </PivotItem>
@@ -88,7 +90,7 @@
                                     <DataTemplate>
                                         <Grid>
                                             <StackPanel ToolTipService.ToolTip="{Binding gift_price}">
-                                                <Image Source="{Binding img}" Width="56" ></Image>
+                                                <Image Source="{Binding img}" Width="56" Height="56" ></Image>
                                                 <TextBlock HorizontalAlignment="Center" FontSize="12" Text="{Binding gift_name}" ></TextBlock>
                                                 <TextBlock HorizontalAlignment="Center" FontSize="12" Visibility="Visible" TextWrapping="Wrap">×<Run  Text="{Binding gift_num}"></Run></TextBlock>
                                             </StackPanel>
@@ -101,6 +103,8 @@
                                 </GridView.ItemTemplate>
 
                             </GridView>
+                            <Button x:Name="bagStatus" Background="Transparent" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    Click="RefreshBag_Click" ToolTipService.ToolTip="点击重新读取" Content="加载中…" />
                         </Grid>
 
                     </PivotItem>

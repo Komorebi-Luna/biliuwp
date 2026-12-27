@@ -123,7 +123,7 @@
                                     </StackPanel>
 
                                     <StackPanel Orientation="Horizontal" Grid.Row="1" Grid.Column="1" Margin="10,0" VerticalAlignment="Center">
-                                        <TextBlock  FontSize="12" Foreground="Gray" TextWrapping="Wrap" MaxLines="2"   VerticalAlignment="Center">关注数:<Run Text="{Binding Path=FansNum}"></Run></TextBlock>
+                                        <TextBlock  FontSize="12" Foreground="Gray" TextWrapping="Wrap" MaxLines="2"   VerticalAlignment="Center">粉丝:<Run Text="{Binding Path=FansNum}"></Run></TextBlock>
                                         <TextBlock  FontSize="12" Margin="10 0" Foreground="Gray" TextWrapping="Wrap" MaxLines="2"   VerticalAlignment="Center"><Run Text="{Binding Path=desc}"></Run></TextBlock>
                                     </StackPanel>
 

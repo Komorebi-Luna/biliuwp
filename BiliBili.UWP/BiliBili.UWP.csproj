@@ -373,6 +373,7 @@
     <Compile Include="Helper\MessageCenter.cs" />
     <Compile Include="Helper\BiliLinks.cs" />
     <Compile Include="Helper\NativeVideo.cs" />
+    <Compile Include="Helper\ClientData7.cs" />
     <Compile Include="Helper\DisplayData.cs" />
     <Compile Include="Helper\QrFrame.cs" />
     <Compile Include="Helper\LivePackets.cs" />

@@ -56,182 +56,58 @@ namespace BiliBili.UWP.Modules
             {
             }
         }
-        public ObservableCollection<AllGiftsModel> allGifts { get; set; }
-
-
-
-        /// <summary>
-        /// 取我的礼物
-        /// </summary>
-        /// <returns></returns>
-        public async Task<ReturnModel> GetAllGifts()
+        public async Task<ReturnModel<ObservableCollection<AllGiftsModel>>> GetRoomGifts(int roomid, int area, int parent)
         {
+            var result = new ReturnModel<ObservableCollection<AllGiftsModel>>();
             try
             {
-                string url = $"https://api.live.bilibili.com/gift/v3/live/gift_config?actionKey=appkey&appkey={ApiHelper.AndroidKey.Appkey}&build={ApiHelper.build}&device=android&mobi_app=android&platform=android&ts={ApiHelper.GetTimeSpan}";
-                url += "&sign=" + ApiHelper.GetSign(url);
-                var results = await WebClientClass.GetResults(new Uri(url));
-                var model = results.ToDynamicJObject();
-
-                if (model.code == 0)
+                var url = $"https://api.live.bilibili.com/xlive/web-room/v1/giftPanel/roomGiftList?platform=pc&room_id={roomid}&area_id={area}&area_parent_id={parent}";
+                var response = await WebAuth.GetJsonAsync(url);
+                if ((int?)response["code"] == 0 && response["data"] is JObject data)
                 {
-                    return new ReturnModel()
-                    {
-                        success = true,
-                        message = "",
-                        data = JsonConvert.DeserializeObject<ObservableCollection<AllGiftsModel>>(model.json["data"].ToString()),
-                    };
+                    result.data = ClientData7.Gifts(data).ToObject<ObservableCollection<AllGiftsModel>>();
+                    result.success = true;
+                    return result;
                 }
-                else
-                {
-                    return new ReturnModel()
-                    {
-                        success = false,
-                        message = model.message
-                    };
-                }
+                result.message = "礼物面板暂不可用（" + (string)response["code"] + "）";
             }
-            catch (Exception ex)
-            {
-                return HandelError(ex);
-
-            }
-        }
-        /// <summary>
-        /// 读取房间的礼物列表
-        /// </summary>
-        /// <param name="roomid"></param>
-        /// <param name="area_v2_id"></param>
-        /// <param name="area_v2_parent_id"></param>
-        /// <returns></returns>
-        public async Task<ReturnModel<ObservableCollection<AllGiftsModel>>> GetRoomGifts(int roomid, int area_v2_id, int area_v2_parent_id)
-        {
-            try
-            {
-                if (allGifts == null)
-                {
-                    var all = await GetAllGifts();
-                    if (!all.success)
-                    {
-                        return new ReturnModel<ObservableCollection<AllGiftsModel>>()
-                        {
-                            success = false,
-                            message = "无法读取礼物"
-                        };
-                    }
-                    allGifts = all.data;
-                }
-                ObservableCollection<AllGiftsModel> roomGifts = new ObservableCollection<AllGiftsModel>();
-                string url = $"https://api.live.bilibili.com/gift/v3/live/room_gift_list?access_key={ApiHelper.access_key}&actionkey=appkey&appkey={ApiHelper.AndroidKey.Appkey}&area_v2_id={area_v2_id}&area_v2_parent_id={area_v2_parent_id}&build={ApiHelper.build}&device=android&mobi_app=android&platform=android&roomid={roomid}&ts={ApiHelper.GetTimeSpan}";
-                url += "&sign=" + ApiHelper.GetSign(url);
-                var results = await WebClientClass.GetResults(new Uri(url));
-                var model = results.ToDynamicJObject();
-                if (model.code == 0)
-                {
-                    foreach (var item in model.json["data"]["list"])
-                    {
-                        var id = item["id"].ToInt32();
-                        roomGifts.Add(allGifts.First(x => x.id == id));
-                    }
-                    roomGifts.Add(allGifts.First(x => x.id == 1));
-                    return new ReturnModel<ObservableCollection<AllGiftsModel>>()
-                    {
-                        success = true,
-                        message = "",
-                        data = roomGifts
-                    };
-                }
-                else
-                {
-                    return new ReturnModel<ObservableCollection<AllGiftsModel>>()
-                    {
-                        success = false,
-                        message = model.message
-                    };
-                }
-            }
-            catch (Exception ex)
-            {
-                return HandelError<ObservableCollection<AllGiftsModel>>(ex);
-
-            }
+            catch (Exception) { result.message = "暂时无法加载礼物，请重试"; }
+            return result;
         }
 
-
-        /// <summary>
-        /// 取我的礼物
-        /// </summary>
-        /// <returns></returns>
-        public async Task<ReturnModel<ObservableCollection<LiveMyGiftsModel>>> GetMyGifts()
+        public async Task<ReturnModel<ObservableCollection<LiveMyGiftsModel>>> GetMyGifts(int roomId)
         {
+            var result = new ReturnModel<ObservableCollection<LiveMyGiftsModel>>();
+            if (!WebAuth.IsLogin()) { result.message = "登录后可查看道具包裹"; return result; }
             try
             {
-
-                if (!ApiHelper.IsLogin())
+                var response = await WebAuth.GetJsonAsync("https://api.live.bilibili.com/xlive/web-room/v1/gift/bag_list?room_id=" + roomId);
+                if ((int?)response["code"] == 0 && response["data"] is JObject data)
                 {
-                    return new ReturnModel<ObservableCollection<LiveMyGiftsModel>>()
+                    result.data = ClientData7.Bag(data).ToObject<ObservableCollection<LiveMyGiftsModel>>();
+                    if (result.data.Any(x => string.IsNullOrEmpty(x.img)))
                     {
-                        message = "请先登录",
-                        success = false
-                    };
-                }
-
-                if (allGifts == null)
-                {
-                    var all = await GetAllGifts();
-                    if (!all.success)
-                    {
-                        return new ReturnModel<ObservableCollection<LiveMyGiftsModel>>()
+                        // A missing icon must not discard a user's entire bag.
+                        try
                         {
-                            success = false,
-                            message = "加载我的包裹失败"
-                        };
+                            var config = await WebAuth.GetJsonAsync("https://api.live.bilibili.com/xlive/web-room/v1/giftPanel/giftConfig?platform=pc&room_id=" + roomId);
+                            var list = config["data"]?["list"] as JArray;
+                            if (list != null)
+                                foreach (var gift in result.data.Where(x => string.IsNullOrEmpty(x.img)))
+                                {
+                                    var item = list.OfType<JObject>().FirstOrDefault(x => ClientData7.Number(x["id"]) == gift.gift_id);
+                                    gift.img = ClientData7.ImageUrl((string)item?["img_basic"]);
+                                }
+                        }
+                        catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex.Message); }
                     }
-                    allGifts = all.data;
+                    result.success = true;
+                    return result;
                 }
-
-                string url = $"https://api.live.bilibili.com/gift/v2/gift/bag_list?access_key={ApiHelper.access_key}&actionKey=appkey&appkey={ApiHelper.AndroidKey.Appkey}&build={ApiHelper.build}&device=android&mobi_app=android&platform=android&ts={ApiHelper.GetTimeSpan}";
-                url += "&sign=" + ApiHelper.GetSign(url);
-
-                var results = await WebClientClass.GetResults(new Uri(url));
-
-                var model = results.ToDynamicJObject();
-                if (model.code == 0)
-                {
-
-                    ObservableCollection<LiveMyGiftsModel> ls = JsonConvert.DeserializeObject<ObservableCollection<LiveMyGiftsModel>>(model.json["data"]["list"].ToString());
-
-                    foreach (var item in ls)
-                    {
-                        item.img = allGifts.FirstOrDefault(x => x.id == item.gift_id).img_basic;
-                    }
-                    return new ReturnModel<ObservableCollection<LiveMyGiftsModel>>()
-                    {
-                        success = true,
-                        message = "",
-                        data = ls
-                    };
-                }
-                else
-                {
-                    return new ReturnModel<ObservableCollection<LiveMyGiftsModel>>()
-                    {
-                        success = false,
-                        message = model.message
-                    };
-                }
-
-
+                result.message = (int?)response["code"] == -101 ? "登录已过期，请重新登录" : "包裹暂不可用（" + (string)response["code"] + "）";
             }
-            catch (Exception ex)
-            {
-                return HandelError<ObservableCollection<LiveMyGiftsModel>>(ex);
-            }
-
-
-
-
-
+            catch (Exception) { result.message = "暂时无法加载包裹，请重试"; }
+            return result;
         }
 
         /// <summary>
@@ -966,7 +842,7 @@ namespace BiliBili.UWP.Modules
         /// <param name="bag_id">包裹ID</param>
         /// <param name="roomid">房间号</param>
         /// <returns></returns>
-        public async Task<ReturnModel> SendMyGift(string uid, string ruid, int gift_id, int gift_num, int bag_id, int roomid)
+        public async Task<ReturnModel> SendMyGift(string uid, string ruid, int gift_id, int gift_num, long bag_id, int roomid)
         {
             try
             {
@@ -1270,7 +1146,7 @@ namespace BiliBili.UWP.Modules
             /// <summary>
             /// Bag_id
             /// </summary>
-            public int bag_id { get; set; }
+            public long bag_id { get; set; }
             /// <summary>
             /// Gift_id
             /// </summary>
@@ -1279,6 +1155,7 @@ namespace BiliBili.UWP.Modules
             /// 辣条
             /// </summary>
             public string gift_name { get; set; }
+            public string name => gift_name;
             /// <summary>
             /// Gift_num
             /// </summary>
@@ -1290,7 +1167,7 @@ namespace BiliBili.UWP.Modules
             /// <summary>
             /// Expire_at
             /// </summary>
-            public int expire_at { get; set; }
+            public long expire_at { get; set; }
             /// <summary>
             /// Count_map
             /// </summary>

@@ -168,7 +168,7 @@
                     <controls:RoundButton x:Name="btnRefreshSubmitVideos" Click="btnRefreshSubmitVideos_Click" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="12">
                         <SymbolIcon Symbol="Refresh" Foreground="White"></SymbolIcon>
                     </controls:RoundButton>
-                    <TextBlock Visibility="{x:Bind Path=userCenterVM.SubmitVideos.Count,Converter={StaticResource display},ConverterParameter=0,Mode=OneWay}"  Foreground="Gray" HorizontalAlignment="Center" VerticalAlignment="Center">什么都没有...</TextBlock>
+                    <TextBlock Visibility="{x:Bind Path=userCenterVM.SubmitVideos.Count,Converter={StaticResource display},ConverterParameter=0,Mode=OneWay}"  Foreground="Gray" HorizontalAlignment="Center" VerticalAlignment="Center">暂无投稿，可点击右下角刷新</TextBlock>
                 </Grid>
                 
             </PivotItem>

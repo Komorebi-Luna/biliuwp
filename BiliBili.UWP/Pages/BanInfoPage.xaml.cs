@@ -107,81 +107,47 @@ namespace BiliBili.UWP.Pages
         }
         protected override void OnNavigatingFrom(NavigatingCancelEventArgs e)
         {
+            ++_loadVersion;
             comment.ClearComment();
             base.OnNavigatingFrom(e);
         }
+        private int _loadVersion;
         private async void GetInfo()
         {
+            int version = ++_loadVersion;
             try
             {
-
                 pr_Load.Visibility = Visibility.Visible;
-                string uri = string.Format("https://api.bilibili.com/pgc/view/app/season?access_key={0}&appkey={1}&build=5341000&platform=android&season_id={2}&ts={3}", ApiHelper.access_key, ApiHelper.AndroidKey.Appkey, _banId, ApiHelper.GetTimeSpan);
-                uri += "&sign=" + ApiHelper.GetSign(uri);
-                string results = await WebClientClass.GetResultsUTF8Encode(new Uri(uri));
-
-                BangumiDataModel model = JsonConvert.DeserializeObject<BangumiDataModel>(results);
-
-                // string results = await WebClientClass.GetResults(new Uri(uri));
-
-
-                if (model.code == 0 || model.code == -404)
+                info.Visibility = Visibility.Collapsed;
+                DataContext = null;
+                gv_Play.ItemsSource = null;
+                cb_Qu.ItemsSource = null;
+                dialog.Visibility = Grid_About.Visibility = pvSection.Visibility = Visibility.Collapsed;
+                btn_CancelLike.Visibility = btn_Like.Visibility = Visibility.Collapsed;
+                WrapPanel_tag.Children.Clear();
+                last_view.Tag = null;
+                last_view.Text = "";
+                string id = Uri.EscapeDataString(_banId);
+                var response = await WebAuth.GetJsonAsync("https://api.bilibili.com/pgc/view/web/season?season_id=" + id);
+                if (version != _loadVersion) return;
+                if ((int?)response["code"] != 0 || !(response["result"] is JObject result))
                 {
-                    Dictionary<string, string> header = new Dictionary<string, string>();
-                    header.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/78.0.3904.108 Safari/537.36");
-                    if (model.code == -404)
-                    {
-                        string eresults = await WebClientClass.GetResultsUTF8Encode(new Uri("https://www.biliplus.com/api/bangumi?season=" + _banId), header);
-                        //eresults = eresults.Replace("ep_id", "episode_id");
-                        //eresults = eresults.Replace("cid", "danmaku");
-                        //eresults = eresults.Replace("aid", "av_id");
-                        model = JsonConvert.DeserializeObject<BangumiDataModel>(eresults);
-
-                        if (model.code != 0)
-                        {
-                            Utils.ShowMessageToast(model.message, 3000);
-                            return;
-                        }
-                    }
-                    else
-                    {
-                        if (model.result.rights.area_limit == 1 || (results.Contains("僅") && results.Contains("地區") && (model.result.episodes == null || model.result.episodes.Count == 0)))
-                        {
-                            //results = await WebClientClass.GetResultsUTF8Encode(new Uri("http://bangumi.bilibili.com/jsonp/seasoninfo/"+ _banId + ".ver?callback=seasonListCallback&jsonp=jsonp&_="));
-
-                            //results = results.Replace("seasonListCallback(", "");
-                            //results = results.Remove(results.Length-2,2);
-                            string eresults = await WebClientClass.GetResultsUTF8Encode(new Uri("https://www.biliplus.com/api/bangumi?season=" + _banId), header);
-                            //eresults = eresults.Replace("ep_id", "episode_id");
-                            //eresults = eresults.Replace("cid", "danmaku");
-                            //eresults = eresults.Replace("aid", "av_id");
-                            eresults = eresults.Replace("index_title", "long_title");
-                            eresults = eresults.Replace("index", "title");
-
-                            List<episodesModel> ep = JsonConvert.DeserializeObject<List<episodesModel>>(JObject.Parse(eresults)["result"]["episodes"].ToString());
-                            model.result.episodes = ep;
-                        }
-                    }
-
+                    Utils.ShowMessageToast((string)response["message"] ?? "番剧详情暂时无法读取，请刷新重试");
+                    return;
+                }
+                if (result["season_id"] != null && (string)result["season_id"] != _banId)
+                {
+                    Utils.ShowMessageToast("返回的番剧与选择不一致，请刷新重试");
+                    return;
+                }
+                var model = new BangumiDataModel { result = ClientData7.Season(result).ToObject<BangumiDataModel>() };
+                {
                     if (model.result.new_ep == null && model.result.newest_ep != null)
                     {
                         model.result.new_ep = model.result.newest_ep;
                     }
 
                     int i = 0;
-                    //model.result.pv_episodes = model.result.episodes.Where(x => x.section_type != 0).ToList();
-                    //model.result.pv_episodes.ForEach(x => {
-                    //    x.orderindex = i; i++;
-                    //    if (x.index==null)
-                    //    {
-                    //        x.index = x.title;
-                    //    }
-                    //    if (x.index_title==null)
-                    //    {
-                    //        x.index_title = x.long_title;
-                    //    }
-                    //});
-
                     if (model.result.episodes != null)
                     {
                         model.result.episodes.ForEach(x =>
@@ -203,26 +169,12 @@ namespace BiliBili.UWP.Pages
                             }
                         });
                         model.result.episodes = model.result.episodes.OrderByDescending(x => x.orderindex).ToList();
-                        //设置下载清晰度
-                        if (model.result.episodes.Count != 0)
-                        {
-                            var data = await PlayurlHelper.GetAnimeQualities(new PlayerModel() {
-                               Aid= model.result.episodes[0].av_id.ToString(), 
-                               Mid= model.result.episodes[0].danmaku.ToString(), 
-                               season_type= model.result.episodes[0].season_type
-                            });
-                            cb_Qu.ItemsSource = data.OrderByDescending(x=>x.qn).ToList();
-                            cb_Qu.SelectedIndex = 0;
-                        }
-
                     }
 
-
-
-                    model.result.detail_media = await GetDetail(model.result.media_id.ToString());
-                    model.result.evaluate = model.result.detail_media.evaluate;
-
                     this.DataContext = model.result;
+                    info.Visibility = Visibility.Visible;
+                    if (model.result.episodes.Count > 0)
+                        _ = LoadQualitiesAsync(model.result.episodes[0], version);
 
 
                     gv_Play.ItemsSource = model.result.episodes;
@@ -243,7 +195,7 @@ namespace BiliBili.UWP.Pages
                     {
                         btn_Like.Visibility = Visibility.Collapsed;
                         btn_CancelLike.Visibility = Visibility.Visible;
-                        if (model.result.user_status.progress != null && model.result.user_status.progress.last_ep_index != "")
+                        if (model.result.user_status.progress != null && model.result.user_status.progress.last_ep_id > 0 && !string.IsNullOrEmpty(model.result.user_status.progress.last_ep_index))
                         {
                             var record = SqlHelper.GetVideoWatchRecord("ep"+model.result.user_status.progress.last_ep_id);
                             if (record == null)
@@ -351,92 +303,40 @@ namespace BiliBili.UWP.Pages
                         Utils.ShowMessageToast("尚未开播或不支持你所在地区", 3000);
                     }
 
-                    if (model.result.payment != null && model.result.payment.dialog != null)
-                    {
-                        dialog.Visibility = Visibility.Visible;
-                        //付费显示弹窗
-                        //MessageDialog dialog = new MessageDialog(model.result.dialog.desc, model.result.dialog.title);
-                        //if (model.result.dialog.btn_left != null)
-                        //{
-                        //    dialog.Commands.Add(new UICommand(model.result.dialog.btn_left.title, (e) =>
-                        //    {
-                        //        if (model.result.dialog.btn_left.type == "pay" || model.result.dialog.btn_left.type == "vip")
-                        //        {
-                        //            Utils.ShowMessageToast("UWP端不支持付费功能，请到网页或手机端购买后观看");
-                        //        }
-                        //    }));
-                        //}
-                        //if (model.result.dialog.btn_right != null)
-                        //{
-                        //    dialog.Commands.Add(new UICommand(model.result.dialog.btn_right.title, (e) =>
-                        //    {
-                        //        if (model.result.dialog.btn_right.type == "pay" || model.result.dialog.btn_right.type == "vip")
-                        //        {
-                        //            Utils.ShowMessageToast("UWP端不支持付费功能，请到网页或手机端购买后观看");
-                        //        }
-                        //    }));
-                        //}
-                        //dialog.Commands.Add(new UICommand("取消"));
-                        //await dialog.ShowAsync();
-                    }
-                    else
-                    {
-                        dialog.Visibility = Visibility.Collapsed;
-                    }
-
-                }
-                else
-                {
-                    Utils.ShowMessageToast(model.message, 3000);
+                    dialog.Visibility = model.result.payment?.dialog == null ? Visibility.Collapsed : Visibility.Visible;
                 }
             }
             catch (Exception ex)
             {
-                if (ex.HResult == -2147012867)
-                {
-                    Utils.ShowMessageToast("检查你的网络连接！", 3000);
-                }
-                else
-                {
-                    Utils.ShowMessageToast("发生错误\r\n" + ex.Message, 3000);
-                }
+                if (version != _loadVersion) return;
+                System.Diagnostics.Debug.WriteLine(ex.Message);
+                Utils.ShowMessageToast(ex is JsonException ? "番剧资料解析失败，请刷新重试" : "番剧详情读取失败，请检查网络或刷新重试", 3000);
             }
             finally
             {
-                Page_SizeChanged(null, null);
-                btn_HideAll_Click(null, null);
-
-                pr_Load.Visibility = Visibility.Collapsed;
+                if (version == _loadVersion)
+                {
+                    Page_SizeChanged(null, null);
+                    btn_HideAll_Click(null, null);
+                    pr_Load.Visibility = Visibility.Collapsed;
+                }
             }
         }
 
-
-        private async Task<BangumiDetailModel> GetDetail(string mediaId)
+        private async Task LoadQualitiesAsync(episodesModel episode, int version)
         {
             try
             {
-                string url = string.Format("https://bangumi.bilibili.com/media/api/detail?appkey={0}&build=5250000&media_id={1}&platform=android&ts={2}", ApiHelper.AndroidKey.Appkey, mediaId, ApiHelper.GetTimeSpan);
-                url += "&sign=" + ApiHelper.GetSign(url);
-                var results = await WebClientClass.GetResults(new Uri(url));
-                BangumiDetailModel bangumiDetailModel = JsonConvert.DeserializeObject<BangumiDetailModel>(results);
-                if (bangumiDetailModel.code == 0)
-                {
-                    return bangumiDetailModel.result;
-                }
-                else
-                {
-                    Utils.ShowMessageToast(bangumiDetailModel.message);
-                    return new BangumiDetailModel();
-                }
-
+                var data = await PlayurlHelper.GetAnimeQualities(new PlayerModel {
+                    Aid = episode.av_id, Mid = episode.danmaku.ToString(),
+                    episode_id = episode.episode_id, season_type = episode.season_type
+                });
+                if (version != _loadVersion || data == null || data.Count == 0) return;
+                cb_Qu.ItemsSource = data.OrderByDescending(x => x.qn).ToList();
+                cb_Qu.SelectedIndex = 0;
             }
-            catch (Exception)
-            {
-                Utils.ShowMessageToast("无法加载内容");
-                return new BangumiDetailModel();
-            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex.Message); }
         }
-
 
         private void Btn_Click1(object sender, RoutedEventArgs e)
         {
@@ -785,6 +685,11 @@ namespace BiliBili.UWP.Pages
         {
             if (gv_Play.SelectedItems.Count == 0)
             {
+                return;
+            }
+            if (!(cb_Qu.SelectedItem is QualityModel))
+            {
+                Utils.ShowMessageToast("下载清晰度尚不可用，请稍后重试");
                 return;
             }
             var info = gv_Play.SelectedItem as episodesModel;
@@ -1205,9 +1110,15 @@ namespace BiliBili.UWP.Pages
             Utils.ShowMessageToast("UWP端不支持付费功能，请到网页或手机端购买后观看");
         }
 
-        private void Txt_desc_RightTapped(object sender, RightTappedRoutedEventArgs e)
+        private void CopyDescription_Click(object sender, RoutedEventArgs e)
         {
-            txt_desc.IsTextSelectionEnabled = !txt_desc.IsTextSelectionEnabled;
+            if (string.IsNullOrWhiteSpace(txt_desc.Text)) return;
+            try
+            {
+                Utils.SetClipboard(txt_desc.Text);
+                Utils.ShowMessageToast("已复制简介");
+            }
+            catch (Exception) { Utils.ShowMessageToast("剪贴板暂时不可用，请重试"); }
         }
 
         private void gv_Pv_ItemClick(object sender, ItemClickEventArgs e)
@@ -1247,6 +1158,7 @@ namespace BiliBili.UWP.Pages
         private void openLastWatch_Click(object sender, RoutedEventArgs e)
         {
             var items = gv_Play.ItemsSource as List<episodesModel>;
+            if (items == null || last_view.Tag == null) return;
             var last_ep = last_view.Tag.ToString();
             var info = items.FirstOrDefault(x => x.episode_id == last_ep);
             if (info==null)
@@ -1422,7 +1334,7 @@ namespace BiliBili.UWP.Pages
     public class BangumiSectionModel
     {
         public int id { get; set; }
-        public int episode_id { get; set; }
+        public long episode_id { get; set; }
         public string title { get; set; }
         public List<episodesModel> episodes { get; set; }
     }
@@ -1448,20 +1360,21 @@ namespace BiliBili.UWP.Pages
         public int pay_pack_paid { get; set; }
         public int sponsor { get; set; }
         public Bangumiuser_statusModel progress { get; set; }
-        public int last_ep_id { get; set; }
+        public long last_ep_id { get; set; }
         public string last_ep_index { get; set; }
         public int last_time { get; set; }
     }
     public class BangumistatModel
     {
-        public int danmakus { get; set; }
-        public int favorites { get; set; }
-        public int views { get; set; }
+        public long danmakus { get; set; }
+        public long favorites { get; set; }
+        public long views { get; set; }
 
         public string PlayCount
         {
             get
             {
+                if (views >= 100000000) return (views / 100000000d).ToString("0.##") + "亿";
                 if (views > 10000)
                 {
                     return ((double)views / 10000).ToString("0.0" + "万");
@@ -1507,7 +1420,7 @@ namespace BiliBili.UWP.Pages
     public class Banguminewest_epModel
     {
         public string desc { get; set; }
-        public int id { get; set; }
+        public long id { get; set; }
         public string index { get; set; }
         public int is_new { get; set; }
     }

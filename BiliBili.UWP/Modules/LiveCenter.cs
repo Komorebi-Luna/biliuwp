@@ -2,6 +2,7 @@
 using BiliBili.UWP.Models;
 using BiliBili.UWP.Modules.LiveCenterModels;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -59,90 +60,39 @@ namespace BiliBili.UWP.Modules
             }
         }
 
-        /// <summary>
-        /// 读取关注的正在直播列表
-        /// </summary>
-        /// <returns></returns>
-        public async Task<ReturnModel<ObservableCollection<LivingModel>>> GetLiveList()
+        public async Task<ReturnModel<FollowPage>> GetFollowing(int page)
         {
+            const int size = 20;
+            var result = new ReturnModel<FollowPage>();
+            if (!WebAuth.IsLogin()) { result.message = "请先登录后查看关注的主播"; return result; }
             try
             {
-                
-                string url = $"https://api.live.bilibili.com/relation/v1/App/LiveHomePage?access_key={ApiHelper.access_key}&actionKey=appkey&appkey={ApiHelper.AndroidKey.Appkey}&build={ApiHelper.build}&device=android&mobi_app=android&platform=android&ts={ApiHelper.GetTimeSpan}";
-                url += "&sign=" + ApiHelper.GetSign(url);
-                var results = await WebClientClass.GetResults(new Uri(url));
-                var model = results.ToDynamicJObject();
-                if (model.code == 0)
+                var response = await WebAuth.GetJsonAsync($"https://api.live.bilibili.com/xlive/web-ucenter/user/following?page={page}&page_size={size}&ignoreRecord=1");
+                if ((int?)response["code"] != 0 || !(response["data"] is JObject data))
                 {
-
-                    ObservableCollection<LivingModel> m = JsonConvert.DeserializeObject<ObservableCollection<LivingModel>>(model.json["data"]["rooms"].ToString());
-                   
-                    return new ReturnModel<ObservableCollection<LivingModel>>()
-                    {
-                        success = true,
-                        message="",
-                        data = m
-                    };
+                    result.message = (int?)response["code"] == -101 ? "登录已失效，请重新登录" : "读取关注主播失败（" + (string)response["code"] + "）";
+                    return result;
                 }
-                else
+                var rows = ClientData7.FollowRooms(data, page, size, out var more);
+                var items = new FollowPage { More = more };
+                foreach (var row in rows)
                 {
-                    return new ReturnModel<ObservableCollection<LivingModel>>()
-                    {
-                        success = false,
-                        message = model.message
-                    };
+                    if ((int)row["live_status"] == 1) items.Live.Add(row.ToObject<LivingModel>());
+                    else items.Offline.Add(row.ToObject<NotLivingModel>());
                 }
-
+                result.data = items;
+                result.success = true;
             }
-            catch (Exception ex)
-            {
-
-                return HandelError<ObservableCollection<LivingModel>>(ex);
-            }
+            catch (Exception) { result.message = "无法读取关注主播，请重试"; }
+            return result;
         }
 
-        /// <summary>
-        /// 读取关注的未在直播列表
-        /// </summary>
-        /// <returns></returns>
-        public async Task<ReturnModel<ObservableCollection<NotLivingModel>>> GetUnLiveList(int page)
+        public class FollowPage
         {
-            try
-            {
-
-                string url = $"https://api.live.bilibili.com/relation/v1/App/UnLiveRooms?access_key={ApiHelper.access_key}&actionKey=appkey&appkey={ApiHelper.AndroidKey.Appkey}&build={ApiHelper.build}&device=android&mobi_app=android&page={page}&pagesize=20&platform=android&ts={ApiHelper.GetTimeSpan}";
-                url += "&sign=" + ApiHelper.GetSign(url);
-                var results = await WebClientClass.GetResults(new Uri(url));
-                var model = results.ToDynamicJObject();
-                if (model.code == 0)
-                {
-
-                    ObservableCollection<NotLivingModel> m = JsonConvert.DeserializeObject<ObservableCollection<NotLivingModel>>(model.json["data"]["rooms"].ToString());
-
-                    return new ReturnModel<ObservableCollection<NotLivingModel>>()
-                    {
-                        success = true,
-                        message = "",
-                        data = m
-                    };
-                }
-                else
-                {
-                    return new ReturnModel<ObservableCollection<NotLivingModel>>()
-                    {
-                        success = false,
-                        message = model.message
-                    };
-                }
-
-            }
-            catch (Exception ex)
-            {
-
-                return HandelError<ObservableCollection<NotLivingModel>>(ex);
-            }
+            public bool More;
+            public List<LivingModel> Live = new List<LivingModel>();
+            public List<NotLivingModel> Offline = new List<NotLivingModel>();
         }
-
     }
     namespace LiveCenterModels
     {
@@ -277,7 +227,7 @@ namespace BiliBili.UWP.Modules
             /// <summary>
             /// Uid
             /// </summary>
-            public int uid { get; set; }
+            public long uid { get; set; }
             /// <summary>
             /// bilibili英雄联盟赛事
             /// </summary>
@@ -286,7 +236,7 @@ namespace BiliBili.UWP.Modules
             /// https://i0.hdslb.com/bfs/face/f07c74fe2a020b33ab1035fea6d3338b6a6e6749.jpg
             /// </summary>
             private string _face;
-            public string face { get { return _face + "@200w.jpg"; } set { _face = value; } }
+            public string face { get { return _face; } set { _face = value; } }
             /// <summary>
             /// LPL夏季赛 SNG vs SS / IG vs OMG
             /// </summary>
@@ -298,7 +248,7 @@ namespace BiliBili.UWP.Modules
             /// <summary>
             /// Online
             /// </summary>
-            public int online { get; set; }
+            public long online { get; set; }
             /// <summary>
             /// 
             /// </summary>
@@ -375,7 +325,7 @@ namespace BiliBili.UWP.Modules
             {
                 get
                 {
-                    return live_desc + "直播了" + area_v2_name;
+                    return string.IsNullOrWhiteSpace(live_desc) ? area_v2_name : live_desc;
                 }
             }
             /// <summary>
@@ -385,7 +335,7 @@ namespace BiliBili.UWP.Modules
             /// <summary>
             /// Uid
             /// </summary>
-            public int uid { get; set; }
+            public long uid { get; set; }
             /// <summary>
             /// 宫本狗雨
             /// </summary>
@@ -394,7 +344,7 @@ namespace BiliBili.UWP.Modules
             /// https://i0.hdslb.com/bfs/face/8c49a758216f9bd14b0046afe48a3514f44126f0.jpg
             /// </summary>
             private string _face;
-            public string face { get { return _face + "@200w.jpg"; } set { _face = value; } }
+            public string face { get { return _face; } set { _face = value; } }
           
             /// <summary>
             /// Special_attention
@@ -423,7 +373,7 @@ namespace BiliBili.UWP.Modules
             /// <summary>
             /// Attentions
             /// </summary>
-            public int attentions { get; set; }
+            public long attentions { get; set; }
             /// <summary>
             /// 电子竞技
             /// </summary>
@@ -450,7 +400,7 @@ namespace BiliBili.UWP.Modules
             public string link { get; set; }
             public string FansNum
             {
-                get { return attentions.ToW(); }
+                get { return attentions > 0 ? attentions.ToW() : "—"; }
             }
 
             public Visibility rounding
