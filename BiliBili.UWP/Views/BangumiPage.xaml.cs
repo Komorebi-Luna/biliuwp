@@ -91,10 +91,12 @@ namespace BiliBili.UWP.Views
                     var items = new List<FollowSeasonModel>();
                     foreach (var it in list.OfType<JObject>())
                     {
-                        var m = it.ToObject<FollowSeasonModel>();
+                        FollowSeasonModel m;
+                        try { m = DisplayData.Season(it).ToObject<FollowSeasonModel>(); }
+                        catch (Newtonsoft.Json.JsonException) { continue; }
                         if (m != null)
                         {
-                            m.status = 1;
+                            m.status = (int?)it["follow_status"] ?? 1;
                             items.Add(m);
                         }
                     }
@@ -102,7 +104,7 @@ namespace BiliBili.UWP.Views
                 }
                 else
                 {
-                    Utils.ShowMessageToast((string)obj["message"] ?? "读取追番列表失败");
+                    Utils.ShowMessageToast(DisplayData.FollowError(obj));
                 }
             }
             catch (Exception ex)

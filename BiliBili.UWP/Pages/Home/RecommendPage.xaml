@@ -42,32 +42,13 @@
 
                     <Grid >
                         <Grid.ContextFlyout>
-                            <Flyout >
-                                <ListView  ItemClick="ListMenu_ItemClick" ItemsSource="{x:Bind Path=three_point_v2}" ScrollViewer.VerticalScrollMode="Disabled" SelectionMode="None" IsItemClickEnabled="True">
-                                    <ListView.ItemTemplate>
-                                        <DataTemplate x:DataType="recommendmodels:RecommendThreePointV2ItemModel">
-                                            <StackPanel MaxWidth="320">
-                                                <TextBlock ><Run Text="{x:Bind title}"></Run><Run Text="{x:Bind subtitle}" Foreground="Gray" FontSize="14"></Run></TextBlock>
-                                                <GridView Visibility="{x:Bind Path=reasons,Converter={StaticResource display}}" ItemClick="ListDislike_ItemClick" Margin="0 4 0 0" ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" IsItemClickEnabled="True"  ItemsSource="{x:Bind reasons}" SelectionMode="None">
-                                                    <GridView.ItemContainerStyle>
-                                                        <Style TargetType="GridViewItem">
-                                                            <Setter Property="Width" Value="120"></Setter>
-                                                            <Setter Property="BorderBrush" Value="#cecece"></Setter>
-                                                            <Setter Property="Foreground" Value="{ThemeResource Bili-FontColor}"></Setter>
-                                                            <Setter Property="BorderThickness" Value="1"></Setter>
-                                                        </Style>
-                                                    </GridView.ItemContainerStyle>
-                                                    <GridView.ItemTemplate>
-                                                        <DataTemplate x:DataType="recommendmodels:RecommendThreePointV2ItemReasonsModel">
-                                                            <TextBlock TextTrimming="CharacterEllipsis" Text="{x:Bind name}"></TextBlock>
-                                                        </DataTemplate>
-                                                    </GridView.ItemTemplate>
-                                                </GridView>
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ListView.ItemTemplate>
-                                </ListView>
-                            </Flyout>
+                            <MenuFlyout>
+                                <MenuFlyoutItem Text="打开视频" Tag="{x:Bind param}" Click="OpenVideo_Click"/>
+                                <MenuFlyoutItem Text="稍后再看" Tag="{x:Bind param}" Click="WatchLater_Click"/>
+                                <MenuFlyoutItem Text="复制视频链接" Tag="{x:Bind param}" Click="CopyLink_Click"/>
+                                <MenuFlyoutSeparator/>
+                                <MenuFlyoutItem Text="本次隐藏" Tag="{x:Bind param}" Click="HideVideo_Click"/>
+                            </MenuFlyout>
                         </Grid.ContextFlyout>
                         <Grid.RowDefinitions>
                             <RowDefinition/>

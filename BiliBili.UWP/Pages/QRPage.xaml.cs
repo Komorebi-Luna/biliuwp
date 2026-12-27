@@ -37,7 +37,9 @@ namespace BiliBili.UWP.Pages
         {
             base.OnNavigatedTo(e);
             _navigatedFrom = false;
+            _scanned = false;
             await InitVideoCaptureAsync();
+            if (_navigatedFrom) { await ReleaseCameraAsync(); return; }
             if (_photoCapture != null)
             {
                 _timer = new DispatcherTimer();
@@ -154,7 +156,7 @@ namespace BiliBili.UWP.Pages
                     LogHelper.WriteLog("初始化低延迟拍照失败", LogType.ERROR, ex);
                 }
 
-                tbkTip.Text = "将二维码图案置于取景框内";
+                tbkTip.Text = _photoCapture == null ? "相机可预览，但无法获取识别帧，请更换摄像头重试" : "将二维码图案置于取景框内";
                 tbkResult.Text = "";
             }
             catch (UnauthorizedAccessException)
@@ -212,31 +214,13 @@ namespace BiliBili.UWP.Pages
                 var localPixels = pixels;
                 var w = width;
                 var h = height;
-                Result result = null;
-                try
-                {
-                    result = await Task.Run(() =>
-                    {
-                        var reader = new BarcodeReader
-                        {
-                            AutoRotate = true,
-                            Options = new ZXing.Common.DecodingOptions
-                            {
-                                TryHarder = true,
-                                PossibleFormats = new[] { BarcodeFormat.QR_CODE }
-                            }
-                        };
-                        return reader.Decode(localPixels, w, h, RGBLuminanceSource.BitmapFormat.BGRA32);
-                    });
-                }
-                catch (Exception) { }
-                if (result != null && !string.IsNullOrEmpty(result.Text))
-                {
-                    await HandleScanResultAsync(result.Text);
-                }
+                var result = await Task.Run(() => QrFrame.Decode(localPixels, w, h));
+                if (!_navigatedFrom && !string.IsNullOrWhiteSpace(result))
+                    await HandleScanResultAsync(result.Trim());
             }
             catch (Exception)
             {
+                if (!_navigatedFrom) tbkTip.Text = "暂时无法读取图像，正在重试";
             }
             finally
             {
@@ -246,35 +230,26 @@ namespace BiliBili.UWP.Pages
 
         private async Task HandleScanResultAsync(string text)
         {
-            if (_scanned) return;
+            if (_scanned || _navigatedFrom) return;
             _scanned = true;
             try
             {
-                await Dispatcher.RunAsync(CoreDispatcherPriority.Normal, async () =>
+                // Never render login QR payloads or turn arbitrary query strings into login URLs.
+                if (Uri.TryCreate(text, UriKind.Absolute, out var address) &&
+                    address.Host.Equals("passport.bilibili.com", StringComparison.OrdinalIgnoreCase))
                 {
-                    tbkResult.Text = text;
-                    if (await MessageCenter.HandelUrl(text))
-                    {
-                        await Task.Delay(300);
-                        if (this.Frame.CanGoBack) this.Frame.GoBack();
-                        return;
-                    }
-                    string oauthKey = Regex.Match(text + "/", @"[?&]oauthKey=(.*?)[/&]").Groups[1].Value;
-                    if (oauthKey.Length != 0)
-                    {
-                        MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(WebPage), "https://passport.bilibili.com/qrcode/h5/login?oauthKey=" + oauthKey);
-                        if (this.Frame.CanGoBack) this.Frame.GoBack();
-                        return;
-                    }
-                    tbkResult.Text = "无法识别的类型：" + text;
-                    await Task.Delay(2000);
-                    _scanned = false;
-                });
+                    tbkResult.Text = "登录二维码请使用哔哩哔哩手机客户端确认";
+                }
+                else if (BiliLinks.Resolve(text) != null && await MessageCenter.HandelUrl(text))
+                {
+                    if (!_navigatedFrom && Frame?.Content == this && Frame.CanGoBack) Frame.GoBack();
+                    return;
+                }
+                else tbkResult.Text = "未识别到支持的哔哩哔哩内容链接";
+                await Task.Delay(2000);
+                if (!_navigatedFrom) tbkResult.Text = "";
             }
-            catch (Exception)
-            {
-                _scanned = false;
-            }
+            finally { _scanned = false; }
         }
 
         private static async Task<DeviceInformation> FindCameraDeviceByPanelAsync(Windows.Devices.Enumeration.Panel desiredPanel)

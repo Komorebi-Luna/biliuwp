@@ -85,12 +85,9 @@ namespace BiliBili.UWP.Modules
             try
             {
 
-                string url = "https://api.bilibili.com/x/v2/history/toview/add";
-                string par = string.Format("aid={3}&access_key={0}&appkey={1}&ts={2}", ApiHelper.access_key, ApiHelper.AndroidKey.Appkey, ApiHelper.GetTimeSpan, aid);
-                par += "&sign=" + ApiHelper.GetSign(par);
-
-                var str = await WebClientClass.PostResults(new Uri(url), par);
-                JObject obj = JObject.Parse(str);
+                if (!WebAuth.IsLogin()) return new ReturnModel { success = false, message = "请先登录" };
+                var obj = await WebAuth.PostFormAsync("https://api.bilibili.com/x/v2/history/toview/add",
+                    new Dictionary<string, string> { { "aid", aid } });
                 if (obj["code"].ToInt32() == 0)
                 {
                     return new ReturnModel() { success = true, message = "" };

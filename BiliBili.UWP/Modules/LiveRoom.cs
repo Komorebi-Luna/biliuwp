@@ -245,29 +245,28 @@ namespace BiliBili.UWP.Modules
             {
                 string url = $"https://api.live.bilibili.com/room/v1/room/get_info?room_id={roomid}";
                 var jObj = await WebAuth.GetJsonAsync(url, false);
-                var model = jObj.ToString().ToDynamicJObject();
-                if (model.code == 0)
+                if ((int?)jObj["code"] != 0 || !(jObj["data"] is JObject data))
+                    return new ReturnModel<LiveRoomInfoModel> { message = "直播间暂时不可用" };
+                // Keep optional and changing fields independent of playback.
+                var m = new LiveRoomInfoModel
                 {
-
-                    LiveRoomInfoModel m = JsonConvert.DeserializeObject<LiveRoomInfoModel>(model.json["data"].ToString().Replace("0000-00-00 00:00:00", "1990-01-01 00:00:00"));
-                    m.UserInfo = await GetUpInfo(m.uid);
-
-                    m.htmldesc = HtmlToRichText(m.description);
-                    return new ReturnModel<LiveRoomInfoModel>()
-                    {
-                        success = true,
-                        message = "",
-                        data = m
-                    };
-                }
-                else
-                {
-                    return new ReturnModel<LiveRoomInfoModel>()
-                    {
-                        success = false,
-                        message = model.message
-                    };
-                }
+                    uid = (long?)data["uid"] ?? 0,
+                    room_id = (int?)data["room_id"] ?? roomid,
+                    short_id = (int?)data["short_id"] ?? 0,
+                    title = (string)data["title"], tags = string.IsNullOrWhiteSpace((string)data["tags"]) ? "暂无标签" : (string)data["tags"],
+                    attention = (int?)data["attention"] ?? 0, online = (int?)data["online"] ?? 0,
+                    live_status = (int?)data["live_status"] ?? 0,
+                    area_id = (int?)data["area_id"] ?? 0, parent_area_id = (int?)data["parent_area_id"] ?? 0,
+                    area_name = (string)data["area_name"], parent_area_name = (string)data["parent_area_name"],
+                    user_cover = (string)data["user_cover"], description = (string)data["description"] ?? ""
+                };
+                try { m.new_pendants = data["new_pendants"]?.ToObject<New_pendants>(); } catch (JsonException) { }
+                if (DateTime.TryParse((string)data["live_time"], out var start)) m.live_time = start;
+                var plain = Regex.Replace(m.description, @"<br\s*/?>|</p>", "\n", RegexOptions.IgnoreCase);
+                plain = System.Net.WebUtility.HtmlDecode(Regex.Replace(plain, "<[^>]*>", "")).Trim();
+                m.description = string.IsNullOrWhiteSpace(plain) ? "主播未填写简介" : plain;
+                m.UserInfo = new LiveUpModel { uid = m.uid, uname = "正在读取主播资料…", verify_type = -1, relation_status = -1 };
+                return new ReturnModel<LiveRoomInfoModel> { success = true, data = m, message = "" };
             }
             catch (Exception ex)
             {
@@ -281,30 +280,50 @@ namespace BiliBili.UWP.Modules
         /// </summary>
         /// <param name="userid"></param>
         /// <returns></returns>
-        public async Task<LiveUpModel> GetUpInfo(int userid)
+        public async Task<LiveUpModel> GetUpInfo(long userid)
         {
+            var m = new LiveUpModel { uid = userid, uname = "UID " + userid, verify_type = -1, relation_status = -1 };
             try
             {
-                string url = $"https://api.live.bilibili.com/live_user/v1/Master/info?uid={userid}";
-                var jObj = await WebAuth.GetJsonAsync(url, false);
-                if ((int?)jObj["code"] != 0) return null;
-                var info = jObj["data"]?["info"] as JObject;
-                if (info == null) return null;
-                var m = new LiveUpModel()
+                var response = await WebAuth.GetJsonAsync($"https://api.live.bilibili.com/live_user/v1/Master/info?uid={userid}");
+                var data = response["data"] as JObject;
+                var info = data?["info"] as JObject;
+                if (info != null)
                 {
-                    uid = (int?)info["uid"] ?? userid,
-                    uname = (string)info["uname"] ?? "",
-                    face = (string)info["face"] ?? "",
-                    level = (int?)info["level"] ?? 0,
-                    level_color = "#FF7F00"
-                };
-                m.lvColor = new SolidColorBrush(Utils.ToColor(m.level_color));
-                return m;
+                    m.uname = (string)info["uname"] ?? m.uname;
+                    m.face = NativeVideo.Secure((string)info["face"]);
+                    m.desc = (string)info["official_verify"]?["desc"];
+                    m.verify_type = (int?)info["official_verify"]?["type"] ?? -1;
+                    var level = data["exp"]?["master_level"];
+                    m.level = (int?)level?["level"] ?? 0;
+                    int rgb = (int?)level?["color"] ?? 0xFF7F00;
+                    m.lvColor = new SolidColorBrush(Color.FromArgb(255, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
+                }
             }
-            catch (Exception)
+            catch (Exception) { /* Retain already parsed fields. */ }
+            if (string.IsNullOrEmpty(m.face))
             {
-                return null;
+                try
+                {
+                    var response = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/web-interface/card?mid=" + userid);
+                    var card = response["data"]?["card"] as JObject;
+                    m.uname = (string)card?["name"] ?? m.uname;
+                    m.face = NativeVideo.Secure((string)card?["face"]);
+                }
+                catch (Exception) { }
             }
+            if (!WebAuth.IsLogin()) m.relation_status = 1;
+            else if (userid != WebAuth.Uid)
+            {
+                try
+                {
+                    var rel = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/relation?fid=" + userid);
+                    if ((int?)rel["code"] == 0 && int.TryParse((string)rel["data"]?["attribute"], out var attr))
+                        m.relation_status = attr == 2 || attr == 6 ? 2 : 1;
+                }
+                catch (Exception) { }
+            }
+            return m;
         }
 
         /// <summary>
@@ -785,7 +804,37 @@ namespace BiliBili.UWP.Modules
         /// </summary>
         /// <param name="uid"></param>
         /// <returns></returns>
-        public async Task<ReturnModel<ObservableCollection<GuardRankListModel>>> GetGuardRank(int uid)
+        public async Task<List<GuardRankListModel>> ReadGuardsAsync(int room, long uid)
+        {
+            var json = await WebAuth.GetJsonAsync($"https://api.live.bilibili.com/xlive/app-room/v2/guardTab/topList?roomid={room}&ruid={uid}&page=1&page_size=30");
+            if ((int?)json["code"] != 0 || !(json["data"] is JObject data)) throw new InvalidOperationException();
+            var top = data["top3"] as JArray ?? new JArray();
+            var rows = data["list"] as JArray ?? new JArray();
+            var result = new List<GuardRankListModel>();
+            var seen = new HashSet<long>();
+            foreach (var row in top.Concat(rows).OfType<JObject>())
+            {
+                var id = (long?)row["uid"] ?? 0;
+                if (id > 0 && !seen.Add(id)) continue;
+                result.Add(new GuardRankListModel {
+                    uid = id, username = (string)row["username"] ?? "匿名用户",
+                    guard_level = (int?)row["guard_level"] ?? 0, rank = (int?)row["rank"] ?? result.Count + 1
+                });
+            }
+            return result;
+        }
+
+        public async Task<List<OnlineRank>> ReadOnlineRankAsync(int room, long uid)
+        {
+            var json = await WebAuth.GetJsonAsync($"https://api.live.bilibili.com/xlive/general-interface/v1/rank/getOnlineGoldRank?roomId={room}&ruid={uid}&page=1&pageSize=30");
+            if ((int?)json["code"] != 0 || !(json["data"]?["OnlineRankItem"] is JArray rows)) throw new InvalidOperationException();
+            return rows.OfType<JObject>().Select((r, i) => new OnlineRank {
+                uname = ((int?)r["userRank"] ?? (i + 1)) + "    " + ((string)r["name"] ?? "匿名用户"),
+                score = (string)r["score"] ?? ""
+            }).ToList();
+        }
+
+        public async Task<ReturnModel<ObservableCollection<GuardRankListModel>>> GetGuardRank(long uid)
         {
             try
             {
@@ -831,7 +880,7 @@ namespace BiliBili.UWP.Modules
         /// <param name="roomid"></param>
         /// <param name="ruid"></param>
         /// <returns></returns>
-        public async Task<ReturnModel<ObservableCollection<RankActivityModel>>> GetRankActivity(int area_v2_id, int area_v2_parent_id, int roomid, int ruid)
+        public async Task<ReturnModel<ObservableCollection<RankActivityModel>>> GetRankActivity(int area_v2_id, int area_v2_parent_id, int roomid, long ruid)
         {
             try
             {
@@ -1475,7 +1524,7 @@ namespace BiliBili.UWP.Modules
             /// <summary>
             /// Uid
             /// </summary>
-            public int uid { get; set; }
+            public long uid { get; set; }
             /// <summary>
             /// Room_id
             /// </summary>
@@ -1601,7 +1650,7 @@ namespace BiliBili.UWP.Modules
             /// <summary>
             /// Pk_id
             /// </summary>
-            public int pk_id { get; set; }
+            public long pk_id { get; set; }
             /// <summary>
             /// Allow_change_area_time
             /// </summary>
@@ -1650,7 +1699,7 @@ namespace BiliBili.UWP.Modules
             /// <summary>
             /// Uid
             /// </summary>
-            public int uid { get; set; }
+            public long uid { get; set; }
             /// <summary>
             /// 两仪滚
             /// </summary>
@@ -1732,7 +1781,7 @@ namespace BiliBili.UWP.Modules
             {
                 get
                 {
-                    if (relation_status != 1)
+                    if (relation_status == 2)
                     {
                         return Visibility.Visible;
                     }
@@ -2223,16 +2272,25 @@ namespace BiliBili.UWP.Modules
 
         }
 
+        public class OnlineRank
+        {
+            public string uname { get; set; }
+            public string score { get; set; }
+            public Visibility show_medal => Visibility.Collapsed;
+            public Visibility show_info => Visibility.Visible;
+            public string info_img => "ms-appx:///Assets/LiveRank/ic_rank_seeds.png";
+            public string rank_img => null;
+        }
         public class GuardRankListModel
         {
             /// <summary>
             /// Uid
             /// </summary>
-            public int uid { get; set; }
+            public long uid { get; set; }
             /// <summary>
             /// Ruid
             /// </summary>
-            public int ruid { get; set; }
+            public long ruid { get; set; }
             /// <summary>
             /// Rank
             /// </summary>

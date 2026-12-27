@@ -373,6 +373,11 @@
     <Compile Include="Helper\MessageCenter.cs" />
     <Compile Include="Helper\BiliLinks.cs" />
     <Compile Include="Helper\NativeVideo.cs" />
+    <Compile Include="Helper\DisplayData.cs" />
+    <Compile Include="Helper\QrFrame.cs" />
+    <Compile Include="Helper\LivePackets.cs" />
+    <Compile Include="Pages\MusicCenterPage.xaml.cs"><DependentUpon>MusicCenterPage.xaml</DependentUpon></Compile>
+    <Page Include="Pages\MusicCenterPage.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
     <Compile Include="Helper\WebAuth.cs" />
     <Compile Include="Helper\ModernBangumi.cs" />
     <Compile Include="Helper\MusicHelper.cs" />

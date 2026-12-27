@@ -1,4 +1,5 @@
 ﻿using BiliBili.UWP.Models;
+using BiliBili.UWP.Helper;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -75,129 +76,43 @@ namespace BiliBili.UWP.Pages
         int _NewPage = 1;
         bool _TJLoading = false;
         bool _NewLoading = false;
-        private async Task GetTJ()
+        private Task GetTJ() => LoadRooms(false);
+        private async void GetNew() => await LoadRooms(true);
+
+        private async Task LoadRooms(bool recent)
         {
+            if (recent ? _NewLoading : _TJLoading) return;
+            if (recent) _NewLoading = true; else _TJLoading = true;
+            var list = recent ? gv_New : gv_TJ;
+            var page = recent ? _NewPage : _TJPage;
+            var sort = recent ? "live_time" : "online";
+            pr_Load.Visibility = Visibility.Visible;
             try
             {
-                _TJLoading = true;
-                pr_Load.Visibility = Visibility.Visible;
-
-                string url =ApiHelper.GetSignWithUrl($"https://api.live.bilibili.com/room/v3/Area/getRoomList?access_key={ ApiHelper.access_key}&actionKey=appkey&appkey={ApiHelper.AndroidKey.Appkey}&area_id=0&build={ApiHelper.build}&cate_id=0&mobi_app=android&page={_TJPage}&page_size=30&parent_area_id=0&platform=android&qn=0&sort_type=online&tag_version=1&ts={ApiHelper.GetTimeSpan}",ApiHelper.AndroidKey);
-
-                string results = await WebClientClass.GetResults(new Uri(url));
-                var m = results.ToDynamicJObject();
-
-                if (m.code == 0)
+                var json = await WebAuth.GetJsonAsync($"https://api.live.bilibili.com/room/v3/Area/getRoomList?area_id=0&parent_area_id=0&page={page}&page_size=30&sort_type={sort}");
+                var rows = json["data"]?["list"] as Newtonsoft.Json.Linq.JArray;
+                if ((int?)json["code"] != 0 || rows == null)
                 {
-
-                    var data = JsonConvert.DeserializeObject<RoomListModel>(m.json["data"].ToString());
-                    if (data.list.Count != 0)
-                    {
-                        if (_TJPage == 1)
-                        {
-                            gv_TJ.ItemsSource = data.list;
-                        }
-                        else
-                        {
-                            foreach (var item in data.list)
-                            {
-                                (gv_TJ.ItemsSource as ObservableCollection<RoomListItem>).Add(item);
-                            }
-                        }
-                        _TJPage++;
-                    }
-                    else
-                    {
-                        Utils.ShowMessageToast("加载完了...", 3000);
-                    }
+                    Utils.ShowMessageToast("直播列表暂时无法加载，请刷新重试");
+                    return;
                 }
-                else
-                {
-                    Utils.ShowMessageToast(m.message, 3000);
-                }
-
+                var rooms = rows.ToObject<List<RoomListItem>>();
+                if (page == 1) list.ItemsSource = new ObservableCollection<RoomListItem>();
+                var items = list.ItemsSource as ObservableCollection<RoomListItem>;
+                if (items == null) return;
+                foreach (var room in rooms)
+                    if (room.roomid > 0 && !items.Any(x => x.roomid == room.roomid)) items.Add(room);
+                if (rooms.Count == 0) Utils.ShowMessageToast("没有更多直播了");
+                else if (recent) _NewPage++; else _TJPage++;
             }
-            catch (Exception ex)
-            {
-                if (ex.HResult == -2147012867)
-                {
-                    Utils.ShowMessageToast("检查你的网络连接！", 3000);
-                }
-                else
-                {
-                    Utils.ShowMessageToast("发生错误\r\n" + ex.Message, 3000);
-                }
-            }
+            catch (Exception) { Utils.ShowMessageToast("读取直播列表失败，请稍后重试"); }
             finally
             {
-                _TJLoading = false;
-                pr_Load.Visibility = Visibility.Collapsed;
-
+                if (recent) _NewLoading = false; else _TJLoading = false;
+                pr_Load.Visibility = (_NewLoading || _TJLoading) ? Visibility.Visible : Visibility.Collapsed;
             }
         }
-  
 
-        private async void GetNew()
-        {
-            try
-            {
-                _NewLoading = true;
-                pr_Load.Visibility = Visibility.Visible;
-
-                string url = ApiHelper.GetSignWithUrl($"https://api.live.bilibili.com/room/v3/Area/getRoomList?access_key={ ApiHelper.access_key}&actionKey=appkey&appkey={ApiHelper.AndroidKey.Appkey}&area_id=0&build={ApiHelper.build}&cate_id=0&mobi_app=android&page={_NewPage}&page_size=30&parent_area_id=0&platform=android&qn=0&sort_type=live_time&tag_version=1&ts={ApiHelper.GetTimeSpan}", ApiHelper.AndroidKey);
-
-                string results = await WebClientClass.GetResults(new Uri(url));
-                var m = results.ToDynamicJObject();
-
-                if (m.code == 0)
-                {
-
-                    var data = JsonConvert.DeserializeObject<RoomListModel>(m.json["data"].ToString());
-                    if (data.list.Count != 0)
-                    {
-                        if (_NewPage == 1)
-                        {
-                            gv_New.ItemsSource = data.list;
-                        }
-                        else
-                        {
-                            foreach (var item in data.list)
-                            {
-                                (gv_New.ItemsSource as ObservableCollection<RoomListItem>).Add(item);
-                            }
-                        }
-                        _NewPage++;
-                    }
-                    else
-                    {
-                        Utils.ShowMessageToast("加载完了...", 3000);
-                    }
-                }
-                else
-                {
-                    Utils.ShowMessageToast(m.message, 3000);
-                }
-
-            }
-            catch (Exception ex)
-            {
-                if (ex.HResult == -2147012867)
-                {
-                    Utils.ShowMessageToast("检查你的网络连接！", 3000);
-                }
-                else
-                {
-                    Utils.ShowMessageToast("发生错误\r\n" + ex.Message, 3000);
-                }
-            }
-            finally
-            {
-                _NewLoading = false;
-                pr_Load.Visibility = Visibility.Collapsed;
-
-            }
-        }
-   
         private async void sv_TJ_ViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
         {
             if (sv_TJ.VerticalOffset == sv_TJ.ScrollableHeight)
@@ -211,7 +126,7 @@ namespace BiliBili.UWP.Pages
 
         private void gv_TJ_ItemClick(object sender, ItemClickEventArgs e)
         {
-            MessageCenter.SendNavigateTo(NavigateMode.Play, typeof(LiveRoomPage), (e.ClickedItem as RoomListItem).roomid);
+            MessageCenter.SendNavigateTo(NavigateMode.Play, typeof(Live.LiveRoomPC), (e.ClickedItem as RoomListItem).roomid);
         }
 
         private void btn_LoadMore_TJ_Click(object sender, RoutedEventArgs e)

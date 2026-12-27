@@ -258,14 +258,14 @@
                     </Grid.RowDefinitions>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock VerticalAlignment="Center" Text="{Binding Path=UserInfo.uname}"></TextBlock>
-                        <Border Margin="8 0" BorderThickness="1" BorderBrush="{Binding Path=UserInfo.lvColor}" CornerRadius="2" VerticalAlignment="Center" Padding="2 0">
+                        <Border x:Name="levelBadge" Visibility="Collapsed" Margin="8 0" BorderThickness="1" BorderBrush="{Binding Path=UserInfo.lvColor}" CornerRadius="2" VerticalAlignment="Center" Padding="2 0">
                             <TextBlock VerticalAlignment="Center" Foreground="{Binding Path=UserInfo.lvColor}" FontSize="12">UP<Run Text="{Binding Path=UserInfo.level}"/></TextBlock>
                         </Border>
 
                     </StackPanel>
 
                     <TextBlock Grid.Row="1" FontSize="14" Foreground="Gray" VerticalAlignment="Center">
-                        人气:<Run x:Name="txt_online"></Run>  粉丝:<Run Text="{Binding Attention}"></Run>
+                        人气:<Run x:Name="txt_online" Text="—"></Run>  粉丝:<Run Text="{Binding Attention}"></Run>
                     </TextBlock>
                 </Grid>
 
@@ -281,6 +281,7 @@
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
+                        <TextBlock x:Name="chatStatus" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="16" TextWrapping="Wrap" Foreground="Gray"/>
                         <ListView x:Name="list_chat" ItemTemplate="{StaticResource chat}" SelectionMode="None" IsItemClickEnabled="False" >
                             <ListView.ItemsPanel>
                                 <ItemsPanelTemplate>
@@ -366,10 +367,12 @@
                                 </HyperlinkButton>
 
                             </Grid>
+                            <TextBlock Margin="4" TextWrapping="Wrap" Text="{Binding title}"/>
+                            <TextBlock Margin="4" Foreground="Gray" Text="{Binding area_name}"/>
                             <TextBlock Margin="4">标签</TextBlock>
-                            <TextBlock Margin="4" Foreground="Gray" Text="{Binding tags}"></TextBlock>
-                            <TextBlock Margin="4">荣誉</TextBlock>
-                            <GridView ItemsSource="{Binding Path=UserInfo.glory_info}" ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Hidden" ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Auto" SelectionMode="None" IsItemClickEnabled="False">
+                            <TextBlock Margin="4" Foreground="Gray" Text="{Binding tags}" TextWrapping="Wrap"></TextBlock>
+                            <TextBlock Margin="4" Visibility="Collapsed">荣誉</TextBlock>
+                            <GridView Visibility="Collapsed" ItemsSource="{Binding Path=UserInfo.glory_info}" ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Hidden" ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Auto" SelectionMode="None" IsItemClickEnabled="False">
                                 <GridView.ItemTemplate>
                                     <DataTemplate>
                                         <HyperlinkButton Padding="0" Margin="0" NavigateUri="{Binding jump_url}">
@@ -397,10 +400,7 @@
                                 </GridView.ItemsPanel>
                             </GridView>
                             <TextBlock Margin="4">简介</TextBlock>
-                            <ContentControl  Grid.Row="2" Grid.Column="1"  Content="{Binding Path=htmldesc}">
-
-                            </ContentControl>
-
+                            <TextBlock Margin="4" TextWrapping="Wrap" Text="{Binding description}" IsTextSelectionEnabled="True"/>
                         </StackPanel>
                     </ScrollViewer>
 
@@ -455,6 +455,7 @@
                                 </Style>
                             </ListView.ItemContainerStyle>
                         </ListView>
+                        <TextBlock Grid.Row="1" x:Name="rankNote" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="Gray"/>
                         <ProgressRing x:Name="pr_RankLoad" Grid.RowSpan="2" Width="56" Height="56" HorizontalAlignment="Center" VerticalAlignment="Center"></ProgressRing>
                     </Grid>
 

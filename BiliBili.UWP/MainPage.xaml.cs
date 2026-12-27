@@ -383,11 +383,12 @@ namespace BiliBili.UWP
                 ScrollViewer scroll = new ScrollViewer()
                 {
                     Content = tx,
-                    MaxHeight = 560,
+                    MaxHeight = Math.Max(100, Math.Min(500, Window.Current.Bounds.Height - 220)),
+                    HorizontalScrollMode = ScrollMode.Disabled,
                     VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                     VerticalScrollMode = ScrollMode.Auto
                 };
-                await new ContentDialog() { Title = "更新日志", Content = scroll, PrimaryButtonText = "知道了", MaxWidth = 620 }.ShowAsync();
+                await new ContentDialog() { Title = "更新日志", Content = scroll, PrimaryButtonText = "知道了", DefaultButton = ContentDialogButton.Primary }.ShowAsync();
 
 
                 SettingHelper.Set_First(false);

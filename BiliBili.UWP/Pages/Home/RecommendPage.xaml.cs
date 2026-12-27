@@ -62,13 +62,6 @@ namespace BiliBili.UWP.Pages.Home
             base.OnNavigatedTo(e);
         }
 
-        private async void ListDislike_ItemClick(object sender, ItemClickEventArgs e)
-        {
-            var reasons = e.ClickedItem as Modules.Home.RecommendModels.RecommendThreePointV2ItemReasonsModel;
-            var threePoint = (sender as GridView).DataContext as Modules.Home.RecommendModels.RecommendThreePointV2ItemModel;
-            await recommendVM.Dislike(threePoint.idx, threePoint, reasons);
-        }
-
         private async void ls_feed_ItemClick(object sender, ItemClickEventArgs e)
         {
             var data = e.ClickedItem as Modules.Home.RecommendModels.RecommendItemModel;
@@ -81,7 +74,7 @@ namespace BiliBili.UWP.Pages.Home
             {
                 return;
             }
-            if (Uri.TryCreate(data.uri, UriKind.Absolute, out var uri) && (uri.Scheme == "https" || uri.Scheme == "http)"))
+            if (Uri.TryCreate(data.uri, UriKind.Absolute, out var uri) && (uri.Scheme == "https" || uri.Scheme == "http"))
             {
                 MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(WebPage), data.uri);
             }
@@ -113,34 +106,39 @@ namespace BiliBili.UWP.Pages.Home
             MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(WebPage), data.uri);
         }
 
-        private async void ListMenu_ItemClick(object sender, ItemClickEventArgs e)
+        private static string MenuAid(object sender)
         {
-            var item = e.ClickedItem as Modules.Home.RecommendModels.RecommendThreePointV2ItemModel;
-         
-            if (item.type == "watch_later")
-            {
-                if (!ApiHelper.IsLogin() && !await Utils.ShowLoginDialog())
-                {
-                    Utils.ShowMessageToast("请先登录");
-                    return;
-                }
+            var id = (sender as MenuFlyoutItem)?.Tag as string;
+            return long.TryParse(id, out long n) && n > 0 ? id : null;
+        }
 
-                var data = (sender as ListView).DataContext as Modules.Home.RecommendModels.RecommendItemModel;
+        private void OpenVideo_Click(object sender, RoutedEventArgs e)
+        {
+            var id = MenuAid(sender);
+            if (id != null) MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(VideoViewPage), id);
+        }
 
-                var result = await toView.AddToView(data.param);
-                if (result.success)
-                {
-                    Utils.ShowMessageToast("添加成功");
-                }
-                else
-                {
-                    Utils.ShowMessageToast(result.message);
-                }
+        private void CopyLink_Click(object sender, RoutedEventArgs e)
+        {
+            var id = MenuAid(sender);
+            if (id == null) return;
+            Utils.SetClipboard("https://www.bilibili.com/video/av" + id);
+            Utils.ShowMessageToast("已复制视频链接");
+        }
 
-            
-                return;
-            }
+        private void HideVideo_Click(object sender, RoutedEventArgs e)
+        {
+            var id = MenuAid(sender);
+            var item = recommendVM.Items?.FirstOrDefault(x => x.param == id);
+            if (item != null) recommendVM.Items.Remove(item);
+        }
 
+        private async void WatchLater_Click(object sender, RoutedEventArgs e)
+        {
+            var id = MenuAid(sender);
+            if (id == null || (!ApiHelper.IsLogin() && !await Utils.ShowLoginDialog())) return;
+            var result = await toView.AddToView(id);
+            Utils.ShowMessageToast(result.success ? "已加入稍后再看" : result.message);
         }
     }
 }

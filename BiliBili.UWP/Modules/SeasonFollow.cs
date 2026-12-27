@@ -62,52 +62,79 @@ namespace BiliBili.UWP.Modules
         /// <summary>
         /// 加载数据
         /// </summary>
+        int revision;
+        public void Reset()
+        {
+            revision++;
+            Page = Total = 0;
+            HasNext = true;
+            Loading = false;
+            Hint = "";
+            FollowList.Clear();
+        }
+
         public async void LoadData()
         {
             if (Loading || !HasNext)
             {
                 return;
             }
-            Page += 1;
+            int request = revision;
             Loading = true;
+            Hint = "";
             try
             {
+                if (!WebAuth.IsLogin() || WebAuth.Uid <= 0)
+                {
+                    Hint = "请重新登录后读取列表";
+                    return;
+                }
                 int type = SeasonType == SeasonType.bangumi ? 1 : 2;
-                var url = "https://api.bilibili.com/x/space/bangumi/follow/list?type=" + type + "&follow_status=" + Status + "&pn=" + Page + "&ps=20&vmid=" + WebAuth.Uid;
-                var obj = await WebAuth.GetJsonAsync(url, false);
-                if ((int?)obj["code"] == 0)
+                int next = Page + 1;
+                var url = $"https://api.bilibili.com/x/space/bangumi/follow/list?type={type}&follow_status={Status}&pn={next}&ps=20&vmid={WebAuth.Uid}";
+                var obj = await WebAuth.GetJsonAsync(url);
+                if (request != revision) return;
+                if ((int?)obj["code"] != 0)
                 {
-                    var data = obj["data"] as JObject;
-                    int total = (int?)data?["total"] ?? 0;
-                    int count = (data?["list"] as JArray)?.Count ?? 0;
-                    Total = total;
-                    HasNext = count >= 20 && FollowList.Count + count < total;
-                    if (data?["list"] is JArray list)
+                    Hint = DisplayData.FollowError(obj);
+                    return;
+                }
+                var data = obj["data"] as JObject;
+                var list = data?["list"] as JArray;
+                if (list == null && (int?)data?["total"] != 0) { Hint = "服务器未返回追番列表，请重试"; return; }
+                list = list ?? new JArray();
+                var batch = new List<FollowSeasonInfo>();
+                foreach (var row in list.OfType<JObject>())
+                {
+                    try
                     {
-                        foreach (var item in list.OfType<JObject>())
-                        {
-                            var info = item.ToObject<FollowSeasonInfo>();
-                            if (info == null) continue;
-                            info._status = Status;
-                            FollowList.Add(info);
-                        }
+                        var info = DisplayData.Season(row).ToObject<FollowSeasonInfo>();
+                        if (info == null || info.season_id <= 0) continue;
+                        info._status = Status == 0 ? ((int?)row["follow_status"] ?? 0) : Status;
+                        batch.Add(info);
                     }
+                    catch (JsonException) { }
                 }
-                else
-                {
-                    if ((int?)obj["code"] == -101) Utils.ShowMessageToast("请先登录");
-                    else Utils.ShowMessageToast((string)obj["message"] ?? "读取追番列表失败");
-                }
+                if (list.Count > 0 && batch.Count == 0) { Hint = "追番数据格式异常，请重试"; return; }
+                foreach (var info in batch)
+                    if (!FollowList.Any(x => x.season_id == info.season_id)) FollowList.Add(info);
+                Page = next;
+                Total = (int?)data?["total"] ?? FollowList.Count;
+                HasNext = list.Count > 0 && (data?["total"] == null ? list.Count >= 20 : next * 20 < Total);
+                if (FollowList.Count == 0) Hint = "此分类暂无内容";
+                else if (batch.Count < list.Count) Hint = "部分条目无法解析";
             }
-            catch (Exception ex)
-            {
-                Utils.ShowMessageToast(HandelError(ex).message);
-            }
-            finally
-            {
-                Loading = false;
-            }
+            catch (Exception) { if (request == revision) Hint = "读取失败，检查网络后点击下方重试"; }
+            finally { if (request == revision) Loading = false; }
         }
+
+        private string _hint = "";
+        public string Hint
+        {
+            get { return _hint; }
+            set { _hint = value; DoPropertyChanged("Hint"); DoPropertyChanged("ActionTitle"); }
+        }
+        public string ActionTitle => string.IsNullOrEmpty(Hint) ? "点击加载更多" : "重新加载";
         /// <summary>
         /// 取消收藏
         /// </summary>
@@ -168,7 +195,7 @@ namespace BiliBili.UWP.Modules
 
         public bool show_badge
         {
-            get { return badge != ""; }
+            get { return !string.IsNullOrEmpty(badge); }
         }
         public int badge_type { get; set; }
         private string _cover;
@@ -218,13 +245,13 @@ namespace BiliBili.UWP.Modules
         public string index_show { get; set; }
 
         public int duration { get; set; }
-        public int id { get; set; }
+        public long id { get; set; }
         public int is_new { get; set; }
     }
     public class FollowSeasonProgress
     {
         public string index_show { get; set; }
-        public int last_ep_id { get; set; }
+        public long last_ep_id { get; set; }
         public int last_time { get; set; }
     }
     public class FollowSeasonAreas

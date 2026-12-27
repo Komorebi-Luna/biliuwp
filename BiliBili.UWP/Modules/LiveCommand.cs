@@ -28,6 +28,13 @@ namespace BiliBili.UWP.Modules
 
         public virtual async void HandelLiveUrl(string url)
         {
+            if (string.IsNullOrWhiteSpace(url)) return;
+            if (Uri.TryCreate(url, UriKind.Absolute, out var link) && link.Host == "live.bilibili.com" &&
+                (link.AbsolutePath.TrimEnd('/') == "/all" || link.AbsolutePath.TrimEnd('/') == "/app/all-live"))
+            {
+                MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(LiveAllPage));
+                return;
+            }
             if (await MessageCenter.HandelUrl(url))
             {
                 return;

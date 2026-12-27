@@ -123,6 +123,11 @@ namespace BiliBili.UWP.Views
         private void ls_Part_ItemClick(object sender, ItemClickEventArgs e)
         {
             var item = e.ClickedItem as RegionModel;
+            if (item.name == "新歌热榜" || (item.uri ?? "").StartsWith("https://music.bilibili.com/h5/music-center", StringComparison.OrdinalIgnoreCase))
+            {
+                MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(MusicCenterPage));
+                return;
+            }
             if (item.name == "放映厅")
             {
                 MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(Pages.Season.SeasonIndexPage),new Modules.Season.SeasonIndexParameter() { 

@@ -55,6 +55,7 @@ namespace BiliBili.UWP.Pages.Live
             liveCenter = new LiveCenter();
             danmu_list = new ObservableCollection<DanmuMsgModel>();
             list_chat.ItemsSource = danmu_list;
+            danmu_list.CollectionChanged += (s, e) => { if (danmu_list.Count > 0) chatStatus.Text = ""; };
         }
 
         private void MessageCenter_Logined()
@@ -106,7 +107,7 @@ namespace BiliBili.UWP.Pages.Live
         //房间号
         int roomId = 0;
         //UPID
-        int uId = 0;
+        long uId = 0;
         //直播播放地址列表
         List<Durl> durls;
         //房间状态
@@ -138,6 +139,7 @@ namespace BiliBili.UWP.Pages.Live
             _biliLiveDanmu.HasDanmu += _biliLiveDanmu_HasDanmu;
             liveRoom = new LiveRoom();
             await LoadRoomInfo();
+            if (_biliLiveDanmu == null || Frame == null) return;
             //}
             if (dispRequest == null)
             {
@@ -149,13 +151,14 @@ namespace BiliBili.UWP.Pages.Live
 
         protected override void OnNavigatingFrom(NavigatingCancelEventArgs e)
         {
-            if (e.NavigationMode == NavigationMode.Back||e.SourcePageType==typeof(BlankPage))
+            if (!e.Cancel)
             {
                 try
                 {
                     Windows.UI.ViewManagement.ApplicationView.GetForCurrentView().ExitFullScreenMode();
                     if (dispRequest != null)
                     {
+                        dispRequest.RequestRelease();
                         dispRequest = null;
                     }
                     if (freeSilverTimer != null && freeSilverTimer.IsEnabled)
@@ -179,11 +182,23 @@ namespace BiliBili.UWP.Pages.Live
         /// <summary>
         /// 加载房间信息
         /// </summary>
+        private async Task ShowAnchorAsync(LiveRoomInfoModel room)
+        {
+            var anchor = await liveRoom.GetUpInfo(room.uid);
+            if (!ReferenceEquals(DataContext, room) || _biliLiveDanmu == null) return;
+            room.UserInfo = anchor;
+            DataContext = null;
+            DataContext = room;
+            levelBadge.Visibility = anchor.level > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
         private async Task LoadRoomInfo()
         {
             pr_Loading.Visibility = Visibility.Visible;
             LoadSetting();
+            var connection = _biliLiveDanmu;
             var roomInfo = await liveRoom.GetRoomInfo(roomId);
+            if (connection == null || connection != _biliLiveDanmu) return;
             if (roomInfo.success)
             {
                 roomId = roomInfo.data.room_id;
@@ -191,6 +206,10 @@ namespace BiliBili.UWP.Pages.Live
                 liveStatus = (LiveStatus)roomInfo.data.live_status;
 
                 this.DataContext = roomInfo.data;
+                txt_online.Text = roomInfo.data.online.ToW();
+                levelBadge.Visibility = Visibility.Collapsed;
+                danmu_list.Clear();
+                _ = ShowAnchorAsync(roomInfo.data);
                 //加载我的信息
                 LoadMyInfo();
                 //加载礼物
@@ -202,7 +221,15 @@ namespace BiliBili.UWP.Pages.Live
                 LoadLastMsg();
 
                 //开始接收弹幕
-                _biliLiveDanmu.Start(roomId, Convert.ToInt64(ApiHelper.GetUserId()));
+                chatStatus.Text = "";
+                if (liveStatus == LiveStatus.Live)
+                {
+                    connection.StatusChanged += message =>
+                    {
+                        if (connection == _biliLiveDanmu) chatStatus.Text = danmu_list.Count == 0 ? message : "";
+                    };
+                    connection.Start(roomId, WebAuth.IsLogin() ? WebAuth.Uid : 0);
+                }
 
                 //判断状态
                 grid_isStop.Visibility = Visibility.Collapsed;
@@ -229,8 +256,14 @@ namespace BiliBili.UWP.Pages.Live
                 HandelFreeSilver();
 
                 //设置排行榜
-                cb_rank_cate.ItemsSource = (await liveRoom.GetRankActivity(roomInfo.data.area_id, roomInfo.data.parent_area_id, roomId, roomInfo.data.uid)).data;
+                cb_rank_cate.ItemsSource = new List<RankActivityModel>
+                {
+                    new RankActivityModel { type = "online", desc = "在线贡献榜" },
+                    new RankActivityModel { type = "week", desc = "七日榜" },
+                    new RankActivityModel { type = "medal", desc = "粉丝榜" }
+                };
                 cb_rank_cate.SelectedIndex = 0;
+                if (pivot.SelectedIndex == 3) LoadGuardRank();
             }
             else
             {
@@ -384,72 +417,50 @@ namespace BiliBili.UWP.Pages.Live
         /// <summary>
         /// 读取排行榜
         /// </summary>
+        private int rankRequest;
         private async void LoadRank()
         {
-            pr_RankLoad.Visibility = Visibility.Visible;
-            var m = cb_rank_cate.SelectedItem as RankActivityModel;
-            if (m.desc == "七日榜")
+            if (!(cb_rank_cate.SelectedItem is RankActivityModel m) || _biliLiveDanmu == null || roomId <= 0 || pivot.SelectedIndex != 2) return;
+            var current = _biliLiveDanmu;
+            int request = ++rankRequest;
+            list_Rank.ItemsSource = null;
+            pr_RankLoad.IsActive = true;
+            rankNote.Text = "";
+            try
             {
-                var data = await liveRoom.GetGiftTop(roomId);
-                if (data.success)
-                {
-                    list_Rank.ItemsSource = data.data;
-                }
-                else
-                {
-                    Utils.ShowMessageToast(data.message);
-                }
-
+                System.Collections.IList rows = null;
+                if (m.type == "online") rows = await liveRoom.ReadOnlineRankAsync(roomId, uId);
+                else if (m.type == "week") rows = (await liveRoom.GetGiftTop(roomId)).data;
+                else if (m.type == "medal") rows = (await liveRoom.GetMedalRankList(roomId)).data;
+                if (current != _biliLiveDanmu || request != rankRequest) return;
+                list_Rank.ItemsSource = rows;
+                if (rows == null) rankNote.Text = "该榜单暂不可用，请切换榜单";
+                else if (rows.Count == 0) rankNote.Text = "暂无榜单数据";
             }
-            else if (m.desc == "粉丝榜")
+            catch (Exception)
             {
-                var data = await liveRoom.GetMedalRankList(roomId);
-                if (data.success)
-                {
-                    list_Rank.ItemsSource = data.data;
-                }
-                else
-                {
-                    Utils.ShowMessageToast(data.message);
-                }
+                if (request == rankRequest) rankNote.Text = "榜单加载失败，请稍后重试";
             }
-            else
-            {
-                var data = await liveRoom.GetOpRank(roomId, m.type);
-                if (data.success)
-                {
-                    list_Rank.ItemsSource = data.data;
-                }
-                else
-                {
-                    Utils.ShowMessageToast(data.message);
-                }
-            }
-            pr_RankLoad.Visibility = Visibility.Collapsed;
+            finally { if (request == rankRequest) pr_RankLoad.IsActive = false; }
         }
-        /// <summary>
-        /// 读取舰队
-        /// </summary>
+
         private async void LoadGuardRank()
         {
-            noGuardRank.Visibility = Visibility.Collapsed;
-            var data = await liveRoom.GetGuardRank(uId);
-            if (data.success)
+            var current = _biliLiveDanmu;
+            if (current == null || uId <= 0) return;
+            noGuardRank.Visibility = Visibility.Visible;
+            noGuardRank.Text = "正在读取舰队…";
+            list_Guard.ItemsSource = null;
+            try
             {
-                list_Guard.ItemsSource = data.data;
-                if (data.data == null || data.data.Count == 0)
-                {
-                    noGuardRank.Visibility = Visibility.Visible;
-                }
+                var rows = await liveRoom.ReadGuardsAsync(roomId, uId);
+                if (current != _biliLiveDanmu) return;
+                list_Guard.ItemsSource = rows;
+                noGuardRank.Text = rows.Count == 0 ? "暂无舰队成员" : "";
             }
-            else
-            {
-                Utils.ShowMessageToast(data.message);
-            }
+            catch (Exception) { if (current == _biliLiveDanmu) noGuardRank.Text = "舰队加载失败，请稍后重试"; }
         }
-        /// <summary>
-        /// 读取设置
-        /// </summary>
+
         private void LoadSetting()
         {
             loadingSetting = true;
@@ -615,30 +626,28 @@ namespace BiliBili.UWP.Pages.Live
         /// <summary>
         /// 读取最近10条弹幕
         /// </summary>
-        private void LoadLastMsg()
+        private async void LoadLastMsg()
         {
-            //var last = await liveRoom.GetLastLiveMsg(roomId);
-            //if (last.success)
-            //{
-            //    foreach (var m in last.data)
-            //    {
-            //        if (m.medalColor != null && m.medalColor != "")
-            //        {
-            //            m.ul_color = new SolidColorBrush(Utils.ToColor(m.ulColor));
-            //        }
-            //        else
-            //        {
-            //            m.ul_color = new SolidColorBrush(Colors.Gray);
-            //        }
-            //        if (m.medalColor != null && m.medalColor != "")
-            //        {
-            //            m.medal_color = new SolidColorBrush(Utils.ToColor(m.medalColor));
-            //        }
-
-            //        list.Items.Add(m);
-            //    }
-            //}
-
+            var current = _biliLiveDanmu;
+            try
+            {
+                var result = await WebAuth.GetJsonAsync($"https://api.live.bilibili.com/xlive/web-room/v1/dM/gethistory?roomid={roomId}&room_type=0");
+                if (current != _biliLiveDanmu || danmu_list.Count != 0 || (int?)result["code"] != 0) return;
+                if (!(result["data"]?["room"] is Newtonsoft.Json.Linq.JArray rows)) return;
+                foreach (var row in rows.Take(20))
+                {
+                    var text = (string)row["text"];
+                    if (string.IsNullOrWhiteSpace(text)) continue;
+                    danmu_list.Add(new DanmuMsgModel
+                    {
+                        username = (string)row["nickname"], text = text, hasUL = Visibility.Collapsed,
+                        uname_color = new SolidColorBrush(Colors.Gray),
+                        content_color = new SolidColorBrush(SettingHelper.Get_Theme() == "Dark" ? Colors.White : Colors.Black)
+                    });
+                }
+                if (danmu_list.Count > 0) chatStatus.Text = "";
+            }
+            catch (Exception) { /* Recent messages are optional. */ }
         }
         /// <summary>
         /// 弹幕事件
@@ -666,7 +675,7 @@ namespace BiliBili.UWP.Pages.Live
                             {
                                 danmu.AddLiveDanmu(m.text, false, Colors.White);
                             }
-                            if (m.medalColor != null && m.medalColor != "")
+                            if (int.TryParse(m.ulColor, out var ulRgb))
                             {
                                 m.ul_color = new SolidColorBrush(Utils.ToColor(m.ulColor));
                             }
@@ -674,7 +683,7 @@ namespace BiliBili.UWP.Pages.Live
                             {
                                 m.ul_color = new SolidColorBrush(Colors.Gray);
                             }
-                            if (m.medalColor != null && m.medalColor != "")
+                            if (int.TryParse(m.medalColor, out var medalRgb))
                             {
                                 m.medal_color = new SolidColorBrush(Utils.ToColor(m.medalColor));
                             }
@@ -765,11 +774,7 @@ namespace BiliBili.UWP.Pages.Live
 
                 await this.Dispatcher.RunAsync(CoreDispatcherPriority.Normal, () =>
                 {
-                    if (danmu_list.Count > slider_Clear.Value)
-                    {
-                        danmu_list.Clear();
-                        GC.Collect();
-                    }
+                    while (danmu_list.Count > Math.Max(20, slider_Clear.Value)) danmu_list.RemoveAt(0);
                 });
 
             }
@@ -1374,6 +1379,7 @@ namespace BiliBili.UWP.Pages.Live
         private async void btn_Refresh_Click(object sender, RoutedEventArgs e)
         {
             media.Stop();
+            _biliLiveDanmu.HasDanmu -= _biliLiveDanmu_HasDanmu;
             _biliLiveDanmu.Dispose();
             _biliLiveDanmu = new BiliLiveDanmu();
             _biliLiveDanmu.HasDanmu += _biliLiveDanmu_HasDanmu;

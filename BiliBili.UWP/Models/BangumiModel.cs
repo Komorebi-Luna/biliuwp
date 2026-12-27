@@ -166,12 +166,12 @@ namespace BiliBili.UWP.Models
 
         public string cover { get; set; }
         public int duration { get; set; }
-        public int id { get; set; }
+        public long id { get; set; }
         public string index_show { get; set; }
     }
     public class FollowSeasonProgressModel
     {
-        public int last_ep_id { get; set; }
+        public long last_ep_id { get; set; }
         public string index_show { get; set; }
     }
 

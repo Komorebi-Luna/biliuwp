@@ -57,6 +57,7 @@ namespace BiliBili.UWP.Pages
                     txt_Header.Text = "我的追剧";
                 }
                 tabs = new List<SeasonTabItem>() {
+                    new SeasonTabItem { id=0, name="全部", seasonFollow=new SeasonFollow(type, 0) },
                     new SeasonTabItem(){
                         id=2,
                         name="在看",
@@ -74,6 +75,8 @@ namespace BiliBili.UWP.Pages
                     },
                 };
                 pivot.ItemsSource = tabs;
+                pivot.SelectedIndex = 0;
+                if (tabs[0].seasonFollow.Page == 0) tabs[0].seasonFollow.LoadData();
                 //Utils.ShowMessageToast("右键或长按可以进行更多操作");
             }
         }
@@ -89,7 +92,7 @@ namespace BiliBili.UWP.Pages
         private void sv_ViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
         {
             var sv = sender as ScrollViewer;
-            if (sv.VerticalOffset >= sv.ScrollableHeight * 0.8)
+            if (sv.ScrollableHeight > 0 && sv.VerticalOffset >= sv.ScrollableHeight * 0.8 && string.IsNullOrEmpty((sv.DataContext as SeasonFollow)?.Hint))
             {
                 (sv.DataContext as SeasonFollow).LoadData();
             }
@@ -113,22 +116,27 @@ namespace BiliBili.UWP.Pages
                 return;
             }
             var item = (pivot.SelectedItem as SeasonTabItem).seasonFollow;
-            if (item.FollowList.Count == 0)
+            if (item.Page == 0)
             {
                 item.LoadData();
             }
         }
 
+        private FollowSeasonInfo menuSeason;
+
+        private void ReloadTabs()
+        {
+            if (tabs == null) return;
+            foreach (var tab in tabs) tab.seasonFollow.Reset();
+            (pivot.SelectedItem as SeasonTabItem)?.seasonFollow.LoadData();
+        }
+
         private async void MenuCancel_Click(object sender, RoutedEventArgs e)
         {
-            var info = (sender as MenuFlyoutItem).DataContext as FollowSeasonInfo;
-
-            var tab= tabs.FirstOrDefault(x => x.id == info._status);
-            var result=await tab.seasonFollow.CancelFollow(info.season_id,info.season_type);
-            if (result.success)
-            {
-                tab.seasonFollow.FollowList.Remove(info);
-            }
+            var info = menuSeason;
+            if (info == null || !(pivot.SelectedItem is SeasonTabItem tab)) return;
+            var result = await tab.seasonFollow.CancelFollow(info.season_id,info.season_type);
+            if (result.success) ReloadTabs();
             else
             {
                 Utils.ShowMessageToast(result.message);
@@ -138,7 +146,7 @@ namespace BiliBili.UWP.Pages
 
         private void Item_Holding(object sender, HoldingRoutedEventArgs e)
         {
-            ShowMenu(sender as Grid);
+            if (e.HoldingState == Windows.UI.Input.HoldingState.Started) ShowMenu(sender as Grid);
         }
 
         private void Item_RightTapped(object sender, RightTappedRoutedEventArgs e)
@@ -150,7 +158,9 @@ namespace BiliBili.UWP.Pages
             menu1.Visibility = Visibility.Visible;
             menu2.Visibility = Visibility.Visible;
             menu3.Visibility = Visibility.Visible;
-            switch ((sender.DataContext as FollowSeasonInfo)._status)
+            menuSeason = sender?.DataContext as FollowSeasonInfo;
+            if (menuSeason == null) return;
+            switch (menuSeason._status)
             {
                 case 1:
                     menu1.Visibility = Visibility.Collapsed;
@@ -170,16 +180,10 @@ namespace BiliBili.UWP.Pages
         private async void MenuMove_Click(object sender, RoutedEventArgs e)
         {
             var status = (sender as MenuFlyoutItem).Tag.ToInt32();
-            var info = (sender as MenuFlyoutItem).DataContext as FollowSeasonInfo;
-
-            var tab = tabs.FirstOrDefault(x => x.id == info._status);
-            var tab_move = tabs.FirstOrDefault(x => x.id == status);
+            var info = menuSeason;
+            if (info == null || !(pivot.SelectedItem is SeasonTabItem tab)) return;
             var result = await tab.seasonFollow.MoveStatus(info.season_id, status);
-            if (result.success)
-            {
-                tab_move.seasonFollow.FollowList.Add(info);
-                tab.seasonFollow.FollowList.Remove(info);
-            }
+            if (result.success) ReloadTabs();
             else
             {
                 Utils.ShowMessageToast(result.message);

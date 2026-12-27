@@ -84,8 +84,9 @@
                                     </ListView.ItemTemplate>
 
                                 </ListView>
+                                <TextBlock Text="{Binding Hint}" TextWrapping="Wrap" HorizontalAlignment="Center" Margin="12,4" Opacity="0.8"/>
                                 <HyperlinkButton FontSize="12" Visibility="{Binding Path=HasNext}"  Click="BtnLoadMore_Click" Foreground="Gray" HorizontalAlignment="Center" Margin="10">
-                                    <TextBlock>点击加载更多</TextBlock>
+                                    <TextBlock Text="{Binding ActionTitle}"/>
                                 </HyperlinkButton>
                             </StackPanel>
 
