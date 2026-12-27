@@ -6,11 +6,40 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using Windows.Foundation;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 
 namespace BiliBili.UWP.Controls
 {
+    public sealed class FeedColumns : Panel
+    {
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            double width = double.IsInfinity(availableSize.Width) ? 1000 : availableSize.Width;
+            var heights = new double[2];
+            foreach (UIElement child in Children)
+            {
+                child.Measure(new Size(width / 2, double.PositiveInfinity));
+                heights[heights[0] <= heights[1] ? 0 : 1] += child.DesiredSize.Height;
+            }
+            return new Size(width, Math.Max(heights[0], heights[1]));
+        }
+
+        protected override Size ArrangeOverride(Size finalSize)
+        {
+            var heights = new double[2];
+            double width = finalSize.Width / 2;
+            foreach (UIElement child in Children)
+            {
+                int column = heights[0] <= heights[1] ? 0 : 1;
+                child.Arrange(new Rect(column * width, heights[column], width, child.DesiredSize.Height));
+                heights[column] += child.DesiredSize.Height;
+            }
+            return finalSize;
+        }
+    }
+
     public sealed partial class ModernDynamicControl : UserControl
     {
         public event EventHandler<string> LoadMore;
@@ -19,15 +48,7 @@ namespace BiliBili.UWP.Controls
         public string Offset { get; set; }
         public bool HasMore { get; set; }
 
-        public sealed class FeedRow
-        {
-            public ModernDynamicItem First { get; set; }
-            public ModernDynamicItem Second { get; set; }
-            public GridLength SecondWidth { get; set; }
-            public Visibility ShowSecond => Second == null ? Visibility.Collapsed : Visibility.Visible;
-        }
-
-        private readonly ObservableCollection<FeedRow> rows = new ObservableCollection<FeedRow>();
+        private readonly ObservableCollection<ModernDynamicItem> rows = new ObservableCollection<ModernDynamicItem>();
         private bool wide, paired;
         private double coverWidth = 140;
 
@@ -44,28 +65,22 @@ namespace BiliBili.UWP.Controls
             if (next == paired && width == coverWidth) return;
             coverWidth = width;
             paired = next;
+            list_dynamic.Visibility = paired ? Visibility.Collapsed : Visibility.Visible;
+            wideFeed.Visibility = paired ? Visibility.Visible : Visibility.Collapsed;
             rows.Clear();
+            list_dynamic.ItemsSource = paired ? null : rows;
+            wideCards.ItemsSource = paired ? rows : null;
             AppendRows(0);
         }
 
         private void AppendRows(int start)
         {
-            if (paired && start % 2 != 0)
-            {
-                rows.RemoveAt(rows.Count - 1);
-                start--;
-            }
             for (int i = start; i < _items.Count; i++)
             {
                 _items[i].CoverWidth = coverWidth;
                 _items[i].ForwardWidth = coverWidth > 140 ? coverWidth : 356;
+                rows.Add(_items[i]);
             }
-            for (int i = start; i < _items.Count; i += paired ? 2 : 1)
-                rows.Add(new FeedRow {
-                    First = _items[i],
-                    Second = paired && i + 1 < _items.Count ? _items[i + 1] : null,
-                    SecondWidth = paired ? new GridLength(1, GridUnitType.Star) : new GridLength(0)
-                });
         }
 
         public ModernDynamicControl()
@@ -96,7 +111,7 @@ namespace BiliBili.UWP.Controls
 
         public void LoadData(ObservableCollection<ModernDynamicItem> items, bool needClear = false)
         {
-            if (needClear || list_dynamic.ItemsSource == null)
+            if (needClear)
             {
                 _items = new ObservableCollection<ModernDynamicItem>();
                 rows.Clear();

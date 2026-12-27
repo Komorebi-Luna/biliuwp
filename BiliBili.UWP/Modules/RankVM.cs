@@ -30,30 +30,6 @@ namespace BiliBili.UWP.Modules
             };
             SelectTypeFilter = TypeFilter[0];
 
-            DayFilter = new List<RankFilterItem>() { 
-                new RankFilterItem()
-                {
-                    id=1,
-                    name="日排行"
-                },
-                new RankFilterItem()
-                {
-                    id=3,
-                    name="3日排行"
-                },
-                new RankFilterItem()
-                {
-                    id=7,
-                    name="周排行"
-                },
-                new RankFilterItem()
-                {
-                    id=30,
-                    name="月排行"
-                }
-            };
-            SelectDayFilter = DayFilter[0];
-
             List<RankRegionModel> regions = new List<RankRegionModel>() { 
                 new RankRegionModel()
                 {
@@ -95,14 +71,6 @@ namespace BiliBili.UWP.Modules
             set { _RegionItems = value; DoPropertyChanged("RegionItems"); }
         }
 
-        private RankFilterItem _SelectDayFilter;
-        public RankFilterItem SelectDayFilter
-        {
-            get { return _SelectDayFilter; }
-            set { _SelectDayFilter = value; }
-        }
-        public List<RankFilterItem> DayFilter { get; set; }
-
         private RankFilterItem _SelectTypeFilter;
         public RankFilterItem SelectTypeFilter
         {
@@ -117,15 +85,26 @@ namespace BiliBili.UWP.Modules
             try
             {
                 Loading = true;
-                var results = await rankAPI.Rank(region.rid, SelectTypeFilter.id, SelectDayFilter.id).Request();
+                var filter = SelectTypeFilter;
+                var results = await rankAPI.Rank(region.rid, filter.id).Request();
                 if (results.status)
                 {
                     var data = await results.GetJson<ApiDataModel<JObject>>();
                     if (data.success)
                     {
-                        var result =  JsonConvert.DeserializeObject<List<RankItemModel>>(data.data["list"].ToString());
+                        if (filter != SelectTypeFilter) return;
+                        var result = data.data["list"].OfType<JObject>().Select(row => {
+                            int seconds = (int?)row["duration"] ?? 0;
+                            return new RankItemModel {
+                                aid = (string)row["aid"], title = (string)row["title"],
+                                pic = Helper.ClientData7.ImageUrl((string)row["pic"]),
+                                author = (string)row["owner"]?["name"], mid = (string)row["owner"]?["mid"],
+                                duration = seconds >= 3600 ? $"{seconds/3600}:{seconds/60%60:00}:{seconds%60:00}" : $"{seconds/60:00}:{seconds%60:00}",
+                                play = (long?)row["stat"]?["view"] ?? 0, video_review = (long?)row["stat"]?["danmaku"] ?? 0,
+                                pts = (int?)row["stat"]?["like"] ?? 0
+                            };
+                        }).ToList();
                         int i = 1;
-                        result = result.Take(36).ToList();
                         foreach (var item in result)
                         {
                             item.rank = i;
@@ -185,7 +164,7 @@ namespace BiliBili.UWP.Modules
         public string duration { get; set; }
         public string pic { get; set; }
         public string title { get; set; }
-        public int video_review { get; set; }
-        public int play { get; set; }
+        public long video_review { get; set; }
+        public long play { get; set; }
     }
 }

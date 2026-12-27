@@ -7,6 +7,68 @@ namespace BiliBili.UWP.Helper
 {
     internal static class ClientData8
     {
+        internal static string RankFace(JObject row)
+        {
+            var user = row["userInfo"] as JObject ?? row["user_info"] as JObject;
+            var face = new[] { (string)row["face"], (string)row["uface"], (string)(user?["base"] as JObject)?["face"], (string)user?["face"] }
+                .FirstOrDefault(x => !string.IsNullOrWhiteSpace(x));
+            return face == null ? "ms-appx:///Assets/avatar/NoAvatar.png" : ClientData7.ImageUrl(face);
+        }
+
+        internal static string PaidMessage(JObject data)
+        {
+            var message = (string)data?["message"];
+            if (string.IsNullOrWhiteSpace(message)) return null;
+            var price = (string)data["price"];
+            return "【醒目留言" + (string.IsNullOrWhiteSpace(price) ? "" : " ¥" + price) + "】" + message;
+        }
+
+        // Each codec has its own CDN suffix and actual quality. Never combine lines across codecs.
+        internal static int LiveLines(JObject play, int requested, List<string> lines, Dictionary<int, string> offered)
+        {
+            if (play == null) return 0;
+            var tracks = play.SelectTokens("stream[*].format[*].codec[*]").OfType<JObject>()
+                .Select(c => new { codec = c, qn = (int?)c["current_qn"] ?? (int?)c["qn"] ?? 0 })
+                .Where(t => t.qn > 0)
+                .OrderByDescending(t => t.qn == requested).ThenByDescending(t => t.qn)
+                .ThenByDescending(t => (string)t.codec["codec_name"] == "avc");
+            foreach (var track in tracks)
+            {
+                var path = (string)track.codec["base_url"];
+                if (string.IsNullOrWhiteSpace(path)) continue;
+                var urls = track.codec["url_info"];
+                foreach (var info in (urls as JArray ?? new JArray(urls ?? new JObject())).OfType<JObject>())
+                {
+                    var host = (string)info["host"];
+                    var url = host + path + (string)info["extra"];
+                    if (!string.IsNullOrWhiteSpace(host) && Uri.TryCreate(url, UriKind.Absolute, out var uri)
+                        && (uri.Scheme == "https" || uri.Scheme == "http") && !lines.Contains(url)) lines.Add(url);
+                }
+                if (lines.Count == 0) continue;
+                var allowed = (track.codec["accept_qn"] as JArray ?? new JArray()).Values<int>().Concat(new[] { track.qn });
+                foreach (var qn in allowed.Where(x => x > 0).Distinct())
+                {
+                    var description = (play["g_qn_desc"] as JArray)?.OfType<JObject>().FirstOrDefault(d => (int?)d["qn"] == qn);
+                    var label = (string)description?["desc"];
+                    offered[qn] = !string.IsNullOrWhiteSpace(label) ? label :
+                        qn == 10000 ? "原画" : qn == 400 ? "蓝光" : qn == 250 ? "超清" : qn == 150 ? "高清" : qn == 80 ? "流畅" : "清晰度 " + qn;
+                }
+                return track.qn;
+            }
+            return 0;
+        }
+
+        internal static void NormalizeOrder(JObject item)
+        {
+            if (item["order"] is JObject) return;
+            var label = (string)item["order"] ?? (string)item["index_show"] ?? "";
+            var score = (string)item["score"];
+            item["order"] = new JObject {
+                ["type"] = (string)item["order_type"] == "4" && !string.IsNullOrEmpty(score) ? "score" : "follow",
+                ["follow"] = label, ["score"] = score
+            };
+        }
+
         internal static string CacheLabel(int qn, int mode, uint height = 0)
         {
             var value = qn > 0 ? Quality(qn, null, mode) : height > 0 ? height + "P" : "";

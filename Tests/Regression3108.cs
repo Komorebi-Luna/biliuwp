@@ -1,5 +1,6 @@
 ﻿using BiliBili.UWP.Helper;
 using System;
+using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 class Regression3108 {
     static void Check(bool pass,string label) {
@@ -22,6 +23,26 @@ class Regression3108 {
         Check(ClientData8.MediaNames(new[]{"audio.m4s","000.mp4"},dash).Length==0,"missing video with stale mp4");
         Check(ClientData8.MediaNames(new[]{"000.flv"},new[]{"000.flv","001.flv"}).Length==0,"missing segment");
         Check(ClientData8.MediaNames(new[]{"000.MP4","thumb.jpg"},null).Length==1,"MP4 and cover");
+        var film=JObject.Parse("{order:'100万追剧'}");
+        ClientData8.NormalizeOrder(film);
+        Check((string)film["order"]["follow"]=="100万追剧","new index order");
+        film=JObject.Parse("{order:{score:'9.6'}}");
+        ClientData8.NormalizeOrder(film);
+        Check((string)film["order"]["score"]=="9.6","legacy index order");
+        Check(ClientData8.CacheLabel(116,1)=="1080P+（已缓存）" && ClientData8.CacheLabel(0,0,720)=="720P（已缓存）","cache quality");
+        Check(ClientData8.RankFace(JObject.Parse("{face:'',userInfo:{base:{face:'//i0.hdslb.com/a'}}}"))=="https://i0.hdslb.com/a","nested rank avatar");
+        Check(ClientData8.PaidMessage(JObject.Parse("{price:30,message:'加油'}"))=="【醒目留言 ¥30】加油","super chat");
+        bool more;
+        var follows=ClientData7.FollowRooms(JObject.Parse("{list:[{room_info:{room_id:23,cover_from_user:'',keyframe:'//img.test/frame',title:'Live'}}]}"),1,20,out more);
+        Check((string)follows[0]["cover"]=="https://img.test/frame" && !more,"live cover fallback");
+        var live=JObject.Parse("{g_qn_desc:[{qn:250,desc:'超清'}],stream:[{format:[{codec:[{current_qn:80,base_url:'/a',url_info:[{host:'https://low.test'}]},{current_qn:10000,accept_qn:[10000,250,80],base_url:'/b',url_info:[{host:'https://hi.test',extra:'?k=1'}]}]}]}]}");
+        var lines=new List<string>();
+        var offered=new Dictionary<int,string>();
+        Check(ClientData8.LiveLines(live,10000,lines,offered)==10000 && lines.Count==1 && lines[0]=="https://hi.test/b?k=1" && offered[250]=="超清","live actual lines and offered quality");
+        lines.Clear(); offered.Clear();
+        Check(ClientData8.LiveLines(live,80,lines,offered)==80 && lines.Count==1 && lines[0]=="https://low.test/a","manual live quality");
+        lines.Clear(); offered.Clear();
+        Check(ClientData8.LiveLines(live,400,lines,offered)==10000 && !offered.ContainsKey(400),"no false quality");
         var fields=new JArray();
         for(int i=0;i<16;i++)fields.Add(0);
         fields[15]=new JObject{["extra"]="{emots:{'[委屈]':{url:'//i0.hdslb.com/a.png'},'[坏]':{url:'https://i0.hdslb.com.fake.org/b'}}}"};

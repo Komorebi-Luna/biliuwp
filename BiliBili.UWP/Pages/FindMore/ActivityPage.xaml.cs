@@ -68,7 +68,8 @@ namespace BiliBili.UWP.Pages
                 var list = root["data"]?["list"] as JArray ?? new JArray();
                 foreach (var row in list.OfType<JObject>())
                 {
-                    var link = (string)row["pc_url"] ?? (string)row["h5_url"] ?? "";
+                    var link = ClientData7.ImageUrl((string)row["pc_url"]);
+                    if (string.IsNullOrWhiteSpace(link)) link = ClientData7.ImageUrl((string)row["h5_url"]);
                     if (string.IsNullOrWhiteSpace(link)) continue;
                     grid_View.Items.Add(new ActivityModel
                     {
@@ -101,31 +102,22 @@ namespace BiliBili.UWP.Pages
             }
         }
 
-        private void list_Topic_ItemClick(object sender, ItemClickEventArgs e)
+        private async void list_Topic_ItemClick(object sender, ItemClickEventArgs e)
         {
-            if (Regex.IsMatch(((ActivityModel)e.ClickedItem).link, "/video/av(.*)?[/|+](.*)?"))
+            var link = (e.ClickedItem as ActivityModel)?.link;
+            if (!Uri.TryCreate(link, UriKind.Absolute, out var uri) || (uri.Scheme != "https" && uri.Scheme != "http")) return;
+            try
             {
-                string a = Regex.Match(((ActivityModel)e.ClickedItem).link, "/video/av(.*)?[/|+](.*)?").Groups[1].Value;
-                MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(VideoViewPage), a);
+                if (await Windows.System.Launcher.LaunchUriAsync(uri)) return;
             }
-            else
-            {
-                if (Regex.IsMatch(((ActivityModel)e.ClickedItem).link, @"live.bilibili.com/(.*?)"))
-                {
-                    string a = Regex.Match(((ActivityModel)e.ClickedItem).link + "a", "live.bilibili.com/(.*?)a").Groups[1].Value;
-                    // livePlayVideo(a);
-                }
-                else
-                {
-                    this.Frame.Navigate(typeof(WebPage), new object[] { ((ActivityModel)e.ClickedItem).link });
-                }
-            }
+            catch (Exception) { }
+            Utils.ShowMessageToast("无法打开活动页面");
         }
 
         private void Page_SizeChanged(object sender, SizeChangedEventArgs e)
         {
             int i = Convert.ToInt32(this.ActualWidth / 400);
-            bor_Width.Width = this.ActualWidth / i - 12;
+            bor_Width.Width = Math.Max(1, this.ActualWidth / Math.Max(1, i) - 12);
         }
 
         private void sv_ViewChanged(object sender, ScrollViewerViewChangedEventArgs e)

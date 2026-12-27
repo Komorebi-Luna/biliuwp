@@ -212,36 +212,17 @@ namespace BiliBili.UWP.Modules
         {
             try
             {
+                if (quality <= 0) quality = 10000;
                 var url = $"https://api.live.bilibili.com/xlive/web-room/v2/index/getRoomPlayInfo?room_id={roomid}&protocol=0,1&format=0,1,2&codec=0,1&qn={quality}&platform=web&ptype=8";
                 var obj = await WebAuth.GetJsonAsync(url, false);
                 var play = obj["data"]?["playurl_info"]?["playurl"] as JObject;
-                var streams = play?["stream"] as JArray;
-                var model = new LivePlayUrlsModel { durl = new List<Durl>(), quality_description = new List<quality_description_item>() };
-                var qualities = new HashSet<int>();
-                if (streams != null)
-                {
-                    foreach (var stream in streams.OfType<JObject>())
-                    foreach (var format in (stream["format"] as JArray ?? new JArray()).OfType<JObject>())
-                    foreach (var codec in (format["codec"] as JArray ?? new JArray()).OfType<JObject>())
-                    {
-                        int qn = (int?)codec["current_qn"] ?? (int?)codec["qn"] ?? 0;
-                        if (qn <= 0) continue;
-                        qualities.Add(qn);
-                        var infos = codec["url_info"] as JArray;
-                        if (infos == null && codec["url_info"] is JObject one) infos = new JArray(one);
-                        foreach (var info in (infos ?? new JArray()).OfType<JObject>())
-                        {
-                            var host = (string)info["host"] ?? "";
-                            var baseUrl = (string)codec["base_url"] ?? "";
-                            var extra = (string)info["extra"] ?? "";
-                            var full = host + baseUrl + extra;
-                            if (!string.IsNullOrEmpty(full)) model.durl.Add(new Durl { url = full, order = model.durl.Count + 1 });
-                        }
-                    }
-                }
-                foreach (var qn in qualities.OrderBy(x => x))
-                    model.quality_description.Add(new quality_description_item { qn = qn, desc = ClientData8.Quality(qn, null, SettingHelper.QualityStyle) });
-                model.current_qn = quality > 0 && qualities.Contains(quality) ? quality : qualities.OrderBy(x => x).LastOrDefault();
+                var lines = new List<string>();
+                var offered = new Dictionary<int, string>();
+                var model = new LivePlayUrlsModel();
+                model.current_qn = ClientData8.LiveLines(play, quality, lines, offered);
+                model.durl = lines.Select((urlValue, i) => new Durl { url = urlValue, order = i + 1 }).ToList();
+                model.quality_description = offered.OrderByDescending(x => x.Key)
+                    .Select(x => new quality_description_item { qn = x.Key, desc = x.Value }).ToList();
                 if (model.durl.Count > 0)
                 {
                     for (int i = 0; i < model.durl.Count; i++) model.durl[i].display = "线路" + (i + 1);
@@ -750,7 +731,7 @@ namespace BiliBili.UWP.Modules
             if ((int?)json["code"] != 0 || !(json["data"]?["OnlineRankItem"] is JArray rows)) throw new InvalidOperationException();
             return rows.OfType<JObject>().Select((r, i) => new OnlineRank {
                 uname = ((int?)r["userRank"] ?? (i + 1)) + "    " + ((string)r["name"] ?? (string)r["uname"] ?? "匿名用户"),
-                face = (string)r["face"] ?? (string)r["uface"] ?? "",
+                face = ClientData8.RankFace(r),
                 score = (string)r["score"] ?? ""
             }).ToList();
         }

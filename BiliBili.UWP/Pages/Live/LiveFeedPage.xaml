@@ -32,58 +32,41 @@
         </Grid>
         <ScrollViewer Grid.Row="1"  x:Name="sv" ViewChanged="sv_ViewChanged">
             <StackPanel>
-                <Border x:Name="bor_Width" Background="Gray" Width="300"></Border>
-                <GridView  x:Name="list_Live"  ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" SelectionMode="None" IsItemClickEnabled="True"  ItemClick="list_Live_ItemClick">
-                    <GridView.Header>
-                        <TextBlock Margin="8" FontSize="18">直播中</TextBlock>
-                    </GridView.Header>
-                    <GridView.ItemContainerStyle>
-                        <Style TargetType="GridViewItem">
-                            <!--<Setter Property="BorderThickness" Value="0,0,0,1"></Setter>
-                                    <Setter Property="BorderBrush" Value="#FFCBCBCB"></Setter>-->
-                            <Setter Property="Background" Value="{ThemeResource Bili-List-Background}"></Setter>
-                            <Setter Property="Margin" Value="5"></Setter>
-                        </Style>
-                    </GridView.ItemContainerStyle>
+                <Border x:Name="bor_Width" Visibility="Collapsed" Width="300" Height="169"></Border>
+                <TextBlock x:Name="liveCount" Margin="12 10 12 4" FontSize="18" FontWeight="SemiBold">我的关注</TextBlock>
+                <ListView x:Name="liveStrip" SelectionMode="None" IsItemClickEnabled="True" ItemClick="list_Live_ItemClick"
+                          ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                          ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                    <ListView.ItemsPanel>
+                        <ItemsPanelTemplate><ItemsStackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                    </ListView.ItemsPanel>
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Width="76" Margin="0 6 0 12">
+                                <Rectangle style8:AvatarShape.Enabled="True" Width="54" Height="54" Stroke="#FB7299" StrokeThickness="2">
+                                    <Rectangle.Fill><ImageBrush ImageSource="{Binding face}" Stretch="UniformToFill"/></Rectangle.Fill>
+                                </Rectangle>
+                                <TextBlock Text="{Binding uname}" TextTrimming="CharacterEllipsis" TextAlignment="Center" FontSize="12" Margin="0 6 0 0"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+                <GridView x:Name="list_Live" ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" SelectionMode="None" IsItemClickEnabled="True" ItemClick="list_Live_ItemClick">
                     <GridView.ItemTemplate>
                         <DataTemplate>
-                            <Border Width="{Binding ElementName=bor_Width,Path=Width}" Margin="5">
-                                <Grid >
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="auto"></ColumnDefinition>
-                                        <ColumnDefinition></ColumnDefinition>
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition ></RowDefinition>
-                                        <RowDefinition ></RowDefinition>
-                                    </Grid.RowDefinitions>
-                                    <Rectangle style8:AvatarShape.Enabled="True" Width="56" Height="56" Grid.RowSpan="2">
-                                        <Rectangle.Fill>
-                                            <ImageBrush Stretch="Fill" ImageSource="{Binding face}"/>
-                                        </Rectangle.Fill>
-
-                                    </Rectangle>
-                                    <StackPanel  Margin="10,0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding uname}"  FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" MaxLines="2"></TextBlock>
-                                        <Grid Background="#FFDF85A0" Padding="5 2" Margin="5 0" >
-                                            <TextBlock Foreground="White" FontSize="12" >直播中</TextBlock>
-                                        </Grid>
-                                    </StackPanel>
-
-                                    <StackPanel Orientation="Horizontal" Grid.Row="1" Grid.Column="1" Margin="10,0" VerticalAlignment="Center">
-                                        <TextBlock  FontSize="12" Foreground="Gray" TextWrapping="Wrap" MaxLines="2"   VerticalAlignment="Center">分区:<Run Text="{Binding Path=area_v2_name}"></Run></TextBlock>
-                                        <TextBlock  FontSize="12" Margin="10 0" Foreground="Gray" TextWrapping="Wrap" MaxLines="2"   VerticalAlignment="Center">人气:<Run Text="{Binding Path=Online}"></Run></TextBlock>
-                                    </StackPanel>
-
+                            <StackPanel Width="{Binding ElementName=bor_Width,Path=Width}" Margin="5" Background="{ThemeResource Bili-List-Background}">
+                                <Grid Height="{Binding ElementName=bor_Width,Path=Height}" Background="#33808080">
+                                    <Image Source="{Binding cover}" Stretch="UniformToFill"/>
+                                    <Border Background="#AA151515" VerticalAlignment="Bottom" HorizontalAlignment="Left" Padding="8 3">
+                                        <TextBlock Foreground="White" FontSize="12" Text="{Binding CardMeta}" TextTrimming="CharacterEllipsis"/>
+                                    </Border>
                                 </Grid>
-                            </Border>
-
+                                <TextBlock Text="{Binding CardTitle}" Margin="10 6 10 2" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding uname}" Margin="10 0 10 8" Opacity="0.72" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
                         </DataTemplate>
                     </GridView.ItemTemplate>
-
-
                 </GridView>
-                
                 <GridView  x:Name="list_UnLive" ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" SelectionMode="None" IsItemClickEnabled="True"  ItemClick="list_Feed_ItemClick">
                     <GridView.Header>
                         <TextBlock Margin="8" FontSize="18">暂未开播</TextBlock>

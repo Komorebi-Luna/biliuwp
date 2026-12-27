@@ -96,6 +96,7 @@ namespace BiliBili.UWP.Pages.Live
         Account account;
         //加载播放地址中
         bool loadPlayurling = true;
+        int playRequest, activeQuality;
         //打开弹幕
         bool openDanmu = true;
         //加载设置中
@@ -394,55 +395,42 @@ namespace BiliBili.UWP.Pages.Live
         /// <param name="quality">清晰度</param>
         private async void LoadPlayUrl(int quality = 0)
         {
-            //加载播放地址
+            var request = ++playRequest;
+            var room = roomId;
             loadPlayurling = true;
-            var playUrl = await liveRoom.GetRoomPlayurl(roomId, quality);
-            if (playUrl.success)
+            cb_quality.IsEnabled = false;
+            try
             {
-                durls = playUrl.data.durl;
-                if (!media.Options.ContainsKey("http-referrer"))
-                {
+                var response = await liveRoom.GetRoomPlayurl(room, quality);
+                if (request != playRequest || room != roomId) return;
+                if (!response.success || response.data?.durl == null || response.data.durl.Count == 0)
+                    throw new InvalidOperationException();
+                var data = response.data;
+                if (!media.Options.ContainsKey("http-user-agent"))
                     media.Options.Add("http-user-agent", "Mozilla/5.0 BiliDroid/1.12.0 (bbcallen@gmail.com)");
-                    media.Options.Add("http-referrer", "https://live.bilibili.com/" + roomId);
-                }
-                media.Source = durls[0].url;
-                cb_quality.ItemsSource = playUrl.data.quality_description;
-                cb_line.ItemsSource = playUrl.data.durl;
+                media.Options["http-referrer"] = "https://live.bilibili.com/" + room;
+                media.Source = data.durl[0].url;
+                durls = data.durl;
+                activeQuality = data.current_qn;
+                cb_line.ItemsSource = durls;
                 cb_line.SelectedIndex = 0;
-                cb_quality.SelectedIndex = playUrl.data.quality_description.FindIndex(x => x.qn == playUrl.data.current_qn);
+                cb_quality.ItemsSource = data.quality_description;
+                if (quality > 0 && activeQuality != quality) Utils.ShowMessageToast("当前线路未提供所选画质，已切换到可用画质");
             }
-            else
+            catch (Exception)
             {
-                MessageDialog md = new MessageDialog("加载直播失败了，请重试");
-                await md.ShowAsync();
+                if (request == playRequest && room == roomId) Utils.ShowMessageToast(quality == 0 ? "加载直播失败，请重试" : "清晰度切换失败");
             }
-            loadPlayurling = false;
-        }
-        private async void ChangeQuality(int quality)
-        {
-            //加载播放地址
-            loadPlayurling = true;
-            var playUrl = await liveRoom.GetRoomPlayurl(roomId, quality);
-            if (playUrl.success)
+            finally
             {
-                durls = playUrl.data.durl;
-                if (!media.Options.ContainsKey("http-referrer"))
+                if (request == playRequest)
                 {
-                    media.Options.Add("http-user-agent", "Mozilla/5.0 BiliDroid/1.12.0 (bbcallen@gmail.com)");
-                    media.Options.Add("http-referrer", "https://live.bilibili.com/" + roomId);
+                    var options = cb_quality.ItemsSource as List<quality_description_item>;
+                    cb_quality.SelectedIndex = options?.FindIndex(x => x.qn == activeQuality) ?? -1;
+                    cb_quality.IsEnabled = true;
+                    loadPlayurling = false;
                 }
-                media.Source = durls[0].url;
-                cb_line.ItemsSource = playUrl.data.durl;
-                cb_line.SelectedIndex = 0;
-                var qualities = playUrl.data.quality_description ?? new List<quality_description_item>();
-                var selected = qualities.FindIndex(x => x.qn == playUrl.data.current_qn);
-                if (selected >= 0) cb_quality.SelectedIndex = selected;
             }
-            else
-            {
-                Utils.ShowMessageToast("清晰度切换失败");
-            }
-            loadPlayurling = false;
         }
 
         /// <summary>
@@ -996,7 +984,8 @@ namespace BiliBili.UWP.Pages.Live
             {
                 return;
             }
-            media.Source = durls[cb_line.SelectedIndex].url;
+            if (durls != null && cb_line.SelectedIndex >= 0 && cb_line.SelectedIndex < durls.Count)
+                media.Source = durls[cb_line.SelectedIndex].url;
         }
         /// <summary>
         /// 清晰度切换
@@ -1009,8 +998,8 @@ namespace BiliBili.UWP.Pages.Live
             {
                 return;
             }
-            ChangeQuality((cb_quality.SelectedItem as quality_description_item).qn);
-            //LoadPlayUrl((cb_quality.SelectedItem as quality_description_item).qn);
+            if (cb_quality.SelectedItem is quality_description_item option && option.qn != activeQuality)
+                LoadPlayUrl(option.qn);
         }
         /// <summary>
         /// 点击UP信息

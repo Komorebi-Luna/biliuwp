@@ -31,25 +31,24 @@ namespace BiliBili.UWP.Pages.FindMore
             this.NavigationCacheMode = NavigationCacheMode.Required;
         }
       
+        private Uri articleUri;
         protected override void OnNavigatedTo(NavigationEventArgs e)
         {
-            if (e.Parameter!=null)
-            {
-                var url= (e.Parameter as object[])[0].ToString();
-                // The old read/mobile and read/app pages were retired.  Normalize
-                // every column link to the current web article route.
-                var articleId = Regex.Match(url, @"(?:read/(?:cv|app|mobile)/?)(\d+)").Groups[1].Value;
-                if (!string.IsNullOrEmpty(articleId))
-                {
-                    url = "https://www.bilibili.com/read/cv" + articleId;
-                }
-                if (!url.Contains("bilibili.com"))
-                {
-                    url = "https://www.bilibili.com/read/cv" + url;
-                }
+            var value = e.Parameter is object[] args ? args.FirstOrDefault() : e.Parameter;
+            var id = Regex.Match(Convert.ToString(value) ?? "", @"(?:^(?:cv)?|read/(?:cv|app|mobile)/?)(\d+)", RegexOptions.IgnoreCase).Groups[1].Value;
+            articleUri = string.IsNullOrEmpty(id) ? null : new Uri("https://www.bilibili.com/read/cv" + id);
+            if (articleUri != null) web.Navigate(articleUri);
+            else Utils.ShowMessageToast("专栏地址无效");
+        }
 
-                web.Navigate(new Uri(url));
+        private async void OpenArticle_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                if (articleUri != null && await Windows.System.Launcher.LaunchUriAsync(articleUri)) return;
             }
+            catch (Exception) { }
+            Utils.ShowMessageToast("无法打开浏览器，可复制地址后查看");
         }
 
         private void btn_Back_Click(object sender, RoutedEventArgs e)
@@ -62,7 +61,7 @@ namespace BiliBili.UWP.Pages.FindMore
 
         private async void web_NavigationCompleted(WebView sender, WebViewNavigationCompletedEventArgs args)
         {
-            txt_Header.Text = web.DocumentTitle;
+            txt_Header.Text = args.IsSuccess ? web.DocumentTitle : "专栏加载失败，请在浏览器打开";
             pr_Load.Visibility = Visibility.Collapsed;
             try
             {
@@ -111,7 +110,8 @@ namespace BiliBili.UWP.Pages.FindMore
 
         private void btn_Share_Click(object sender, RoutedEventArgs e)
         {
-            var url= web.Source.AbsoluteUri;
+            if (articleUri == null) return;
+            var url = articleUri.AbsoluteUri;
             Windows.ApplicationModel.DataTransfer.DataPackage pack = new Windows.ApplicationModel.DataTransfer.DataPackage();
             pack.SetText(url);
             Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(pack); 

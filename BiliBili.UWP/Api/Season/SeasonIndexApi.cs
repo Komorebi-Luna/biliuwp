@@ -38,7 +38,7 @@ namespace BiliBili.UWP.Api.Season
             {
                 method = HttpMethod.GET,
                 baseUrl = "https://api.bilibili.com/pgc/season/index/result",
-                parameter = $"season_type={season_type}&page={page}&pagesize={pagesize}&order=2&sort=0&type=1" + condition
+                parameter = $"season_type={season_type}&page={page}&pagesize={pagesize}&sort=0&type=1" + condition
             };
             return api;
         }

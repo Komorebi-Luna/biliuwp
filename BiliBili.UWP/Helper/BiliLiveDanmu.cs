@@ -190,7 +190,7 @@ namespace BiliBili.UWP.Helper
                 HasDanmu?.Invoke(new LiveDanmuModel { type = LiveDanmuTypes.Danmu, value = m });
                 return;
             }
-            switch (obj["cmd"].ToString())
+            switch (command)
             {
                 //case "DANMU_MSG":
                 //    break;
@@ -213,21 +213,16 @@ namespace BiliBili.UWP.Helper
                     break;
                 case "SUPER_CHAT_MESSAGE":
                 case "SUPER_CHAT_MESSAGE_JPN":
-                    // 醒目留言（充电弹幕）使用与礼物相同的消息通道，沿用
-                    // 现有右侧列表样式，避免旧客户端因未知 cmd 丢失消息。
-                    var sc = obj["data"];
-                    if (sc != null)
+                    var sc = obj["data"] as JObject;
+                    var paidText = ClientData8.PaidMessage(sc);
+                    if (paidText != null)
                     {
-                        var chat = new GiftMsgModel
-                        {
-                            uname = (string)sc["user_info"]?["uname"] ?? (string)sc["uname"] ?? "",
-                            action = "醒目留言",
-                            giftName = (string)sc["message"] ?? "",
-                            num = ((int?)sc["price"] ?? 0).ToString(),
-                            uid = ((long?)sc["uid"] ?? (long?)sc["user_info"]?["uid"] ?? 0).ToString(),
-                            giftId = 0
+                        var userInfo = sc["user_info"] as JObject;
+                        var chat = new DanmuMsgModel {
+                            username = (string)userInfo?["uname"] ?? (string)sc["uname"] ?? "观众",
+                            text = paidText, hasUL = Visibility.Collapsed
                         };
-                        HasDanmu?.Invoke(new LiveDanmuModel { type = LiveDanmuTypes.Gift, value = chat });
+                        HasDanmu?.Invoke(new LiveDanmuModel { type = LiveDanmuTypes.Danmu, value = chat });
                     }
                     break;
                 case "WELCOME":

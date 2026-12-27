@@ -138,8 +138,11 @@ namespace BiliBili.UWP.Helper
                     ["roomid"] = id, ["uid"] = Number(user["uid"] ?? user["mid"]),
                     ["uname"] = (string)user["uname"] ?? (string)user["name"] ?? (string)room["title"],
                     ["face"] = ImageUrl((string)user["face"] ?? (string)room["cover_from_user"]),
+                    ["cover"] = ImageUrl(new[] { (string)room["cover_from_user"], (string)room["keyframe"],
+                        (string)room["cover"], (string)row["room_cover"], (string)user["face"] }.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x))),
+                    ["title"] = (string)room["title"] ?? (string)row["room_title"],
                     ["live_status"] = Number(room["live_status"] ?? row["live_status"] ?? room["is_live"]),
-                    ["area_v2_name"] = (string)room["area_v2_name"] ?? (string)room["area_name"] ?? "—",
+                    ["area_v2_name"] = (string)room["area_v2_name"] ?? (string)room["area_name"] ?? (string)room["areaName"] ?? "",
                     ["online"] = Number(room["online"]), ["attentions"] = Number(row["attentions"] ?? user["fans"]),
                     ["live_desc"] = (string)room["live_desc"] ?? (string)room["title"] ?? ""
                 });

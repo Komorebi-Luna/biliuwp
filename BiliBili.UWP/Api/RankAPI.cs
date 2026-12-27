@@ -13,9 +13,8 @@ namespace BiliBili.UWP.Api
         /// </summary>
         /// <param name="rid">分区ID</param>
         /// <param name="type">1=全站，2原创</param>
-        /// <param name="day">1,3,7,30</param>
         /// <returns></returns>
-        public ApiModel Rank(int rid, int type, int day = 1)
+        public ApiModel Rank(int rid, int type)
         {
             ApiModel api = new ApiModel()
             {

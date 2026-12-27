@@ -57,10 +57,7 @@ namespace BiliBili.UWP.Pages.Season
 
                 seasonIndexVM.Parameter = indexParameter;
                 await seasonIndexVM.LoadConditions();
-                if (seasonIndexVM.Conditions != null)
-                {
-                    await seasonIndexVM.LoadResult();
-                }
+                await seasonIndexVM.LoadResult();
             }
         }
         protected override void OnNavigatingFrom(NavigatingCancelEventArgs e)
@@ -84,6 +81,8 @@ namespace BiliBili.UWP.Pages.Season
             {
                 return;
             }
+            if (combox.DataContext is SeasonIndexConditionFilterModel filter)
+                filter.current = combox.SelectedItem as SeasonIndexConditionFilterItemModel;
             seasonIndexVM.Page = 1;
             await seasonIndexVM.LoadResult();
         }

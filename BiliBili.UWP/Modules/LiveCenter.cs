@@ -310,6 +310,10 @@ namespace BiliBili.UWP.Modules
             /// </summary>
             public string cover { get; set; }
 
+            public string CardTitle => string.IsNullOrWhiteSpace(title) ? uname + " 的直播间" : title;
+            public string CardMeta => (string.IsNullOrWhiteSpace(area_v2_name) ? "直播中" : area_v2_name)
+                + (online > 0 ? "  ·  人气 " + Online : "");
+
             public string Online
             {
                 get { return online.ToW(); }

@@ -33,7 +33,7 @@
                         <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE72D;" />
                     </AppBarButton.Icon>
                 </AppBarButton>
-                <AppBarButton Visibility="Collapsed" Foreground="White" Icon="More" Grid.Column="4" Width="48" Height="48">
+                <AppBarButton Click="OpenArticle_Click" ToolTipService.ToolTip="在浏览器打开专栏" Foreground="White" Icon="Globe" Grid.Column="4" Width="48" Height="48">
 
                 </AppBarButton>
             </Grid>

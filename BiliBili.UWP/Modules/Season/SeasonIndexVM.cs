@@ -1,6 +1,6 @@
 ﻿using BiliBili.UWP.Api;
 using BiliBili.UWP.Api.Season;
-using Newtonsoft.Json;
+using BiliBili.UWP.Helper;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
@@ -84,6 +84,9 @@ namespace BiliBili.UWP.Modules.Season
             try
             {
                 ConditionsLoading = true;
+                Loading = true;
+                Conditions = null;
+                Page = 1;
                 var results = await seasonIndexAPI.Condition((int)Parameter.type).Request();
                 if (results.status)
                 {
@@ -91,10 +94,8 @@ namespace BiliBili.UWP.Modules.Season
                     if (data["code"].ToInt32() == 0)
                     {
                         var result = data["result"] as JObject ?? data["data"] as JObject ?? data;
-                        var filter = result["filter"] as JArray;
-                        var items = filter == null
-                            ? JsonConvert.DeserializeObject<ObservableCollection<SeasonIndexConditionFilterModel>>(result["filters"].ToString())
-                            : new ObservableCollection<SeasonIndexConditionFilterModel>(filter.OfType<JObject>().Select(item => new SeasonIndexConditionFilterModel
+                        var filter = result["filter"] as JArray ?? result["filters"] as JArray ?? new JArray();
+                        var items = new ObservableCollection<SeasonIndexConditionFilterModel>(filter.OfType<JObject>().Select(item => new SeasonIndexConditionFilterModel
                             {
                                 id = (string)item["field"] ?? (string)item["id"],
                                 name = (string)item["name"],
@@ -102,8 +103,8 @@ namespace BiliBili.UWP.Modules.Season
                                 {
                                     id = (string)value["keyword"] ?? (string)value["id"],
                                     name = (string)value["name"]
-                                }).ToList()
-                            }));
+                                }).Where(x => x.id != null).ToList()
+                            }).Where(x => !string.IsNullOrEmpty(x.id) && x.value.Count > 0));
                         foreach (var item in items)
                         {
                             if (item.id == "style_id")
@@ -114,7 +115,7 @@ namespace BiliBili.UWP.Modules.Season
                             {
                                 item.current = item.value.FirstOrDefault(x => x.id == Parameter.area);
                             }
-                            else if (item.id == "pub_date")
+                            else if (item.id == "pub_date" || item.id == "release_date")
                             {
                                 item.current = item.value.FirstOrDefault(x => x.id == Parameter.year);
                             }
@@ -126,31 +127,18 @@ namespace BiliBili.UWP.Modules.Season
                             {
                                 item.current = item.value.FirstOrDefault();
                             }
+                            if (item.current == null) item.current = item.value.First();
                         }
-                        var orders = new List<SeasonIndexConditionFilterItemModel>()
-                        {
-                            new SeasonIndexConditionFilterItemModel()
-                            {
-                                id="3",
-                                name="最多追"+((Parameter.type== IndexSeasonType.Anime)?"番":"剧")
-                            },
-                            new SeasonIndexConditionFilterItemModel()
-                            {
-                                id="0",
-                                name="最近更新"
-                            },
-                            new SeasonIndexConditionFilterItemModel()
-                            {
-                                id="4",
-                                name="最高评分"
-                            }
-                        };
+                        var orders = (result["order"] as JArray ?? new JArray()).OfType<JObject>()
+                            .Select(x => new SeasonIndexConditionFilterItemModel { id = (string)x["field"], name = (string)x["name"] })
+                            .Where(x => !string.IsNullOrEmpty(x.id)).ToList();
+                        if (orders.Count == 0) orders.Add(new SeasonIndexConditionFilterItemModel { id = "2", name = "播放数量" });
                         items.Insert(0, new SeasonIndexConditionFilterModel()
                         {
                             name = "排序",
                             value = orders,
                             id = "order",
-                            current = orders.FirstOrDefault(x => x.id == Parameter.order),
+                            current = orders.FirstOrDefault(x => x.id == Parameter.order) ?? orders.First(),
                         });
                         Conditions = items;
                     }
@@ -181,17 +169,12 @@ namespace BiliBili.UWP.Modules.Season
                     Result = null;
                 }
                 var con = "";
-                foreach (var item in Conditions)
+                if (Conditions == null) con = "&order=2";
+                else foreach (var item in Conditions)
                 {
-                    // The current web endpoint names these fields directly.  Ignore the
-                    // synthetic sort item because order is supplied below.
-                    if (item.id != "order")
-                    {
-                        var value = item.current?.id ?? "-1";
-                        con += $"&{item.id}={Uri.EscapeDataString(value)}";
-                    }
+                    if (item.current != null)
+                        con += $"&{Uri.EscapeDataString(item.id)}={Uri.EscapeDataString(item.current.id)}";
                 }
-                con += $"&sort=0&order={Uri.EscapeDataString(Parameter.order)}";
                 var results = await seasonIndexAPI.Result(Page, (int)Parameter.type, con).Request();
                 if (results.status)
                 {
@@ -205,17 +188,9 @@ namespace BiliBili.UWP.Modules.Season
                         {
                             foreach (var token in list.OfType<JObject>())
                             {
+                                ClientData8.NormalizeOrder(token);
                                 var item = token.ToObject<SeasonIndexResultItemModel>();
-                                if (token["order"]?.Type == JTokenType.String)
-                                {
-                                    item.order = new SeasonIndexResultItemOrderModel
-                                    {
-                                        type = (string)token["order_type"] ?? "follow",
-                                        follow = (string)token["order"],
-                                        score = (string)token["score"],
-                                        renewal_time = 0
-                                    };
-                                }
+                                item.cover = ClientData7.ImageUrl(item.cover);
                                 items.Add(item);
                             }
                         }
@@ -230,6 +205,7 @@ namespace BiliBili.UWP.Modules.Season
                                 Result.Add(item);
                             }
                         }
+                        hasMore = items.Count > 0 && (string)result["has_next"] != "0";
                         Page++;
                     }
                     else
@@ -249,6 +225,7 @@ namespace BiliBili.UWP.Modules.Season
             }
         }
 
+        bool hasMore = true;
         public async void Refresh()
         {
             if (Loading)
@@ -260,10 +237,7 @@ namespace BiliBili.UWP.Modules.Season
             {
                 await LoadConditions();
             }
-            if (Conditions != null)
-            {
-                await LoadResult();
-            }
+            await LoadResult();
         }
         public async void LoadMore()
         {
@@ -271,7 +245,7 @@ namespace BiliBili.UWP.Modules.Season
             {
                 return;
             }
-            if (Conditions == null || Conditions.Count == 0 || Result == null || Result.Count == 0)
+            if (!hasMore || Result == null || Result.Count == 0)
             {
                 return;
             }

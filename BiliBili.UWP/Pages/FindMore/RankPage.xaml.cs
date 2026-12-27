@@ -36,23 +36,13 @@ namespace BiliBili.UWP.Pages
             NavigationCacheMode = NavigationCacheMode.Enabled;
             rankVM = new RankVM();
             cbType.SelectionChanged += CbType_SelectionChanged;
-            cbDays.SelectionChanged += CbDays_SelectionChanged;
-        }
-
-        private async void CbDays_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (cbDays.SelectedItem == null || pivot.SelectedItem == null)
-                return;
-            foreach (var item in rankVM.RegionItems)
-            {
-                item.Items = null;
-            }
-            await rankVM.LoadRankDetail(pivot.SelectedItem as RankRegionModel);
         }
 
         private async void CbType_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (cbType.SelectedItem == null|| pivot.SelectedItem==null)
+            if (!(cbType.SelectedItem is RankFilterItem filter)) return;
+            rankVM.SelectTypeFilter = filter;
+            if (pivot.SelectedItem == null)
                 return;
             foreach (var item in rankVM.RegionItems)
             {
@@ -64,10 +54,10 @@ namespace BiliBili.UWP.Pages
         protected  override void OnNavigatedTo(NavigationEventArgs e)
         {
             base.OnNavigatedTo(e);
-            //if (e.NavigationMode == NavigationMode.New)
-            //{
-                
-            //}
+            if (e.NavigationMode != NavigationMode.New) return;
+            var parameter = e.Parameter is object[] args ? args.FirstOrDefault() : e.Parameter;
+            rankVM.SelectTypeFilter = rankVM.TypeFilter[parameter?.ToString() == "2" ? 1 : 0];
+            cbType.SelectedItem = rankVM.SelectTypeFilter;
         }
         protected override void OnNavigatingFrom(NavigatingCancelEventArgs e)
         {

@@ -162,7 +162,7 @@ namespace BiliBili.UWP.Views
             }
             if (item.name.Contains( "排行榜"))
             {
-                MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(RankPage));
+                MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(RankPage), item.name.Contains("原创") ? 2 : 1);
                 return;
             }
             if (item.name== "专题中心")

@@ -83,6 +83,8 @@ namespace BiliBili.UWP.Pages
             live.Clear();
             offline.Clear();
             seen.Clear();
+            liveStrip.ItemsSource = live;
+            liveCount.Text = "我的关注";
             list_Live.ItemsSource = live;
             list_UnLive.ItemsSource = offline;
             LoadNext();
@@ -111,6 +113,7 @@ namespace BiliBili.UWP.Pages
                     if (seen.Add(m.roomid)) live.Add(m);
                 foreach (var m in result.data.Offline)
                     if (seen.Add(m.roomid)) offline.Add(m);
+                liveCount.Text = "我的关注  ·  " + live.Count + " 人正在直播";
                 _page++;
                 _loadend = !result.data.More || oldCount == seen.Count;
                 btn_LoadMore.Content = !_loadend ? "加载更多" : seen.Count == 0 ? "暂无关注的主播" : "已加载全部关注";
@@ -140,12 +143,9 @@ namespace BiliBili.UWP.Pages
 
         private void Page_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            int d = Convert.ToInt32(this.ActualWidth / 400);
-            if (d > 3)
-            {
-                d = 3;
-            }
-            bor_Width.Width = Math.Max(1, this.ActualWidth / Math.Max(1, d) - 22);
+            int columns = Math.Max(1, (int)(e.NewSize.Width / 280));
+            bor_Width.Width = Math.Max(1, Math.Floor((e.NewSize.Width - 18) / columns) - 14);
+            bor_Width.Height = Math.Round(bor_Width.Width * 9 / 16);
         }
 
         private void btn_LoadMore_Click(object sender, RoutedEventArgs e)
