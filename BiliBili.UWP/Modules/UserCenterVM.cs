@@ -58,11 +58,13 @@ namespace BiliBili.UWP.Modules
 
 
 
+        internal JObject FirstFeed { get; private set; }
         private int detailVersion;
         public async Task GetUserDetail()
         {
             var request = ++detailVersion;
             var owner = mid;
+            FirstFeed = null;
             SubmitVideos = null;
             try
             {
@@ -113,9 +115,14 @@ namespace BiliBili.UWP.Modules
                     UserCenterDetail = detail;
                     top_image = "ms-appx:///Assets/Img/toutu.png";
                     // The grid can be measured before the collection is bound. Load page one explicitly.
-                    var videos = new IncrementalLoadingCollection<UserSubmitVideoSource, SubmitVideoItemModel>(new UserSubmitVideoSource(owner), 30);
+                    var source = new UserSubmitVideoSource(owner);
+                    var videos = new IncrementalLoadingCollection<UserSubmitVideoSource, SubmitVideoItemModel>(source, 30);
                     await videos.LoadMoreItemsAsync(30);
-                    if (request == detailVersion) SubmitVideos = videos;
+                    if (request == detailVersion)
+                    {
+                        FirstFeed = source.FirstFeed;
+                        SubmitVideos = videos;
+                    }
                 }
                 else
                 {
@@ -152,6 +159,7 @@ namespace BiliBili.UWP.Modules
     {
         readonly Api.User.UserCenterAPI userCenterAPI;
         readonly string mid;
+        internal JObject FirstFeed { get; private set; }
        
         public UserSubmitVideoSource(string mid)
         {
@@ -202,6 +210,7 @@ namespace BiliBili.UWP.Modules
                         var dyn = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/space?host_mid=" + mid, true);
                         if ((int?)dyn["code"] == 0)
                         {
+                            FirstFeed = dyn;
                             var items = dyn["data"]?["items"] as JArray ?? new JArray();
                             foreach (var it in items.OfType<JObject>())
                             {

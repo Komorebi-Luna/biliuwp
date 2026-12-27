@@ -64,9 +64,14 @@ namespace BiliBili.UWP.Pages.User
                     userCenterVM.mid = mid;
                     userCenterVM.is_self = mid == ApiHelper.GetUserId();
                     userCenterVM.UserCenterDetail = null;
+                    ++feedVersion;
+                    _loadDynamic = false;
+                    feedRetry.Visibility = Visibility.Collapsed;
+                    pr_Load.Visibility = Visibility.Collapsed;
                     ls_dynamic.ClearData();
                     await userCenterVM.GetUserDetail();
                 }
+                if (pivot.SelectedIndex == 1 && ls_dynamic.Count() == 0) GetDynamic();
             }
         }
         protected override void OnNavigatingFrom(NavigatingCancelEventArgs e)
@@ -159,42 +164,59 @@ namespace BiliBili.UWP.Pages.User
         #region 动态
 
         bool _loadDynamic = false;
-        private async void GetDynamic()
+        private int feedVersion;
+        private void FeedRetry_Click(object sender, RoutedEventArgs e) => GetDynamic(true);
+
+        private void ShowFeedError(string message)
         {
-            if (_loadDynamic) return;
+            if (ls_dynamic.Count() > 0) { Utils.ShowMessageToast(message); return; }
+            feedRetry.Content = message + " · 点击重试";
+            feedRetry.Visibility = Visibility.Visible;
+        }
+
+        private async void GetDynamic(bool retry = false)
+        {
+            if (_loadDynamic || string.IsNullOrEmpty(mid)) return;
+            var version = ++feedVersion;
+            _loadDynamic = true;
             try
             {
+                feedRetry.Visibility = Visibility.Collapsed;
                 pr_Load.Visibility = Visibility.Visible;
-                _loadDynamic = true;
-                string offset = ls_dynamic.GetLastDynamicId();
-                var url = "https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/space?host_mid=" + mid + "&offset=" + Uri.EscapeDataString(offset ?? "");
-                var obj = await WebAuth.GetJsonAsync(url, true);
-                if ((int?)obj["code"] == 0)
+                var offset = ls_dynamic.GetLastDynamicId();
+                var url = "https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/space?host_mid=" + Uri.EscapeDataString(mid);
+                if (!string.IsNullOrEmpty(offset)) url += "&offset=" + Uri.EscapeDataString(offset);
+                var cached = !retry && string.IsNullOrEmpty(offset) ? userCenterVM?.FirstFeed : null;
+                var obj = cached ?? await WebAuth.GetJsonAsync(url, true);
+                if (version != feedVersion) return;
+                if ((int?)obj["code"] != 0)
                 {
-                    var page = BiliBili.UWP.Helper.ModernDynamic.ParseResponse(obj);
-                    if (page.Items.Count == 0)
-                    {
-                        Utils.ShowMessageToast("没有更多动态了");
-                        ls_dynamic.SetPage(page.Offset, false);
-                        return;
-                    }
-                    ls_dynamic.LoadData(new ObservableCollection<BiliBili.UWP.Helper.ModernDynamicItem>(page.Items));
-                    ls_dynamic.SetPage(page.Offset, page.HasMore);
+                    ShowFeedError("动态请求失败 (" + obj["code"] + ")");
+                    return;
                 }
-                else
+                var page = ModernDynamic.ParseResponse(obj);
+                if (page.Items.Count == 0)
                 {
-                    Utils.ShowMessageToast((string)obj["message"] ?? "读取用户动态失败");
+                    ShowFeedError(ls_dynamic.Count() == 0 ? "暂无可见动态" : "没有更多动态了");
+                    ls_dynamic.SetPage(page.Offset, false);
+                    return;
                 }
+                ls_dynamic.LoadData(new ObservableCollection<ModernDynamicItem>(page.Items));
+                ls_dynamic.SetPage(page.Offset, page.HasMore && !string.IsNullOrEmpty(page.Offset) && offset != page.Offset);
             }
             catch (Exception ex)
             {
-                BiliBili.UWP.Helper.LogHelper.WriteLog("读取用户动态失败", LogType.ERROR, ex);
-                Utils.ShowMessageToast("读取用户动态失败");
+                if (version != feedVersion) return;
+                LogHelper.WriteLog("读取用户动态失败", LogType.ERROR, ex);
+                ShowFeedError("读取用户动态失败");
             }
             finally
             {
-                _loadDynamic = false;
-                pr_Load.Visibility = Visibility.Collapsed;
+                if (version == feedVersion)
+                {
+                    _loadDynamic = false;
+                    pr_Load.Visibility = Visibility.Collapsed;
+                }
             }
         }
 
@@ -210,7 +232,7 @@ namespace BiliBili.UWP.Pages.User
         private void ls_dynamic_Refresh(object sender, EventArgs e)
         {
             ls_dynamic.ClearData();
-            GetDynamic();
+            GetDynamic(true);
         }
 
         #endregion

@@ -62,10 +62,10 @@
                         </StackPanel>
                     </Border>
                     <HyperlinkButton NavigateUri="{Binding ActivityUri}" Visibility="{Binding ShowActivity}" Padding="0" Margin="0 8 0 0" Content="在浏览器查看活动动态"/>
-                    <StackPanel Orientation="Horizontal" Margin="0 8 0 0" Spacing="24">
-                        <TextBlock Visibility="{Binding ShowForwardCount}" FontSize="12" Foreground="Gray" Text="{Binding ForwardCountText}"/>
-                        <TextBlock Visibility="{Binding ShowComment}" FontSize="12" Foreground="Gray" Text="{Binding CommentText}"/>
-                        <TextBlock Visibility="{Binding ShowLike}" FontSize="12" Foreground="Gray" Text="{Binding LikeText}"/>
+                    <StackPanel Orientation="Horizontal" Margin="0 8 0 0">
+                        <TextBlock Margin="0 0 24 0" Visibility="{Binding ShowForwardCount}" FontSize="12" Foreground="Gray" Text="{Binding ForwardCountText}"/>
+                        <TextBlock Margin="0 0 24 0" Visibility="{Binding ShowComment}" FontSize="12" Foreground="Gray" Text="{Binding CommentText}"/>
+                        <TextBlock Margin="0 0 24 0" Visibility="{Binding ShowLike}" FontSize="12" Foreground="Gray" Text="{Binding LikeText}"/>
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -92,8 +92,8 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="{Binding SecondWidth}"/>
                         </Grid.ColumnDefinitions>
-                        <ContentPresenter Content="{Binding First}" ContentTemplate="{StaticResource FeedCard}" HorizontalContentAlignment="Stretch" VerticalAlignment="Top"/>
-                        <ContentPresenter Grid.Column="1" Content="{Binding Second}" ContentTemplate="{StaticResource FeedCard}" HorizontalContentAlignment="Stretch" VerticalAlignment="Top" Visibility="{Binding ShowSecond}"/>
+                        <ContentControl IsTabStop="False" Padding="0" HorizontalAlignment="Stretch" Content="{Binding First}" ContentTemplate="{StaticResource FeedCard}" HorizontalContentAlignment="Stretch" VerticalAlignment="Top"/>
+                        <ContentControl IsTabStop="False" Padding="0" HorizontalAlignment="Stretch" Grid.Column="1" Content="{Binding Second}" ContentTemplate="{StaticResource FeedCard}" HorizontalContentAlignment="Stretch" VerticalAlignment="Top" Visibility="{Binding ShowSecond}"/>
                     </Grid>
                 </DataTemplate>
             </ListView.ItemTemplate>

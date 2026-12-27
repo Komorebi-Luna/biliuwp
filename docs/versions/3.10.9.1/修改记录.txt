@@ -1,0 +1,49 @@
+﻿Ver 3.10.9.1  UWP 修复版  2026-12-27
+01、空间动态首屏复用本次打开空间时已获取的动态数据，避免重复请求。首次单独加载时省略空分页参数。
+02、动态列表为空或请求失败时显示可操作的重试按钮，切换用户后忽略旧请求的结果。
+03、调整双列卡片的内容绑定与间距，减少旧版 Windows 上的布局兼容问题。
+
+Ver 3.10.9.0  UWP 修复版  2026-12-27
+01、直播互动区兼容多种昵称字段，历史弹幕和实时弹幕统一显示发言人。缺少昵称时显示“观众”。
+02、历史弹幕补充可用的粉丝牌，按消息编号去重，保留不同观众发送的相同内容。
+03、设置 → 视频/直播可选 1080P60 或 1080P+，统一普通视频和番剧的播放、下载标签。两档同时可用时另标高帧率或高码率，实际轨道不变。
+04、个人空间动态默认使用淡化的空间头图，可在设置 → 常规/外观关闭。高对比度模式下自动隐藏背景。
+05、常规/外观新增“空间动态显示更多内容”，可用宽度达到 1000 时按时间顺序双列显示，窄窗自动回到单列。
+06、动态正文、转发文字支持选取复制，部分活动卡片可在浏览器查看原动态。
+07、下载任务记录预期文件，整集传输成功后通知列表刷新，合并并发刷新请求，避免旧结果覆盖新列表。
+08、统一启动索引、已完成列表和本地播放的轨道识别，兼容旧版番剧音视频分轨。排除传输中、缺轨和空文件。
+09、离线目录按分集容错，损坏的封面不再中断扫描。信息缺失时尝试从目录恢复编号，保留原文件。
+10、修正番剧任务创建失败仍计入成功的问题，离线连续播放逐集使用各自的格式和剧集编号。
+
+3.10.9.0 相对 3.10.8.0 的改动文件
+BiliBili.UWP/Controls/ModernDynamicControl.xaml
+BiliBili.UWP/Controls/ModernDynamicControl.xaml.cs
+BiliBili.UWP/Helper/AppHelper.cs
+BiliBili.UWP/Helper/BiliLiveDanmu.cs
+BiliBili.UWP/Helper/ClientData8.cs
+BiliBili.UWP/Helper/DownloadHelper2.cs
+BiliBili.UWP/Helper/ModernDynamic.cs
+BiliBili.UWP/Helper/PlayurlHelper.cs
+BiliBili.UWP/Helper/SettingHelper.cs
+BiliBili.UWP/Package.appxmanifest
+BiliBili.UWP/Pages/BanInfoPage.xaml.cs
+BiliBili.UWP/Pages/Download2Page.xaml
+BiliBili.UWP/Pages/Download2Page.xaml.cs
+BiliBili.UWP/Pages/Live/LiveRoomPC.xaml
+BiliBili.UWP/Pages/Live/LiveRoomPC.xaml.cs
+BiliBili.UWP/Pages/PlayerPage.xaml.cs
+BiliBili.UWP/Pages/User/UserCenterPage.xaml
+BiliBili.UWP/Pages/User/UserCenterPage.xaml.cs
+BiliBili.UWP/Views/SettingPage.xaml
+BiliBili.UWP/Views/SettingPage.xaml.cs
+README.md
+Tests/Regression3108.cs
+
+3.10.9.1 相对 3.10.9.0 的改动文件
+BiliBili.UWP/Controls/ModernDynamicControl.xaml
+BiliBili.UWP/Helper/AppHelper.cs
+BiliBili.UWP/Modules/UserCenterVM.cs
+BiliBili.UWP/Package.appxmanifest
+BiliBili.UWP/Pages/User/UserCenterPage.xaml
+BiliBili.UWP/Pages/User/UserCenterPage.xaml.cs
+README.md
