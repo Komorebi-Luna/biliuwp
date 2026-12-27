@@ -28,13 +28,13 @@
                 <PivotItem.Header>
                     <TextBlock FontSize="16">视频</TextBlock>
                 </PivotItem.Header>
-                <controls:DynamicControls x:Name="ls_video" Refresh="ls_video_Refresh" LoadMore="ls_video_LoadMore"></controls:DynamicControls>
+                <controls:ModernDynamicControl x:Name="ls_video" Refresh="ls_video_Refresh" LoadMore="ls_video_LoadMore"></controls:ModernDynamicControl>
             </PivotItem>
             <PivotItem Margin="0">
                 <PivotItem.Header>
                     <TextBlock FontSize="16">综合</TextBlock>
                 </PivotItem.Header>
-                <controls:DynamicControls x:Name="ls_dynamic" Refresh="DynamicControls_Refresh" LoadMore="DynamicControls_LoadMore"/>
+                <controls:ModernDynamicControl x:Name="ls_dynamic" Refresh="DynamicControls_Refresh" LoadMore="DynamicControls_LoadMore"/>
             </PivotItem>
             <PivotItem Margin="0">
                 <PivotItem.Header>

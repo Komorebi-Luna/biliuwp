@@ -61,7 +61,7 @@ namespace BiliBili.UWP
 
         public static void SendLogined()
         {
-            Logined();
+            Logined?.Invoke();
         }
         public static void SendChangedBg()
         {

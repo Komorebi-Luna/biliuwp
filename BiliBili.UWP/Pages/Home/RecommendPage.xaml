@@ -33,19 +33,7 @@
                     <Setter Property="Background" Value="{ThemeResource Bili-List-Background}"></Setter>
                 </Style>
             </GridView.ItemContainerStyle>
-            <GridView.Header>
-                <Grid>
-                    <controls:Carousel Margin="8" ItemsSource="{x:Bind Path=recommendVM.Banner,Mode=OneWay}" MaxItems="1"  AspectRatio="2" GradientOpacity="1.0" MaxHeight="240">
-                        <controls:Carousel.ContentTemplate>
-                            <DataTemplate x:DataType="recommendmodels:RecommendBannerItemModel">
-                                <HyperlinkButton Margin="8" Click="btn_banner_Click" ToolTipService.ToolTip="{x:Bind Path=title}"  Padding="0" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
-                                    <Image Stretch="UniformToFill" Source="{x:Bind Path=image,Converter={StaticResource imageConvert2},ConverterParameter='240h'}"></Image>
-                                </HyperlinkButton>
-                            </DataTemplate>
-                        </controls:Carousel.ContentTemplate>
-                    </controls:Carousel>
-                </Grid>
-            </GridView.Header>
+
             <GridView.Footer>
                 <ProgressRing HorizontalAlignment="Center" Visibility="{x:Bind Path=recommendVM.Items.IsLoading,Mode=OneWay}"></ProgressRing>
             </GridView.Footer>
@@ -125,7 +113,7 @@
 
             </GridView.ItemTemplate>
         </toolkit:AdaptiveGridView>
-        <AppBarButton x:Name="b_btn_Refresh" Command="{x:Bind Path=recommendVM.RefreshCommand}" Width="48" Grid.RowSpan="2" Visibility="{x:Bind Path=recommendVM.Loading,Mode=OneWay,Converter={StaticResource display}}" Height="48" Margin="20" VerticalAlignment="Bottom" HorizontalAlignment="Right" Icon="Refresh" Background="{ThemeResource Bili-ForeColor}" Opacity="0.6" Foreground="White"></AppBarButton>
+        <AppBarButton x:Name="b_btn_Refresh" Command="{x:Bind Path=recommendVM.RefreshCommand}" Width="48" Grid.RowSpan="2" Visibility="Visible" Height="48" Margin="20" VerticalAlignment="Bottom" HorizontalAlignment="Right" Icon="Refresh" Background="{ThemeResource Bili-ForeColor}" Opacity="0.6" Foreground="White"></AppBarButton>
         <ProgressRing Width="56" Height="56" Grid.RowSpan="2" IsActive="True"  Visibility="{x:Bind Path=recommendVM.Loading,Mode=OneWay}"></ProgressRing>
 
     </Grid>

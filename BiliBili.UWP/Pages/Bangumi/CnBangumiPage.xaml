@@ -41,7 +41,7 @@
                                     <DataTemplate>
                                         <HyperlinkButton Padding="0"  Click="btn_Banner_Click" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" VerticalContentAlignment="Stretch" HorizontalContentAlignment="Stretch">
                                             <Grid>
-                                                <Image  Source="{Binding img}"  Height="300" />
+                                                <Image Source="{Binding img}" Height="300" Width="960" Stretch="UniformToFill" />
                                             </Grid>
                                         </HyperlinkButton>
                                     </DataTemplate>

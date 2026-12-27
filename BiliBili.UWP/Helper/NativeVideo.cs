@@ -11,22 +11,41 @@ namespace BiliBili.UWP.Helper
     // Convert current public video responses to the original XAML view-model shapes.
     internal static class NativeVideo
     {
-        internal const string Agent = "BiliUWP/3.10.4 (Windows NT 10.0)";
-        internal const string Origin = "https://www.bilibili.com/";
-        static readonly HttpClient Client = CreateClient();
-        static HttpClient CreateClient()
+        internal const string Agent = WebAuth.Agent;
+        internal const string Origin = WebAuth.Origin;
+
+        static HttpClient CreateClient(string url, bool withCookie = true)
         {
-            var client = new HttpClient { BaseAddress = new Uri("https://api.bilibili.com/"), Timeout = TimeSpan.FromSeconds(15) };
+            var client = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
             client.DefaultRequestHeaders.Referrer = new Uri(Origin);
-            client.DefaultRequestHeaders.UserAgent.ParseAdd(Agent);
+            client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", Agent);
+            client.DefaultRequestHeaders.TryAddWithoutValidation("Origin", "https://www.bilibili.com");
+            if (withCookie)
+            {
+                var cookie = WebAuth.GetCookieHeader();
+                if (!string.IsNullOrEmpty(cookie))
+                {
+                    client.DefaultRequestHeaders.TryAddWithoutValidation("Cookie", cookie);
+                }
+            }
             return client;
+        }
+
+        static async Task<string> GetStringAsync(string path)
+        {
+            await WebAuth.EnsureBuvidAsync();
+            string url = path.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? path : "https://api.bilibili.com/" + path.TrimStart('/');
+            using (var client = CreateClient(url))
+            {
+                return await client.GetStringAsync(url).ConfigureAwait(false);
+            }
         }
 
         internal static async Task<JObject> GetAsync(string path)
         {
-            var result = JObject.Parse(await Client.GetStringAsync(path).ConfigureAwait(false));
+            var result = JObject.Parse(await GetStringAsync(path).ConfigureAwait(false));
             if ((int?)result["code"] != 0 || !(result["data"] is JObject))
-                throw new InvalidDataException("哔哩哔哩返回 " + result["code"] + "  " + result["message"]);
+                throw new InvalidDataException("哔哩哔哩返回 " + result["code"] + "  " + (result["message"] ?? result["msg"]));
             return (JObject)result["data"];
         }
 
@@ -36,7 +55,7 @@ namespace BiliBili.UWP.Helper
             var data = await GetAsync("x/web-interface/view?" + query);
             if (data["aid"] == null || ((data["pages"] as JArray)?.Count ?? 0) == 0)
                 throw new InvalidDataException("该视频没有可播放的分集");
-            foreach(var page in data["pages"] ?? new JArray())
+            foreach (var page in data["pages"] ?? new JArray())
             {
                 if (string.IsNullOrWhiteSpace((string)page["part"])) page["part"] = (string)data["title"];
             }
@@ -55,7 +74,7 @@ namespace BiliBili.UWP.Helper
         static string Count(JToken count)
         {
             long n;
-            if (!long.TryParse((string)count, out n)) return "-";
+            if (count == null || !long.TryParse(count.ToString(), out n)) return "-";
             if (n >= 100000000) return (n / 1e8).ToString("0.#") + "亿";
             return n >= 10000 ? (n / 1e4).ToString("0.#") + "万" : n.ToString();
         }
@@ -63,11 +82,21 @@ namespace BiliBili.UWP.Helper
         internal static async Task<List<JObject>> FeedAsync(bool popular, int page)
         {
             JObject data;
-            if (popular) data = await GetAsync("x/web-interface/popular?pn=" + page + "&ps=20");
+            if (popular)
+            {
+                data = await GetAsync("x/web-interface/popular?pn=" + page + "&ps=20");
+            }
             else
             {
-                try { data = await GetAsync("x/web-interface/index/top/feed/rcmd?ps=20&fresh_idx=" + page); }
-                catch (Exception) { return await FeedAsync(true, page); }
+                try
+                {
+                    // fresh_idx 决定推荐批次，刷新时传入新的 seed 即可拿到全新内容
+                    data = await GetAsync("x/web-interface/index/top/feed/rcmd?ps=20&fresh_idx=" + page + "&fresh_type=4&feed_version=V8&fresh_idx_1h=" + page + "&fetch_row=1&homepage_ver=1&y_num=5&brush=" + page);
+                }
+                catch (Exception)
+                {
+                    return await FeedAsync(true, page);
+                }
             }
             var list = new List<JObject>();
             var ids = new HashSet<string>();
@@ -82,10 +111,12 @@ namespace BiliBili.UWP.Helper
                 string danmaku = Count(card["stat"]?["danmaku"]);
                 int seconds = (int?)card["duration"] ?? 0;
                 string duration = seconds >= 3600 ? TimeSpan.FromSeconds(seconds).ToString(@"h\:mm\:ss") : TimeSpan.FromSeconds(seconds).ToString(@"mm\:ss");
+                string cover = Secure((string)(card["pic"] ?? (string)card["cover"]));
+                string title = (string)(card["title"] ?? "");
                 var item = new JObject
                 {
                     ["param"] = aid, ["idx"] = aid, ["card_goto"] = "av", ["uri"] = "bilibili://video/" + aid,
-                    ["cover"] = Secure((string)card["pic"]), ["title"] = (string)card["title"],
+                    ["cover"] = cover, ["title"] = title,
                     ["cover_right_text"] = duration, ["cover_right_text_1"] = duration,
                     ["cover_left_icon_1"] = 1, ["cover_left_text_1"] = views,
                     ["cover_left_icon_2"] = 3, ["cover_left_text_2"] = danmaku,
@@ -93,22 +124,48 @@ namespace BiliBili.UWP.Helper
                     ["desc_button"] = new JObject { ["text"] = owner },
                     ["args"] = new JObject { ["up_name"] = owner, ["up_id"] = (string)card["owner"]?["mid"], ["aid"] = number }
                 };
+                if ((string)card["bvid"] != null) item["bvid"] = (string)card["bvid"];
                 list.Add(item);
             }
-            if (list.Count == 0 && !popular && page == 1) return await FeedAsync(true, page);
+            if (list.Count == 0 && !popular && page < 10000) return await FeedAsync(true, page);
             return list;
         }
 
+        /// <summary>Normal video playurl. Always asks for all qualities (fnval=4048) and sends login cookies.</summary>
         internal static async Task<JObject> PlayAsync(string aid, string cid, int qn, bool dash)
         {
+            int requestQn = qn <= 0 ? 127 : qn;
             string path = "x/player/playurl?avid=" + Uri.EscapeDataString(aid) + "&cid=" + Uri.EscapeDataString(cid)
-                + "&qn=" + (qn <= 0 ? 64 : qn) + "&fnver=0&fnval=" + (dash ? 16 : 1);
+                + "&qn=" + requestQn + "&fnver=0&fnval=" + (dash ? 4048 : 1) + "&fourk=1&otype=json";
             return await GetAsync(path);
+        }
+
+        /// <summary>Bangumi / movie playurl (PGC). Returns the "result" object.</summary>
+        internal static async Task<JObject> PlayAnimeAsync(string epId, string aid, string cid, int qn, int seasonType, bool dash)
+        {
+            int requestQn = qn <= 0 ? 127 : qn;
+            var query = new List<string>();
+            if (!string.IsNullOrEmpty(aid)) query.Add("avid=" + Uri.EscapeDataString(aid));
+            if (!string.IsNullOrEmpty(epId)) query.Add("ep_id=" + Uri.EscapeDataString(epId));
+            query.Add("cid=" + Uri.EscapeDataString(cid));
+            query.Add("qn=" + requestQn);
+            query.Add("fnver=0");
+            query.Add("fnval=" + (dash ? 4048 : 1));
+            query.Add("fourk=1");
+            query.Add("otype=json");
+            query.Add("module=bangumi");
+            if (seasonType > 0) query.Add("season_type=" + seasonType);
+            var result = JObject.Parse(await GetStringAsync("pgc/player/web/playurl?" + string.Join("&", query)).ConfigureAwait(false));
+            if ((int?)result["code"] != 0)
+                throw new InvalidDataException("哔哩哔哩返回 " + result["code"] + "  " + (result["message"] ?? result["msg"]));
+            var data = result["result"] as JObject ?? result["data"] as JObject;
+            if (data == null) throw new InvalidDataException("未获取到番剧播放地址");
+            return data;
         }
 
         internal static async Task<JArray> RelatedAsync(string aid)
         {
-            var json = await Client.GetStringAsync("x/web-interface/archive/related?aid=" + Uri.EscapeDataString(aid));
+            var json = await GetStringAsync("x/web-interface/archive/related?aid=" + Uri.EscapeDataString(aid));
             return JObject.Parse(json)["data"] as JArray ?? new JArray();
         }
 
@@ -144,15 +201,31 @@ namespace BiliBili.UWP.Helper
 
         internal static JObject Video(JObject data, int qn, bool hevc)
         {
-            return Tracks(data,"video")
+            var all = Tracks(data, "video")
                 .Where(t => (int?)t["codecid"] == 7 || (hevc && (int?)t["codecid"] == 12))
-                .OrderBy(t => (int)t["id"] <= qn ? qn - (int)t["id"] : 1000 + (int)t["id"])
-                .ThenByDescending(t => (int)t["codecid"]).FirstOrDefault();
+                .ToList();
+            if (all.Count == 0 && hevc)
+            {
+                all = Tracks(data, "video").Where(t => (int?)t["codecid"] == 7).ToList();
+            }
+            if (all.Count == 0) return null;
+            int want = qn <= 0 ? 127 : qn;
+            // 优先 AVC；先选不高于请求清晰度的最高轨，没有则回退到实际可用的最高轨
+            var avc = all.Where(t => (int?)t["codecid"] == 7).ToList();
+            var pool = avc.Count > 0 ? avc : all;
+            var best = pool.Where(t => (int)t["id"] <= want)
+                .OrderByDescending(t => (int)t["id"]).FirstOrDefault();
+            if (best == null)
+            {
+                best = pool.OrderBy(t => (int)t["id"]).FirstOrDefault();
+            }
+            return best;
         }
+
         internal static JObject Audio(JObject data)
         {
-            return Tracks(data,"audio").Where(t => (string)t["mimeType"] == "audio/mp4"
-                && ((string)t["codecs"] ?? "").StartsWith("mp4a",StringComparison.OrdinalIgnoreCase))
+            return Tracks(data, "audio").Where(t => (string)t["mimeType"] == "audio/mp4"
+                && ((string)t["codecs"] ?? "").StartsWith("mp4a", StringComparison.OrdinalIgnoreCase))
                 .OrderByDescending(t => (long?)t["bandwidth"] ?? 0).FirstOrDefault();
         }
     }

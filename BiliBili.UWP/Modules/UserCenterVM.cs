@@ -63,29 +63,54 @@ namespace BiliBili.UWP.Modules
             try
             {
                 Loading = true;
-                
-                var api = userCenterAPI.UserCenterDetail(mid);
-
-                var results = await api.Request();
-                if (results.status)
+                var obj = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/web-interface/card?mid=" + mid + "&photo=false", false);
+                if ((int?)obj["code"] == 0 && obj["data"] != null)
                 {
-                    var data = await results.GetData<UserCenterDetailModel>();
-                    if (data.success)
+                    var data = obj["data"] as JObject;
+                    var cardJ = data["card"] as JObject;
+                    if (cardJ == null)
                     {
-                        UserCenterDetail = data.data;
-                        GetTopImage();
-                        SubmitVideos = new IncrementalLoadingCollection<UserSubmitVideoSource, SubmitVideoItemModel>(new UserSubmitVideoSource(mid),30);
+                        Utils.ShowMessageToast("读取用户信息失败");
+                        return;
                     }
-                    else
+                    var card = cardJ.ToObject<UserCenterDetailCard>();
+                    if (card == null) card = new UserCenterDetailCard();
+                    card.mid = ((string)cardJ["mid"]) ?? mid;
+                    var vip = cardJ["vip"] as JObject;
+                    if (vip != null)
                     {
-                        Utils.ShowMessageToast(data.message);
+                        card.vip = new UserCenterDetailCardVip()
+                        {
+                            vipType = (int?)vip["type"] ?? 0,
+                            vipStatus = (int?)vip["status"] ?? 0,
+                            vipDueDate = (long?)vip["due_date"] ?? 0,
+                            themeType = (int?)vip["theme_type"] ?? 0
+                        };
                     }
-                    
+                    if (card.official_verify == null) card.official_verify = new UserCenterDetailCardOfficialVerify() { type = -1, desc = "" };
+                    var detail = new UserCenterDetailModel()
+                    {
+                        card = card,
+                        relation = 0,
+                        is_params = false
+                    };
+                    if (WebAuth.IsLogin() && !is_self)
+                    {
+                        try
+                        {
+                            var rel = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/relation?fid=" + mid, false);
+                            int attr = (int?)rel["data"]?["attribute"] ?? 0;
+                            detail.relation = (attr == 2 || attr == 6) ? 1 : (attr == 128 ? -999 : 0);
+                        }
+                        catch (Exception) { }
+                    }
+                    UserCenterDetail = detail;
+                    top_image = "ms-appx:///Assets/Img/toutu.png";
+                    SubmitVideos = new IncrementalLoadingCollection<UserSubmitVideoSource, SubmitVideoItemModel>(new UserSubmitVideoSource(mid), 30);
                 }
                 else
                 {
-                    Utils.ShowMessageToast(results.message);
-
+                    Utils.ShowMessageToast((string)obj["message"] ?? "读取用户信息失败");
                 }
             }
             catch (Exception ex)
@@ -103,20 +128,13 @@ namespace BiliBili.UWP.Modules
         {
             try
             {
-                var result=await userCenterAPI.UserProfileWeb(mid).Request();
-                if (result.status)
-                {
-                    var data =await result.GetData<JObject>();
-                    if (data.success)
-                    {
-                        top_image = data.data["top_photo"].ToString();
-                    }
-                }
+                var obj = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/space/top/arc?vmid=" + mid, false);
+                // 仅当存在置顶视频封面时作为头图，失败保持默认头图
+                var data = obj["data"] as JObject;
+                var pic = (string)data?["pic"];
+                if (!string.IsNullOrEmpty(pic)) top_image = pic;
             }
-            catch (Exception ex)
-            {
-                HandelError(ex);
-            }
+            catch (Exception) { }
         }
 
     }
@@ -134,39 +152,82 @@ namespace BiliBili.UWP.Modules
         }
         private async Task<List<SubmitVideoItemModel>> GetVideos(int page,int pageSize)
         {
+            var list = new List<SubmitVideoItemModel>();
             try
             {
-                var api = userCenterAPI.UserSubmitVideosWeb(mid, page, pageSize);
-                var results = await api.Request();
-                if (results.status)
+                // 1. 优先使用投搞列表接口
+                try
                 {
-                    var data = results.GetJObject();
-                    if (data["code"].ToInt32() == 0)
+                    var url = "https://api.bilibili.com/x/space/wbi/arc/search?mid=" + mid + "&ps=" + pageSize + "&pn=" + page + "&order=pubdate&platform=web&web_location=1550101";
+                    var data = await WebAuth.GetJsonAsync(url, true);
+                    if ((int?)data["code"] == 0)
                     {
-                        var items = JsonConvert.DeserializeObject<List<SubmitVideoItemModel>>(data["data"]["list"]["vlist"].ToString());
-                        return items;
-                    }
-                    else
-                    {
-                        Utils.ShowMessageToast(data["message"].ToString());
-                        return new List<SubmitVideoItemModel>();
+                        foreach (var v in (data["data"]?["list"]?["vlist"] as JArray ?? new JArray()).OfType<JObject>())
+                        {
+                            list.Add(new SubmitVideoItemModel()
+                            {
+                                aid = ((string)v["aid"]) ?? "",
+                                title = (string)v["title"] ?? "",
+                                pic = (string)(v["pic"] ?? v["cover"]) ?? "",
+                                author = (string)v["author"] ?? "",
+                                description = (string)v["description"] ?? "",
+                                length = (string)v["length"] ?? "",
+                                play = ((string)v["play"]) ?? (((long?)v["stat"]?["view"] ?? 0).ToString()),
+                                video_review = (int?)v["video_review"] ?? (int?)(v["stat"]?["danmaku"]) ?? 0,
+                                created = (long?)v["created"] ?? (long?)v["pubdate"] ?? 0,
+                                comment = (int?)v["comment"] ?? 0
+                            });
+                        }
+                        return list;
                     }
                 }
-                else
+                catch (Exception ex)
                 {
-                    Utils.ShowMessageToast(results.message);
-                    return new List<SubmitVideoItemModel>();
+                    LogHelper.WriteLog("投稿列表接口失败，尝试动态接口", LogType.ERROR, ex);
+                }
+                // 2. 回退：从空间动态中的投稿视频提取
+                if (page == 1)
+                {
+                    try
+                    {
+                        var dyn = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/space?host_mid=" + mid, true);
+                        if ((int?)dyn["code"] == 0)
+                        {
+                            var items = dyn["data"]?["items"] as JArray ?? new JArray();
+                            foreach (var it in items.OfType<JObject>())
+                            {
+                                if ((string)it["type"] != "DYNAMIC_TYPE_AV") continue;
+                                var major = it["modules"]?["module_dynamic"]?["major"];
+                                var archive = major?["archive"] as JObject;
+                                if (archive == null) continue;
+                                list.Add(new SubmitVideoItemModel()
+                                {
+                                    aid = (string)archive["aid"] ?? "",
+                                    title = (string)archive["title"] ?? "",
+                                    pic = (string)archive["cover"] ?? "",
+                                    author = (string)it["modules"]?["module_author"]?["name"] ?? "",
+                                    description = (string)archive["desc"] ?? "",
+                                    length = (string)archive["duration_text"] ?? "",
+                                    play = ((long?)archive["stat"]?["play"] ?? 0).ToString(),
+                                    video_review = (int?)archive["stat"]?["danmaku"] ?? 0,
+                                    created = (long?)it["modules"]?["module_author"]?["pub_ts"] ?? 0
+                                });
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        LogHelper.WriteLog("读取用户投稿视频失败", LogType.ERROR, ex);
+                    }
                 }
             }
             catch (Exception ex)
             {
-                Utils.ShowMessageToast("读取用户投稿视频失败");
-
                 LogHelper.WriteLog("读取用户投稿视频失败", LogType.ERROR, ex);
-                return new List<SubmitVideoItemModel>();
             }
-           
+            return list;
         }
+
         public async Task<IEnumerable<SubmitVideoItemModel>> GetPagedItemsAsync(int pageIndex, int pageSize, CancellationToken cancellationToken = default)
         {
             return await GetVideos(pageIndex+1, pageSize);
@@ -402,7 +463,7 @@ namespace BiliBili.UWP.Modules
 
             public string pic
             {
-                get { return _pic.Replace("//", "http://"); }
+                get { return _pic == null ? "" : _pic.Replace("//", "https://"); }
                 set { _pic = value; }
             }
             public string description { get; set; }

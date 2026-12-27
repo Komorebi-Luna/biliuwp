@@ -1106,6 +1106,7 @@ namespace BiliBili.UWP.Pages
                 //{
 
                 cb_Quity.IsEnabled = true;
+                QualityModel selectedQuality = null;
                 switch (playNow.Mode)
                 {
                     case PlayMode.Bangumi:
@@ -1129,8 +1130,11 @@ namespace BiliBili.UWP.Pages
                         //playNow.Path = url;
                         //mediaElement.Source = new Uri(url);
 
-                        var ban = await PlayurlHelper.GetBangumiUrl(playNow, (cb_Quity.SelectedItem as QualityModel).qn);
-                        txt_site.Text = ban.from;
+                        selectedQuality = cb_Quity.SelectedItem as QualityModel;
+                        if (selectedQuality == null) throw new InvalidOperationException("未选择清晰度");
+                        var ban = await PlayurlHelper.GetBangumiUrl(playNow, selectedQuality.qn);
+                        if (ban == null) throw new InvalidOperationException("当前清晰度暂无可用片源");
+                        txt_site.Text = ban.from ?? "";
                         if (ban.usePlayMode == UsePlayMode.System)
                         {
                             mediaPlayer.Source = MediaSource.CreateFromUri(new Uri(ban.url));
@@ -1169,9 +1173,11 @@ namespace BiliBili.UWP.Pages
                         catch (Exception) { AddLog("弹幕暂不可用，继续播放"); }
                         pr.Text = "加载视频中...";
                         AddLog(string.Format("开始读取视频{0}-{1}-{2}...", "video", playNow.Aid, playNow.Mid));
-                        var ss = await PlayurlHelper.GetVideoUrl(playNow.Aid, playNow.Mid, (cb_Quity.SelectedItem as QualityModel).qn);
+                        selectedQuality = cb_Quity.SelectedItem as QualityModel;
+                        if (selectedQuality == null) throw new InvalidOperationException("未选择清晰度");
+                        var ss = await PlayurlHelper.GetVideoUrl(playNow.Aid, playNow.Mid, selectedQuality.qn);
                         if (ss == null) throw new InvalidOperationException("当前画质无可用视频流");
-                        txt_site.Text = ss.from;
+                        txt_site.Text = ss.from ?? "";
 
                         if (ss.usePlayMode == UsePlayMode.System)
                         {
@@ -1409,16 +1415,21 @@ namespace BiliBili.UWP.Pages
 
         private async void ChangeQuality()
         {
+            var quality = cb_Quity.SelectedItem as QualityModel;
+            if (quality == null)
+            {
+                return;
+            }
             switch (playNow.Mode)
             {
                 case PlayMode.Bangumi:
                 case PlayMode.Movie:
                 case PlayMode.VipBangumi:
 
-                    var ban = await PlayurlHelper.GetBangumiUrl(playNow, (cb_Quity.SelectedItem as QualityModel).qn);
+                    var ban = await PlayurlHelper.GetBangumiUrl(playNow, quality.qn);
                     if (ban != null)
                     {
-                        txt_site.Text = ban.from;
+                        txt_site.Text = ban.from ?? "";
                         if (ban.usePlayMode == UsePlayMode.System)
                         {
                             mediaPlayer.Source = MediaSource.CreateFromUri(new Uri(ban.url));
@@ -1446,7 +1457,7 @@ namespace BiliBili.UWP.Pages
 
                 case PlayMode.Video:
 
-                    var ss = await PlayurlHelper.GetVideoUrl(playNow.Aid, playNow.Mid, (cb_Quity.SelectedItem as QualityModel).qn);
+                    var ss = await PlayurlHelper.GetVideoUrl(playNow.Aid, playNow.Mid, quality.qn);
                     if (ss != null)
                     {
                         if (ss == null) throw new InvalidOperationException("当前画质无可用视频流");
@@ -1513,15 +1524,21 @@ namespace BiliBili.UWP.Pages
                     break;
             }
 
+            var qualityList = cb_Quity.ItemsSource as List<QualityModel>;
+            if (qualityList == null || qualityList.Count == 0)
+            {
+                qualityList = PlayurlHelper.GetDefaultQualities();
+                cb_Quity.ItemsSource = qualityList;
+            }
             var settingq = SettingHelper.Get_NewQuality();
-            var ls = (cb_Quity.ItemsSource as List<QualityModel>).Where(x => x.qn == settingq).ToList();
+            var ls = qualityList.Where(x => x.qn == settingq).ToList();
             if (ls != null && ls.Count != 0)
             {
                 cb_Quity.SelectedItem = ls[0];
             }
             else
             {
-                cb_Quity.SelectedIndex = cb_Quity.Items.Count - 1;
+                cb_Quity.SelectedIndex = qualityList.Count - 1;
             }
             QuityLoading = false;
 

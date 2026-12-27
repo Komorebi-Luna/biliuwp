@@ -319,6 +319,10 @@
     <Compile Include="Controls\DynamicControls.xaml.cs">
       <DependentUpon>DynamicControls.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Controls\ModernDynamicControl.xaml.cs">
+      <DependentUpon>ModernDynamicControl.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Helper\ModernDynamic.cs" />
     <Compile Include="Controls\ErrorDialog.xaml.cs">
       <DependentUpon>ErrorDialog.xaml</DependentUpon>
     </Compile>
@@ -369,6 +373,8 @@
     <Compile Include="Helper\MessageCenter.cs" />
     <Compile Include="Helper\BiliLinks.cs" />
     <Compile Include="Helper\NativeVideo.cs" />
+    <Compile Include="Helper\WebAuth.cs" />
+    <Compile Include="Helper\ModernBangumi.cs" />
     <Compile Include="Helper\MusicHelper.cs" />
     <Compile Include="Helper\PlayurlHelper.cs" />
     <Compile Include="Helper\SettingHelper.cs" />
@@ -818,6 +824,10 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="Controls\DownloadDialog.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Controls\ModernDynamicControl.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

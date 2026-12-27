@@ -82,35 +82,7 @@ namespace BiliBili.UWP.Helper
                 //{
                 //    return biliweb;
                 //}
-                if (SettingHelper.Get_PriorityBiliPlus())
-                {
-                    //biliplus API
-                    var biliplus = await GetBiliPlus(model, qn);
-                    if (biliplus != null)
-                    {
-                        return biliplus;
-                    }
-                    var moe = await Get23MoeUrl(model, qn);
-                    if (moe != null)
-                    {
-                        return moe;
-                    }
-                }
-                else
-                {
-                    //23moe API
-                    var moe = await Get23MoeUrl(model, qn);
-                    if (moe != null)
-                    {
-                        return moe;
-                    }
-                    var biliplus = await GetBiliPlus(model, qn);
-                    if (biliplus != null)
-                    {
-                        return biliplus;
-                    }
-                }
-
+                // 仅使用平台官方接口；地区限制或版权受限内容不回退到第三方解析，遵守平台授权与访问权限
                 return null;
 
             }
@@ -152,36 +124,43 @@ namespace BiliBili.UWP.Helper
             {
                 List<string> urls = new List<string>();
                 var playList = new SYEngine.Playlist(SYEngine.PlaylistTypes.NetworkHttp);
-                string url2 = string.Format(
-                    "https://bangumi.bilibili.com/player/web_api/v2/playurl?cid={1}&appkey={0}&otype=json&type=&quality={2}&module=bangumi&season_type={4}&qn={2}&ts={3}", ApiHelper.WebVideoKey.Appkey, model.Mid, qn, ApiHelper.GetTimeSpan_2, model.season_type);
-                url2 += "&sign=" + ApiHelper.GetSign(url2, ApiHelper.WebVideoKey);
-                var re = await WebClientClass.GetResultsUTF8Encode(new Uri(url2));
-                FlvPlyaerUrlModel m = JsonConvert.DeserializeObject<FlvPlyaerUrlModel>(re);
-                //是否遇到了地区限制
-                if (m.code == 0 && !re.Contains("8986943") && !re.Contains("9947622"))
+                string epId = !string.IsNullOrEmpty(model.episode_id) ? model.episode_id : (model.banInfo != null ? model.banInfo.episode_id : "");
+                var data = await NativeVideo.PlayAnimeAsync(epId, model.Aid, model.Mid, qn, model.season_type, false);
+                var durl = data["durl"] as JArray;
+                if (durl == null || durl.Count == 0) return null;
+                foreach (var item in durl)
                 {
-                    foreach (var item in m.durl)
+                    string url = NativeVideo.Secure((string)item["url"]);
+                    if (url == null) continue;
+                    urls.Add(url);
+                    playList.Append(url, 0, ((long?)item["length"] ?? 0) / 1000);
+                    var backups = item["backup_url"] as JArray;
+                    if (backups != null)
                     {
-                        urls.Add(item.url);
-                        playList.Append(item.url, 0, item.length / 1000);
+                        foreach (var b in backups.Values<string>())
+                        {
+                            var bu = NativeVideo.Secure(b);
+                            if (bu != null && !urls.Contains(bu))
+                            {
+                                urls.Add(bu);
+                                playList.Append(bu, 0, ((long?)item["length"] ?? 0) / 1000);
+                            }
+                        }
                     }
-                    playList.NetworkConfigs = CreatePlaylistNetworkConfigs("https://www.bilibili.com/bangumi/play/ep" + model.episode_id);
-                    return new ReturnPlayModel()
-                    {
-                        playlist = playList,
-                        usePlayMode = UsePlayMode.SYEngine,
-                        urls = urls,
-                        from = "bilibili"
-                    };
                 }
-                else
+                if (urls.Count == 0) return null;
+                playList.NetworkConfigs = CreatePlaylistNetworkConfigs("https://www.bilibili.com/bangumi/play/ep" + epId);
+                return new ReturnPlayModel()
                 {
-                    return null;
-                }
+                    playlist = playList,
+                    usePlayMode = UsePlayMode.SYEngine,
+                    urls = urls,
+                    from = "bilibili"
+                };
             }
             catch (Exception ex)
             {
-
+                LogHelper.WriteLog("番剧MP4地址获取失败", LogType.ERROR, ex);
                 return null;
             }
         }
@@ -189,61 +168,23 @@ namespace BiliBili.UWP.Helper
         {
             try
             {
-                List<string> urls = new List<string>();
-                var playList = new SYEngine.Playlist(SYEngine.PlaylistTypes.NetworkHttp);
-                string url2 = string.Format(
-                    "https://api.bilibili.com/pgc/player/web/playurl?cid={1}&appkey={0}&otype=json&type=&quality={2}&module=bangumi&season_type={4}&qn={2}&ts={3}&fourk=1&fnver=0&fnval=16", ApiHelper.WebVideoKey.Appkey, model.Mid, qn, ApiHelper.GetTimeSpan_2, model.season_type);
-                if (ApiHelper.IsLogin())
+                string epId = !string.IsNullOrEmpty(model.episode_id) ? model.episode_id : (model.banInfo != null ? model.banInfo.episode_id : "");
+                var data = await NativeVideo.PlayAnimeAsync(epId, model.Aid, model.Mid, qn, model.season_type, true);
+                var video = NativeVideo.Video(data, qn, SettingHelper.Get_DASHUseHEVC())?.ToObject<DashItem>();
+                var audio = NativeVideo.Audio(data)?.ToObject<DashItem>();
+                if (video?.SegmentBase == null || audio?.SegmentBase == null) return null;
+                var source = await CreateAdaptiveMediaSource(video, audio);
+                if (source == null) return null;
+                return new ReturnPlayModel()
                 {
-                    url2 += $"&access_key={ApiHelper.access_key}&mid={ApiHelper.GetUserId()}";
-                }
-                url2 += "&sign=" + ApiHelper.GetSign(url2, ApiHelper.WebVideoKey);
-                var re = await WebClientClass.GetResultsUTF8Encode(new Uri(url2));
-                var obj = JObject.Parse(re);
-                if (obj["code"].ToInt32() == 0)
-                {
-                    if (obj["result"]["dash"] != null)
-                    {
-                        int codecid = 7;
-                        if (SettingHelper.Get_DASHUseHEVC())
-                        {
-                            codecid = 12;
-                        }
-                        var videos = Newtonsoft.Json.JsonConvert.DeserializeObject<List<DashItem>>(obj["result"]["dash"]["video"].ToString());
-                        var audios = Newtonsoft.Json.JsonConvert.DeserializeObject<List<DashItem>>(obj["result"]["dash"]["audio"].ToString());
-                        var video = videos.FirstOrDefault(x => x.id == qn && x.codecid == codecid);
-                        if (video == null && codecid == 12)
-                        {
-                            codecid = 7;
-                            video = videos.FirstOrDefault(x => x.id == qn && x.codecid == codecid);
-                            if (video == null)
-                            {
-                                video = videos.FirstOrDefault(x => x.codecid == codecid);
-                            }
-                        }
-
-                        var audio = audios.Where(x => x.mimeType == "audio/mp4").FirstOrDefault();
-
-                        return new ReturnPlayModel()
-                        {
-                            usePlayMode = UsePlayMode.Dash,
-                            mediaSource = await CreateAdaptiveMediaSource(video, audio),
-                            from = "bilibili_dash_" + codecid
-                        };
-                    }
-                    else
-                    {
-                        return null;
-                    }
-                }
-                else
-                {
-                    return null;
-                }
+                    usePlayMode = UsePlayMode.Dash,
+                    mediaSource = source,
+                    from = "bilibili_dash_" + video.codecid
+                };
             }
             catch (Exception ex)
             {
-
+                LogHelper.WriteLog("番剧DASH地址获取失败", LogType.ERROR, ex);
                 return null;
             }
         }
@@ -835,8 +776,7 @@ namespace BiliBili.UWP.Helper
         {
             try
             {
-                bool dash = down ? !SettingHelper.Get_DownFLV() : SettingHelper.Get_UseDASH();
-                var data = await NativeVideo.PlayAsync(model.Aid, model.Mid, 80, dash);
+                var data = await NativeVideo.PlayAsync(model.Aid, model.Mid, 127, true);
                 var options = new Dictionary<int, string>();
                 var ids = data["accept_quality"] as JArray;
                 var labels = data["accept_description"] as JArray;
@@ -848,7 +788,11 @@ namespace BiliBili.UWP.Helper
                     foreach (var t in tracks)
                         if ((int?)t["codecid"] == 7 || (!down && SettingHelper.Get_DASHUseHEVC() && (int?)t["codecid"] == 12))
                             available.Add((int)t["id"]);
-                if (available.Count == 0 && data["quality"] != null) available.Add((int)data["quality"]);
+                if (available.Count == 0 && data["durl"] is JArray durl && durl.Count > 0)
+                {
+                    if (data["quality"] != null) available.Add((int)data["quality"]);
+                    else if (ids != null) foreach (var id in ids) available.Add((int)id);
+                }
                 if (available.Count == 0) return GetDefaultQualities();
                 return available.OrderBy(x => x).Select(q => new QualityModel
                 {
@@ -864,88 +808,44 @@ namespace BiliBili.UWP.Helper
 
         public static async Task<List<QualityModel>> GetAnimeQualities(PlayerModel model)
         {
-            List<QualityModel> qualities = new List<QualityModel>();
+            var qualities = new List<QualityModel>();
             try
             {
-                var qn = 64;
-                List<string> urls = new List<string>();
-
-                string url2 = string.Format(
-                    "https://api.bilibili.com/pgc/player/web/playurl?cid={1}&appkey={0}&otype=json&type=&quality={2}&module=bangumi&season_type={4}&qn={2}&ts={3}", ApiHelper.WebVideoKey.Appkey, model.Mid, qn, ApiHelper.GetTimeSpan_2, model.season_type);
-                if (SettingHelper.Get_UseDASH())
+                string epId = !string.IsNullOrEmpty(model.episode_id) ? model.episode_id : (model.banInfo != null ? model.banInfo.episode_id : "");
+                var data = await NativeVideo.PlayAnimeAsync(epId, model.Aid, model.Mid, 127, model.season_type, true);
+                var options = new Dictionary<int, string>();
+                var ids = data["accept_quality"] as JArray;
+                var labels = data["accept_description"] as JArray;
+                if (ids != null && labels != null)
+                    for (int i = 0; i < Math.Min(ids.Count, labels.Count); i++)
+                        options[(int)ids[i]] = (string)labels[i];
+                var available = new HashSet<int>();
+                if (data["dash"]?["video"] is JArray tracks)
+                    foreach (var t in tracks)
+                        if ((int?)t["codecid"] == 7 || SettingHelper.Get_DASHUseHEVC() && (int?)t["codecid"] == 12)
+                            available.Add((int)t["id"]);
+                if (available.Count == 0)
                 {
-                    url2 += "&fourk=1&fnver=0&fnval=16";
+                    if (data["durl"] is JArray durl && durl.Count > 0 && data["quality"] != null) available.Add((int)data["quality"]);
+                    else if (ids != null) foreach (var id in ids) available.Add((int)id);
                 }
-                if (ApiHelper.IsLogin())
+                foreach (var q in available.OrderBy(x => x))
                 {
-                    url2 += $"&access_key={ApiHelper.access_key}&mid={ApiHelper.GetUserId()}";
+                    qualities.Add(new QualityModel()
+                    {
+                        qn = q,
+                        description = options.ContainsKey(q) ? options[q] : ("清晰度 " + q)
+                    });
                 }
-                url2 += "&sign=" + ApiHelper.GetSign(url2, ApiHelper.WebVideoKey);
-                var re = await WebClientClass.GetResultsUTF8Encode(new Uri(url2));
-                var jobj = JObject.Parse(re);
-                if (jobj["code"].ToInt32() == 0 && !re.Contains("8986943"))
-                {
-                    var dashModel = JsonConvert.DeserializeObject<DashModel>(jobj["result"].ToString());
-                    foreach (var item in dashModel.accept_description)
-                    {
-                        qualities.Add(new QualityModel()
-                        {
-                            description = item,
-                            qn = dashModel.accept_quality[dashModel.accept_description.IndexOf(item)]
-                        });
-                    }
-                    if (!ApiHelper.IsLogin())
-                    {
-                        qualities = qualities.Where(x => x.qn <= 32).ToList();
-                        foreach (var item in qualities)
-                        {
-                            item.description += "(登录享受更多清晰度)";
-                        }
-                    }
-                    else
-                    {
-                        if (!SettingHelper.Get_UserIsVip())
-                        {
-                            qualities = qualities.Where(x => x.qn != 74 && x.qn <= 80).ToList();
-                        }
-                    }
-                }
-                else
-                {
-                    if (SettingHelper.Get_PriorityBiliPlus())
-                    {
-                        return GetDefaultQualities();
-                    }
-                    else
-                    {
-                        var re3 = await WebClientClass.GetResults(new Uri(string.Format("https://moe.nsapps.cn/api/v1/BiliAnimeUrl?animeid={0}&cid={1}&epid={2}&rnd={3}", model.banId, model.Mid, model.banInfo.episode_id, ApiHelper.GetTimeSpan)));
-                        JObject obj = JObject.Parse(re3);
-                        if (Convert.ToInt32(obj["code"].ToString()) == 0)
-                        {
-                            qualities.Add(new QualityModel()
-                            {
-                                description = "默认",
-                                qn = 80
-                            });
-                        }
-                        else
-                        {
-                            return GetDefaultQualities();
-                        }
-                    }
-                }
-                qualities = qualities.OrderBy(x => x.qn).ToList();
+                if (qualities.Count == 0) return GetDefaultQualities();
                 return qualities;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-
+                LogHelper.WriteLog("获取番剧画质失败", LogType.ERROR, ex);
                 return GetDefaultQualities();
             }
-
-
         }
-
         public static List<QualityModel> GetDefaultQualities()
         {
             if (ApiHelper.IsLogin())

@@ -34,80 +34,30 @@ namespace BiliBili.UWP.Modules
 
         public async Task<ReturnModel> Follow(string uid)
         {
-            try
-            {
-                var result = await userCenterAPI.Attention(uid, 1).Request();
-                if (result.status)
-                {
-                    var data = await result.GetJson<ApiDataModel<JObject>>();
-
-                    if (data.success)
-                    {
-                        return new ReturnModel()
-                        {
-                            success = true,
-                            message = ""
-                        };
-                    }
-                    else
-                    {
-                        return new ReturnModel()
-                        {
-                            success = false,
-                            message = data.message
-                        };
-                    }
-                }
-                else
-                {
-                    return new ReturnModel()
-                    {
-                        success = false,
-                        message = result.message
-                    };
-                }
-
-            }
-            catch (Exception ex)
-            {
-                return HandelError(ex);
-            }
+            return await ModifyRelation(uid, 1);
         }
         public async Task<ReturnModel> UnFollow(string uid)
         {
+            return await ModifyRelation(uid, 2);
+        }
+        async Task<ReturnModel> ModifyRelation(string uid, int act)
+        {
             try
             {
-                var result = await userCenterAPI.Attention(uid,2).Request();
-                if (result.status)
+                if (!WebAuth.IsLogin())
                 {
-                    var data = await result.GetJson<ApiDataModel<JObject>>();
-
-                    if (data.success)
-                    {
-                        return new ReturnModel()
-                        {
-                            success = true,
-                            message = ""
-                        };
-                    }
-                    else
-                    {
-                        return new ReturnModel()
-                        {
-                            success = false,
-                            message = data.message
-                        };
-                    }
+                    return new ReturnModel() { success = false, message = "请先登录" };
                 }
-                else
+                var obj = await WebAuth.PostFormAsync("https://api.bilibili.com/x/relation/modify", new Dictionary<string, string>()
                 {
-                    return new ReturnModel()
-                    {
-                        success = false,
-                        message = result.message
-                    };
-                }
-
+                    { "fid", uid }, { "act", act.ToString() }, { "re_src", "11" }
+                });
+                int code = (int?)obj["code"] ?? -1;
+                return new ReturnModel()
+                {
+                    success = code == 0,
+                    message = code == 0 ? "" : ((string)obj["message"] ?? (string)obj["msg"] ?? "操作失败")
+                };
             }
             catch (Exception ex)
             {
@@ -488,34 +438,56 @@ namespace BiliBili.UWP.Modules
         {
             try
             {
-                var url = $"https://app.bilibili.com/x/v2/account/myinfo?access_key={ApiHelper.access_key}&appkey={ApiHelper.AndroidKey.Appkey}&build={ApiHelper.build}&mobi_app=android&platform=android&ts={ApiHelper.GetTimeSpan}";
-                url += "&sign=" + ApiHelper.GetSign(url);
-                var str = await WebClientClass.GetResults(new Uri(url));
-                var m = str.ToDynamicJObject();
-                if (m.code == 0)
+                if (!WebAuth.IsLogin())
                 {
-                    var data = JsonConvert.DeserializeObject<MyInfoModel>(m.json["data"].ToString());
-                    myInfo = data;
-
-                    return new ReturnModel<MyInfoModel>()
-                    {
-                        success = true,
-                        data = data
-                    };
+                    return new ReturnModel<MyInfoModel>() { success = false, message = "未登录" };
                 }
-                else
+                await WebAuth.RefreshProfileAsync();
+                var info = new MyInfoModel()
                 {
-                    return new ReturnModel<MyInfoModel>()
+                    mid = (int)WebAuth.Uid,
+                    name = WebAuth.UserName,
+                    face = WebAuth.Face,
+                    level = WebAuth.Level
+                };
+                try
+                {
+                    var obj = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/space/acc/info?mid=" + WebAuth.Uid, false);
+                    var d = obj["data"] as JObject;
+                    if (d != null)
                     {
-                        success = false,
-                        message = m.message
-                    };
+                        string name = (string)d["name"];
+                        if (!string.IsNullOrEmpty(name)) info.name = name;
+                        string face = (string)d["face"];
+                        if (!string.IsNullOrEmpty(face)) info.face = face;
+                        string sex = (string)d["sex"];
+                        info.sex = sex == "男" ? 1 : (sex == "女" ? 2 : 0);
+                        info.sign = (string)d["sign"] ?? "";
+                        info.level = (int?)d["level"] ?? info.level;
+                        info.rank = (int?)d["rank"] ?? 0;
+                        var vip = d["vip"] as JObject;
+                        if (vip != null)
+                        {
+                            info.vip = new Vip()
+                            {
+                                type = (int?)vip["type"] ?? 0,
+                                status = (int?)vip["status"] ?? 0,
+                                due_date = (string)vip["due_date"] ?? ""
+                            };
+                            SettingHelper.Set_UserIsVip(info.vip.type != 0 && info.vip.status == 1);
+                        }
+                    }
                 }
-
+                catch (Exception) { }
+                if (info.vip == null)
+                {
+                    info.vip = new Vip() { type = SettingHelper.Get_UserIsVip() ? 1 : 0, status = SettingHelper.Get_UserIsVip() ? 1 : 0 };
+                }
+                myInfo = info;
+                return new ReturnModel<MyInfoModel>() { success = true, data = info };
             }
             catch (Exception ex)
             {
-
                 return HandelError<MyInfoModel>(ex);
             }
         }

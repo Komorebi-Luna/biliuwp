@@ -1,112 +1,76 @@
-﻿using BiliBili.UWP.Modules;
+﻿using BiliBili.UWP.Helper;
+using BiliBili.UWP.Modules;
+using Newtonsoft.Json.Linq;
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Runtime.InteropServices.WindowsRuntime;
-using Windows.Foundation;
-using Windows.Foundation.Collections;
+using System.Threading.Tasks;
+using Windows.UI.Core;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
-using Windows.UI.Xaml.Controls.Primitives;
-using Windows.UI.Xaml.Data;
 using Windows.UI.Xaml.Input;
-using Windows.UI.Xaml.Media;
-using Windows.UI.Xaml.Navigation;
-using Newtonsoft.Json.Linq;
 using Windows.UI.Xaml.Media.Imaging;
-using BiliBili.UWP.Helper;
-using System.Text.RegularExpressions;
-using BiliBili.UWP.Modules.AccountModels;
-using System.Threading.Tasks;
-using System.Timers;
-
-// https://go.microsoft.com/fwlink/?LinkId=234238 上介绍了“内容对话框”项模板
+using Windows.UI.Xaml.Navigation;
 
 namespace BiliBili.UWP.Controls
 {
     public sealed partial class LoginDialog : ContentDialog
     {
         Account account;
+        DispatcherTimer qrTimer;
+        DispatcherTimer webTimer;
+        bool qrPolling = false;
+        bool webPolling = false;
+        bool loginFinished = false;
+        WebAuth.QrCodeInfo qrInfo;
+
         public LoginDialog()
         {
             this.InitializeComponent();
             account = new Account();
-            _biliapp.CloseBrowserEvent += _biliapp_CloseBrowserEvent;
-            _biliapp.ValidateLoginEvent += _biliapp_ValidateLoginEvent;
-            _secure.CloseCaptchaEvent += _biliapp_CloseCaptchaEvent;
-            _secure.CaptchaEvent += _biliapp_CaptchaEvent;
+            this.Closed += LoginDialog_Closed;
+            this.Opened += LoginDialog_Opened;
         }
+
+        private async void LoginDialog_Opened(ContentDialog sender, ContentDialogOpenedEventArgs args)
+        {
+            await GetQRAuthInfo();
+        }
+
+        private void LoginDialog_Closed(ContentDialog sender, ContentDialogClosedEventArgs args)
+        {
+            loginFinished = true;
+            StopQrTimer();
+            StopWebTimer();
+        }
+
+        private void StopQrTimer()
+        {
+            if (qrTimer != null)
+            {
+                qrTimer.Stop();
+                qrTimer.Tick -= QrTimer_Tick;
+                qrTimer = null;
+            }
+        }
+
+        private void StopWebTimer()
+        {
+            if (webTimer != null)
+            {
+                webTimer.Stop();
+                webTimer.Tick -= WebTimer_Tick;
+                webTimer = null;
+            }
+        }
+
         protected async override void OnApplyTemplate()
         {
             base.OnApplyTemplate();
-            await GetQRAuthInfo();
-        }
-        private void _biliapp_CaptchaEvent(object sender, string e)
-        {
-            //throw new NotImplementedException();
         }
 
-        private void _biliapp_CloseCaptchaEvent(object sender, string e)
-        {
-            //throw new NotImplementedException();
-        }
-
-        BiliBili.JSBridge.biliapp _biliapp = new BiliBili.JSBridge.biliapp();
-        BiliBili.JSBridge.secure _secure = new BiliBili.JSBridge.secure();
-        private void _biliapp_CloseBrowserEvent(object sender, string e)
-        {
-            UserManage.Logout();
-            this.Hide();
-        }
-
-        private async void _biliapp_ValidateLoginEvent(object sender, string e)
-        {
-            try
-            {
-                JObject jObject = JObject.Parse(e);
-                if (jObject["access_token"] != null)
-                {
-                    var m = await account.CheckAgainLogin(jObject["access_token"].ToString(), jObject["refresh_token"].ToString(), jObject["expires_in"].ToInt32(), Convert.ToInt64(jObject["mid"]));
-                    if (m.success)
-                    {
-                        this.Hide();
-                        if (cb_AuthBP.IsChecked.Value)
-                        {
-                            var auth = await Account.AuthBiliPlus();
-                            if (auth == "")
-                            {
-                                Utils.ShowMessageToast("登录成功,但BiliPlus授权失败");
-                            }
-                            else
-                            {
-                                Utils.ShowMessageToast("登录成功");
-                            }
-                        }
-                    }
-                    else
-                    {
-                        Title = "登录";
-                        IsPrimaryButtonEnabled = true;
-                        webView.Visibility = Visibility.Collapsed;
-                        Utils.ShowMessageToast("登录失败,请重试");
-                    }
-                    //await UserManage.LoginSucess(jObject["access_token"].ToString());
-                }
-                else
-                {
-                    Title = "登录";
-                    IsPrimaryButtonEnabled = true;
-                    webView.Visibility = Visibility.Collapsed;
-                    Utils.ShowMessageToast("登录失败,请重试");
-                }
-
-            }
-            catch (Exception)
-            {
-            }
-
-        }
         private async void ContentDialog_PrimaryButtonClick(ContentDialog sender, ContentDialogButtonClickEventArgs args)
         {
             args.Cancel = true;
@@ -130,7 +94,6 @@ namespace BiliBili.UWP.Controls
             }
             IsPrimaryButtonEnabled = false;
             var results = await account.LoginV3(txt_Username.Text, txt_Password.Password);
-            //var results = await account.LoginV2(txt_Username.Text, txt_Password.Password,txt_captcha.Text);
             switch (results.status)
             {
                 case Modules.LoginStatus.Success:
@@ -141,29 +104,19 @@ namespace BiliBili.UWP.Controls
                     IsPrimaryButtonEnabled = true;
                     break;
                 case Modules.LoginStatus.NeedCaptcha:
-                    //V2
-                    //chatcha.Visibility = Visibility.Visible;
-                    //IsPrimaryButtonEnabled = true;
-                    //GetCaptcha();
-                    //V3
-                    //webView.Visibility = Visibility.Visible;
-                    //var httpRequestMessage = new Windows.Web.Http.HttpRequestMessage(Windows.Web.Http.HttpMethod.Get, new Uri(results.url));
-                    //var userAgent = "BiliMangaUwp/0.3.0.0 Windows BiliApp BiliComic/0.3.0.0";
-                    //httpRequestMessage.Headers.Add("User-Agent", userAgent);
-                    //httpRequestMessage.Headers.Add("Upgrade-Insecure-Requests", "1");
-                    //webView.NavigateWithHttpRequestMessage(httpRequestMessage);
-                    //webView.Source = new Uri(results.url);
-                    Utils.ShowMessageToast("登录需要验证码，请使用网页登录");
-                    break;
                 case Modules.LoginStatus.NeedValidate:
-                    Title = "安全验证";
-                    webView.Visibility = Visibility.Visible;
-                    webView.Source = new Uri(results.url.Replace("&ticket=1", ""));
+                    // 新版网页登录已支持短信/密码/扫码和安全验证，统一转到内置网页完成
+                    IsPrimaryButtonEnabled = true;
+                    Utils.ShowMessageToast("账号需要安全验证，已切换到网页登录");
+                    ShowWebLogin();
                     break;
                 default:
                     break;
             }
-            Utils.ShowMessageToast(results.message);
+            if (results.status != Modules.LoginStatus.Success)
+            {
+                Utils.ShowMessageToast(results.message);
+            }
         }
 
         private void ContentDialog_SecondaryButtonClick(ContentDialog sender, ContentDialogButtonClickEventArgs args)
@@ -174,6 +127,7 @@ namespace BiliBili.UWP.Controls
         {
             hide.Visibility = Visibility.Visible;
         }
+
         private void txt_Password_LostFocus(object sender, RoutedEventArgs e)
         {
             hide.Visibility = Visibility.Collapsed;
@@ -183,6 +137,7 @@ namespace BiliBili.UWP.Controls
         {
             GetCaptcha();
         }
+
         private async void GetCaptcha()
         {
             try
@@ -197,92 +152,111 @@ namespace BiliBili.UWP.Controls
             {
                 Utils.ShowMessageToast("无法加载验证码");
             }
-
-
         }
 
         private async void webView_NavigationStarting(WebView sender, WebViewNavigationStartingEventArgs args)
         {
-            if (args.Uri.AbsoluteUri.Contains("access_key="))
+            // 登录成功后会跳转到站内页面，此时直接尝试读取 WebView 的登录 Cookie
+            if (args.Uri != null && args.Uri.Host.EndsWith("bilibili.com") && !args.Uri.AbsoluteUri.Contains("passport.bilibili.com/login"))
             {
-                var access = Regex.Match(args.Uri.AbsoluteUri, "access_key=(.*?)&").Groups[1].Value;
-                var mid = Regex.Match(args.Uri.AbsoluteUri, "mid=(.*?)&").Groups[1].Value;
-                await account.SetLoginSuccess(access, mid);
-                this.Hide();
-                return;
+                await TryFinishWebLoginAsync();
             }
-            try
-            {
-                this.webView.AddWebAllowedObject("biliapp", _biliapp);
-                this.webView.AddWebAllowedObject("secure", _secure);
-            }
-            catch (Exception ex)
-            {
-                LogHelper.WriteLog("登录WebView设置JSBridge失败", LogType.ERROR, ex);
-            }
-
         }
 
         private void webView_ScriptNotify(object sender, NotifyEventArgs e)
         {
-
         }
 
         private void BtnWebLogin_Click(object sender, RoutedEventArgs e)
         {
+            ShowWebLogin();
+        }
+
+        private void ShowWebLogin()
+        {
             Title = "网页登录";
+            pwdLogin.Visibility = Visibility.Collapsed;
+            qrLogin.Visibility = Visibility.Collapsed;
             webView.Visibility = Visibility.Visible;
-            webView.Source = new Uri("https://passport.bilibili.com/ajax/miniLogin/minilogin");
-            IsPrimaryButtonEnabled = false;
             webView.Width = 440;
             webView.Height = 480;
-            //
+            IsPrimaryButtonEnabled = false;
+            try
+            {
+                webView.Source = new Uri("https://passport.bilibili.com/ajax/miniLogin/minilogin");
+            }
+            catch (Exception)
+            {
+                webView.NavigateToString("<html><body style='font-family:Microsoft YaHei;padding:24px'><h3>无法打开登录页面</h3><p>请检查网络连接后重试。</p></body></html>");
+            }
+            StopWebTimer();
+            webTimer = new DispatcherTimer();
+            webTimer.Interval = TimeSpan.FromSeconds(2);
+            webTimer.Tick += WebTimer_Tick;
+            webTimer.Start();
+        }
+
+        private async void WebTimer_Tick(object sender, object e)
+        {
+            await TryFinishWebLoginAsync();
+        }
+
+        private async Task TryFinishWebLoginAsync()
+        {
+            if (loginFinished || webPolling || webView.Visibility != Visibility.Visible)
+            {
+                return;
+            }
+            webPolling = true;
+            try
+            {
+                var result = await WebAuth.TryLoginFromWebViewAsync(webView);
+                if (result.success)
+                {
+                    loginFinished = true;
+                    StopWebTimer();
+                    Utils.ShowMessageToast("登录成功");
+                    this.Hide();
+                }
+            }
+            finally
+            {
+                webPolling = false;
+            }
         }
 
         private async void WebView_NavigationCompleted(WebView sender, WebViewNavigationCompletedEventArgs args)
         {
-            if (args.Uri.AbsoluteUri == "https://passport.bilibili.com/ajax/miniLogin/redirect")
+            if (!args.IsSuccess && args.WebErrorStatus != Windows.Web.WebErrorStatus.Unknown)
             {
-                var results = await WebClientClass.GetResults(new Uri("https://passport.bilibili.com/login/app/third?appkey=27eb53fc9058f8c3&api=http%3A%2F%2Flink.acg.tv%2Fforum.php&sign=67ec798004373253d60114caaad89a8c"));
-                var obj = JObject.Parse(results);
-                if (obj["code"].ToInt32() == 0)
-                {
-                    webView.Navigate(new Uri(obj["data"]["confirm_uri"].ToString()));
-                }
-                else
-                {
-                    Utils.ShowMessageToast("登录失败，请重试");
-                }
-                return;
+                Utils.ShowMessageToast("登录页面加载失败，请检查网络连接");
             }
-
-
-
+            await TryFinishWebLoginAsync();
         }
 
         private async void btnQRLogin_Click(object sender, RoutedEventArgs e)
         {
             pwdLogin.Visibility = Visibility.Collapsed;
+            webView.Visibility = Visibility.Collapsed;
             qrLogin.Visibility = Visibility.Visible;
-            await GetQRAuthInfo();
+            StopWebTimer();
+            if (qrInfo == null || qrTimer == null)
+            {
+                await GetQRAuthInfo();
+            }
         }
-        bool qr_loading = false;
-        QRAuthInfo authInfo;
-        Timer timer;
+
         private async Task GetQRAuthInfo()
         {
             try
             {
-                qr_loading = true;
-                if (timer != null)
-                {
-                    timer.Stop();
-                    timer.Dispose();
-                }
-                var result = await account.GetQRAuthInfo();
+                StopQrTimer();
+                imgQR.Source = null;
+                if (txtQRStatus != null) txtQRStatus.Text = "正在获取二维码...";
+                var result = await WebAuth.GenerateQrAsync();
                 if (result.success)
                 {
-                    authInfo = result.data;
+                    qrInfo = result;
                     ZXing.BarcodeWriter barcodeWriter = new ZXing.BarcodeWriter();
                     barcodeWriter.Format = ZXing.BarcodeFormat.QR_CODE;
                     barcodeWriter.Options = new ZXing.Common.EncodingOptions()
@@ -291,52 +265,74 @@ namespace BiliBili.UWP.Controls
                         Height = 200,
                         Width = 200
                     };
-                    var img = barcodeWriter.Write(authInfo.url);
-                    imgQR.Source = img;
-                    timer = new Timer();
-                    timer.Interval = 3000;
-                    timer.Elapsed += Timer_Elapsed;
-                    timer.Start();
+                    imgQR.Source = barcodeWriter.Write(result.url);
+                    if (txtQRStatus != null) txtQRStatus.Text = "请使用哔哩哔哩手机客户端扫描二维码";
+                    qrTimer = new DispatcherTimer();
+                    qrTimer.Interval = TimeSpan.FromSeconds(2.5);
+                    qrTimer.Tick += QrTimer_Tick;
+                    qrTimer.Start();
                 }
                 else
                 {
+                    if (txtQRStatus != null) txtQRStatus.Text = result.message;
                     Utils.ShowMessageToast(result.message);
                 }
-                qr_loading = false;
             }
             catch (Exception ex)
             {
                 LogHelper.WriteLog("读取和加载登录二维码失败", LogType.ERROR, ex);
+                if (txtQRStatus != null) txtQRStatus.Text = "二维码加载失败，请点击刷新";
                 Utils.ShowMessageToast("加载二维码失败");
             }
-
         }
 
-        private async void Timer_Elapsed(object sender, ElapsedEventArgs e)
+        private async void QrTimer_Tick(object sender, object e)
         {
-
-            await this.Dispatcher.RunAsync(Windows.UI.Core.CoreDispatcherPriority.Normal,
-               async () =>
+            if (qrPolling || loginFinished || qrInfo == null || string.IsNullOrEmpty(qrInfo.qrcode_key))
+            {
+                return;
+            }
+            qrPolling = true;
+            try
+            {
+                var result = await WebAuth.PollQrAsync(qrInfo.qrcode_key);
+                if (result.success)
                 {
-                    var result = await account.PollQRAuthInfo(authInfo.auth_code);
-                    if (result.status == Modules.LoginStatus.Success)
-                    {
-                        timer.Stop();
-                        this.Hide();
-                    }
-                });
-
+                    loginFinished = true;
+                    StopQrTimer();
+                    if (txtQRStatus != null) txtQRStatus.Text = "登录成功";
+                    Utils.ShowMessageToast("登录成功");
+                    this.Hide();
+                    return;
+                }
+                if (txtQRStatus != null)
+                {
+                    txtQRStatus.Text = result.message;
+                }
+                if (result.code == 86038)
+                {
+                    StopQrTimer();
+                }
+            }
+            finally
+            {
+                qrPolling = false;
+            }
         }
 
         private void btnPasswordLogin_Click(object sender, RoutedEventArgs e)
         {
             pwdLogin.Visibility = Visibility.Visible;
             qrLogin.Visibility = Visibility.Collapsed;
+            webView.Visibility = Visibility.Collapsed;
+            StopWebTimer();
+            Title = "登录";
+            IsPrimaryButtonEnabled = true;
         }
 
         private async void btnRefreshQR_Click(object sender, RoutedEventArgs e)
         {
-            if (qr_loading)
+            if (qrPolling)
                 return;
             await GetQRAuthInfo();
         }

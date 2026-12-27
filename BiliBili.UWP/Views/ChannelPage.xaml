@@ -37,7 +37,7 @@
                 </Grid>
 
                 <Border x:Name="bor_width"></Border>
-                <GridView x:Name="grid_find" ItemClick="grid_find_ItemClick" ItemsSource="{Binding rec_channel}" SelectionMode="None" IsItemClickEnabled="True" ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollMode="Disabled">
+                <GridView x:Name="grid_find" Visibility="{Binding showRec_channel}" ItemClick="grid_find_ItemClick" ItemsSource="{Binding rec_channel}" SelectionMode="None" IsItemClickEnabled="True" ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollMode="Disabled">
                     <GridView.Header>
                         <TextBlock FontSize="16" Margin="8 8 8 4">发现频道</TextBlock>
                     </GridView.Header>

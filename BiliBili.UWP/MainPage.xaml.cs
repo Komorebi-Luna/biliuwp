@@ -377,9 +377,17 @@ namespace BiliBili.UWP
                 {
                     Text = string.Format(@"{0}", AppHelper.GetLastVersionStr()),
                     IsTextSelectionEnabled = true,
-                    TextWrapping = TextWrapping.Wrap
+                    TextWrapping = TextWrapping.Wrap,
+                    MaxWidth = 520
                 };
-                await new ContentDialog() { Content = tx, PrimaryButtonText = "知道了" }.ShowAsync();
+                ScrollViewer scroll = new ScrollViewer()
+                {
+                    Content = tx,
+                    MaxHeight = 560,
+                    VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                    VerticalScrollMode = ScrollMode.Auto
+                };
+                await new ContentDialog() { Title = "更新日志", Content = scroll, PrimaryButtonText = "知道了", MaxWidth = 620 }.ShowAsync();
 
 
                 SettingHelper.Set_First(false);
@@ -389,26 +397,24 @@ namespace BiliBili.UWP
             }
 
 
-            new AppHelper().GetDeveloperMessage();
+            // 停用已失效的第三方开发者公告/广告接口（pic.iliili.cn），避免启动时加载外部推广内容
 
             account = new Account();
-            //检查登录状态
-            if (SettingHelper.Get_Access_key() != "")
+            //检查登录状态（基于持久化 Cookie）
+            WebAuth.RestoreCookiesToJar();
+            if (WebAuth.IsLogin())
             {
-                if ((await account.CheckLoginState(ApiHelper.access_key)).success)
+                if (await WebAuth.RefreshProfileAsync())
                 {
                     MessageCenter_Logined();
-                    await account.SSO(ApiHelper.access_key);
                 }
                 else
                 {
-                    var data = await account.RefreshToken(SettingHelper.Get_Access_key(), SettingHelper.Get_Refresh_Token());
-                    if (!data.success)
-                    {
-                        UserManage.Logout();
-                        Utils.ShowMessageToast("登录过期，请重新登录");
-                        await Utils.ShowLoginDialog();
-                    }
+                    UserManage.Logout();
+                    btn_Login.Visibility = Visibility.Visible;
+                    btn_UserInfo.Visibility = Visibility.Collapsed;
+                    gv_User.Visibility = Visibility.Collapsed;
+                    Utils.ShowMessageToast("登录状态已过期，请重新登录");
                 }
             }
 
@@ -1071,10 +1077,10 @@ namespace BiliBili.UWP
             //var info = gv_user.DataContext as UserInfoModel;
 
             frame.Navigate(typeof(MyQrPage), new object[] { new MyqrModel() {
-                  name=Account.myInfo.name,
-                  photo=Account.myInfo.face,
-                  qr="http://space.bilibili.com/"+ApiHelper.GetUserId(),
-                  sex=Account.myInfo.Sex
+                  name=Account.myInfo != null ? Account.myInfo.name : WebAuth.UserName,
+                  photo=Account.myInfo != null ? Account.myInfo.face : WebAuth.Face,
+                  qr="https://space.bilibili.com/"+ApiHelper.GetUserId(),
+                  sex=Account.myInfo != null ? Account.myInfo.Sex : "保密"
             } });
             fy.Hide();
         }

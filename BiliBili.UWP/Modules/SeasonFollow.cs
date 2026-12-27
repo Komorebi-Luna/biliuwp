@@ -8,6 +8,7 @@ using System.Collections.ObjectModel;
 using Newtonsoft.Json.Linq;
 using Newtonsoft.Json;
 using BiliBili.UWP.Models;
+using BiliBili.UWP.Helper;
 
 namespace BiliBili.UWP.Modules
 {
@@ -63,47 +64,49 @@ namespace BiliBili.UWP.Modules
         /// </summary>
         public async void LoadData()
         {
-            //try
-            //{
             if (Loading || !HasNext)
             {
                 return;
             }
             Page += 1;
             Loading = true;
-
-
-            var url = $"https://api.bilibili.com/pgc/app/follow/v2/{ SeasonType.ToString() }?access_key={ ApiHelper.access_key}&appkey={ApiHelper.AndroidKey.Appkey}&build={ApiHelper.build}&platform=android&pn={Page}&ps=20&status={Status}&ts={ApiHelper.GetTimeSpan}";
-            url += "&sign=" + ApiHelper.GetSign(url);
-            var result = await WebClientClass.GetResults(new Uri(url));
-            var obj = JObject.Parse(result);
-            if (obj["code"].ToInt32() == 0)
+            try
             {
-                var data = JsonConvert.DeserializeObject<FollowResult>(obj["result"].ToString());
-                HasNext = data.has_next == 1;
-                Total = data.total;
-                if (data.follow_list!=null)
+                int type = SeasonType == SeasonType.bangumi ? 1 : 2;
+                var url = "https://api.bilibili.com/x/space/bangumi/follow/list?type=" + type + "&follow_status=" + Status + "&pn=" + Page + "&ps=20&vmid=" + WebAuth.Uid;
+                var obj = await WebAuth.GetJsonAsync(url, false);
+                if ((int?)obj["code"] == 0)
                 {
-                    foreach (var item in data.follow_list)
+                    var data = obj["data"] as JObject;
+                    int total = (int?)data?["total"] ?? 0;
+                    int count = (data?["list"] as JArray)?.Count ?? 0;
+                    Total = total;
+                    HasNext = count >= 20 && FollowList.Count + count < total;
+                    if (data?["list"] is JArray list)
                     {
-                        item._status = Status;
-                        FollowList.Add(item);
+                        foreach (var item in list.OfType<JObject>())
+                        {
+                            var info = item.ToObject<FollowSeasonInfo>();
+                            if (info == null) continue;
+                            info._status = Status;
+                            FollowList.Add(info);
+                        }
                     }
                 }
+                else
+                {
+                    if ((int?)obj["code"] == -101) Utils.ShowMessageToast("请先登录");
+                    else Utils.ShowMessageToast((string)obj["message"] ?? "读取追番列表失败");
+                }
             }
-            else
+            catch (Exception ex)
             {
-                Utils.ShowMessageToast(obj["message"].ToString());
+                Utils.ShowMessageToast(HandelError(ex).message);
             }
-            //}
-            //catch (Exception ex)
-            //{
-            //    Utils.ShowMessageToast(HandelError(ex).message);
-            //}
-            //finally
-            //{
-            Loading = false;
-            //}
+            finally
+            {
+                Loading = false;
+            }
         }
         /// <summary>
         /// 取消收藏
@@ -115,32 +118,17 @@ namespace BiliBili.UWP.Modules
         {
             try
             {
-                var url = string.Format($"https://bangumi.bilibili.com/follow/api/season/unfollow?access_key={ ApiHelper.access_key}&appkey={ApiHelper.AndroidKey.Appkey}&build={ApiHelper.build}&platform=android&season_id={seasonId}&season_type={seasonType}&ts={ApiHelper.GetTimeSpan}");
-                url += "&sign=" + ApiHelper.GetSign(url);
-                string results = await WebClientClass.GetResults(new Uri(url));
-                JObject json = JObject.Parse(results);
-                if ((int)json["code"] == 0)
+                if (!WebAuth.IsLogin()) return new ReturnModel() { success = false, message = "请先登录" };
+                var obj = await WebAuth.PostFormAsync("https://api.bilibili.com/pgc/web/follow/del", new Dictionary<string, string>()
                 {
-                    return new ReturnModel()
-                    {
-                        success = true
-                    };
-                }
-                else
-                {
-                    return new ReturnModel()
-                    {
-                        success = false,
-                        message = json["message"].ToString()
-                    };
-                }
+                    { "season_id", seasonId.ToString() }
+                });
+                return new ReturnModel() { success = (int?)obj["code"] == 0, message = (int?)obj["code"] == 0 ? "" : ((string)obj["message"] ?? "操作失败") };
             }
             catch (Exception ex)
             {
-
                 return HandelError(ex);
             }
-            
         }
 
         /// <summary>
@@ -153,35 +141,18 @@ namespace BiliBili.UWP.Modules
         {
             try
             {
-                var url = "https://api.bilibili.com/pgc/app/follow/status/update";
-                var body = $"access_key={ApiHelper.access_key}&appkey={ApiHelper.AndroidKey.Appkey}&build={ApiHelper.build}&platform=android&season_id={seasonId}&status={status}&ts={ApiHelper.GetTimeSpan}";
-                body += "&sign=" + ApiHelper.GetSign(body);
-                string results = await WebClientClass.PostResults(new Uri(url), body);
-                JObject json = JObject.Parse(results);
-                if ((int)json["code"] == 0)
+                if (!WebAuth.IsLogin()) return new ReturnModel() { success = false, message = "请先登录" };
+                var obj = await WebAuth.PostFormAsync("https://api.bilibili.com/pgc/web/follow/status/update", new Dictionary<string, string>()
                 {
-                    return new ReturnModel()
-                    {
-                        success = true
-                    };
-                }
-                else
-                {
-                    return new ReturnModel()
-                    {
-                        success = false,
-                        message = json["message"].ToString()
-                    };
-                }
+                    { "season_id", seasonId.ToString() }, { "status", status.ToString() }
+                });
+                return new ReturnModel() { success = (int?)obj["code"] == 0, message = (int?)obj["code"] == 0 ? "" : ((string)obj["message"] ?? "操作失败") };
             }
             catch (Exception ex)
             {
-
                 return HandelError(ex);
             }
-
         }
-
 
     }
     public class FollowResult

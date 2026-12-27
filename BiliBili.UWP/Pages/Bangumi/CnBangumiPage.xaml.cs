@@ -1,4 +1,5 @@
 ﻿using BiliBili.UWP.Models;
+using BiliBili.UWP.Helper;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -6,6 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices.WindowsRuntime;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using Windows.Foundation;
 using Windows.Foundation.Collections;
 using Windows.UI.Xaml;
@@ -43,7 +45,7 @@ namespace BiliBili.UWP.Pages
             }
             if (e.NavigationMode == NavigationMode.New && this.DataContext == null)
             {
-                cursor = "-1";
+                _footLoaded = false;
                 LoadHome();
             }
             if (time == null)
@@ -74,88 +76,63 @@ namespace BiliBili.UWP.Pages
             try
             {
                 pr_Load.Visibility = Visibility.Visible;
-                string url = string.Format("https://bangumi.bilibili.com/appindex/followcn_index_page?access_key={0}&appkey={1}&build=5250000&mobi_app=android&platform=wp&ts={2}000", ApiHelper.access_key, ApiHelper.AndroidKey.Appkey, ApiHelper.GetTimeSpan);
-                url += "&sign=" + ApiHelper.GetSign(url);
-                string results = await WebClientClass.GetResultsUTF8Encode(new Uri(url));
-                JpHomeModel m = JsonConvert.DeserializeObject<JpHomeModel>(results);
-                if (m.code == 0)
+                var m = await ModernBangumi.GetHomeAsync(4, false);
+                if (m != null && m.result != null)
                 {
                     sp_Home.DataContext = m.result;
-                }
-                else
-                {
-                    Utils.ShowMessageToast(m.message, 3000);
+                    this.DataContext = m.result;
                 }
             }
             catch (Exception ex)
             {
+                LogHelper.WriteLog("读取番剧推荐失败", LogType.ERROR, ex);
                 if (ex.HResult == -2147012867 || ex.HResult == -2147012889)
                 {
                     Utils.ShowMessageToast("无法连接服务器，请检查你的网络连接", 3000);
                 }
                 else
                 {
-
                     Utils.ShowMessageToast("读取推荐信息", 3000);
                 }
             }
             finally
             {
-                LoadTj();
-                //pr_Load.Visibility = Visibility.Collapsed;
+                pr_Load.Visibility = Visibility.Collapsed;
+                await LoadTjAsync();
             }
         }
-        string cursor = "-1";
-        private async void LoadTj()
+        bool _footLoaded = false;
+        private async Task LoadTjAsync()
         {
+            if (_footLoaded)
+            {
+                return;
+            }
             try
             {
                 pr_Load.Visibility = Visibility.Visible;
                 _loading = true;
-                if (cursor == "-1")
+                var list = await ModernBangumi.GetFootAsync(4);
+                _footLoaded = true;
+                list_ban_jp_foot.Items.Clear();
+                foreach (var item in list)
                 {
-                    list_ban_jp_foot.Items.Clear();
-                }
-                string url = string.Format("https://bangumi.bilibili.com/api/bangumi_recommend?access_key={0}&appkey={1}&build=5250000&cursor={2}&mobi_app=android&pagesize=10&platform=wp&ts={3}000&type=1", ApiHelper.access_key, ApiHelper.AndroidKey.Appkey, cursor, ApiHelper.GetTimeSpan);
-                url += "&sign=" + ApiHelper.GetSign(url);
-                string results = await WebClientClass.GetResultsUTF8Encode(new Uri(url));
-                BanTJModel m = JsonConvert.DeserializeObject<BanTJModel>(results);
-                if (m.code == 0)
-                {
-                    if (m.result.Count != 0)
-                    {
-                        m.result.ForEach(x => list_ban_jp_foot.Items.Add(x));
-                        //list_ban_jp_foot.ItemsSource = m.result;
-                        cursor = m.result.Last().cursor;
-                    }
-                    else
-                    {
-                        Utils.ShowMessageToast("全部加载完...", 2000);
-                    }
-
-                }
-                else
-                {
-                    Utils.ShowMessageToast(m.message, 3000);
+                    list_ban_jp_foot.Items.Add(item);
                 }
             }
             catch (Exception ex)
             {
-                if (ex.HResult == -2147012867 || ex.HResult == -2147012889)
-                {
-                    Utils.ShowMessageToast("无法连接服务器，请检查你的网络连接", 3000);
-                }
-                else
-                {
-
-                    Utils.ShowMessageToast("读取推荐信息", 3000);
-                }
+                LogHelper.WriteLog("读取番剧推荐列表失败", LogType.ERROR, ex);
             }
             finally
             {
                 _loading = false;
                 pr_Load.Visibility = Visibility.Collapsed;
             }
+        }
+        private async void LoadTj()
+        {
+            await LoadTjAsync();
         }
 
         private void list_ban_jp_ItemClick(object sender, ItemClickEventArgs e)
@@ -268,13 +245,13 @@ namespace BiliBili.UWP.Pages
 
         private void b_btn_Refresh_Click(object sender, RoutedEventArgs e)
         {
-            cursor = "-1";
+            _footLoaded = false;
             LoadHome();
         }
 
         private void PullToRefreshBox_RefreshInvoked(DependencyObject sender, object args)
         {
-            cursor = "-1";
+            _footLoaded = false;
             LoadHome();
         }
     }

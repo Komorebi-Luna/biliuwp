@@ -20,6 +20,7 @@ using System.Text.RegularExpressions;
 using Windows.UI;
 using System.ComponentModel;
 using BiliBili.UWP.Pages;
+using BiliBili.UWP.Helper;
 using Windows.UI.Xaml.Documents;
 using System.Threading.Tasks;
 using BiliBili.UWP.Models;
@@ -141,6 +142,8 @@ namespace BiliBili.UWP.Controls
 
         int _page = 1;
         int _type = 0;
+        string _nextOffset = "";
+        bool _useLegacy = false;
         public bool _loading = false;
         LoadCommentInfo _loadCommentInfo;
 
@@ -195,6 +198,8 @@ namespace BiliBili.UWP.Controls
             }
             //_loadCommentInfo = loadCommentInfo;
             _page = 1;
+            _nextOffset = "";
+            _useLegacy = false;
             GetComment();
 
         }
@@ -246,6 +251,8 @@ namespace BiliBili.UWP.Controls
 
             _loadCommentInfo = loadCommentInfo;
             _page = 1;
+            _nextOffset = "";
+            _useLegacy = false;
             GetComment();
 
         }
@@ -267,99 +274,157 @@ namespace BiliBili.UWP.Controls
             {
                 noRepost.Visibility = Visibility.Collapsed;
                 closeRepost.Visibility = Visibility.Collapsed;
-                //ls_hot.ItemsSource = null;
                 ls_new.ItemsSource = null;
+                _nextOffset = "";
             }
             try
             {
-                var sort = 0;
-                if (_loadCommentInfo.conmmentSortMode == ConmmentSortMode.Hot)
-                {
-                    sort = 2;
-                }
-
                 btn_LoadMore.Visibility = Visibility.Collapsed;
                 _loading = true;
                 pr_load.Visibility = Visibility.Visible;
-                ObservableCollection<CommentModel> ls = new ObservableCollection<CommentModel>();
-                var url = string.Format("https://api.bilibili.com/x/v2/reply?access_key={0}&appkey={1}&build={7}&mobi_app=android&oid={2}&plat=2&platform=android&pn={3}&ps=20&sort={6}&ts={4}&type={5}",
-                 ApiHelper.access_key, ApiHelper.AndroidKey.Appkey, _loadCommentInfo.oid, _page, ApiHelper.GetTimeSpan_2, _type, sort, ApiHelper.build);
-                url += "&sign=" + ApiHelper.GetSign(url);
-
-                //var url = "https://api.bilibili.com/x/v2/reply?oid=2381475&plat=2&pn=1&ps=20&sort=0&type=11";
-
-                var re = await WebClientClass.GetResults(new Uri(url));
-                dataCommentModel m = JsonConvert.DeserializeObject<dataCommentModel>(re);
-                if (m.code == 0)
+                if (!_useLegacy)
                 {
-
-
-                    if (m.data.replies != null && m.data.replies.Count != 0)
+                    try
                     {
-
-                        if (_page == 1)
+                        int mode = _loadCommentInfo.conmmentSortMode == ConmmentSortMode.Hot ? 3 : 2;
+                        string offset = _page == 1 ? "" : _nextOffset;
+                        string pag = "{\"offset\":\"" + (offset ?? "") + "\"}";
+                        var url = "https://api.bilibili.com/x/v2/reply/wbi/main?oid=" + _loadCommentInfo.oid
+                            + "&type=" + _type + "&mode=" + mode + "&pagination_str=" + Uri.EscapeDataString(pag) + "&plat=1&web_location=1315875";
+                        var obj = await WebAuth.GetJsonAsync(url, true);
+                        if ((int?)obj["code"] == 0 && obj["data"] != null)
                         {
-                            if (m.data.upper.top != null)
-                            {
-                                m.data.upper.top.showTop = Visibility.Visible;
-                                m.data.replies.Insert(0, m.data.upper.top);
-                            }
-                            //ls_hot.ItemsSource = m.data.hots;
-                            ls_new.ItemsSource = m.data.replies;
+                            ApplyWbiData(obj["data"] as JObject);
+                            return;
                         }
-                        else
-                        {
-                            foreach (var item in m.data.replies)
-                            {
-                                (ls_new.ItemsSource as ObservableCollection<CommentModel>).Add(item);
-                            }
-                        }
-                        _page++;
-
-                        if (m.data.replies.Count >= 20)
-                        {
-                            btn_LoadMore.Visibility = Visibility.Visible;
-                        }
+                        LogHelper.WriteLog("评论新接口返回异常:" + obj["code"] + " " + obj["message"], LogType.ERROR, null);
+                        _useLegacy = true;
                     }
-                    else
+                    catch (Exception ex)
                     {
-                        if (_page == 1)
-                        {
-                            noRepost.Visibility = Visibility.Visible;
-
-                        }
-                        else
-                        {
-                            Utils.ShowMessageToast("全部加载完了...");
-                        }
+                        LogHelper.WriteLog("评论新接口失败，改用旧接口", LogType.ERROR, ex);
+                        _useLegacy = true;
                     }
                 }
-                else
-                {
-                    if (m.code == 12002)
-                    {
-                        closeRepost.Visibility = Visibility.Visible;
-                    }
-                    else
-                    {
-                        Utils.ShowMessageToast(m.message);
-                    }
-                }
-
-
-
-
+                await LoadLegacyCommentAsync();
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                LogHelper.WriteLog("加载评论失败", LogType.ERROR, ex);
                 Utils.ShowMessageToast("加载评论失败");
-
             }
             finally
             {
                 _loading = false;
                 pr_load.Visibility = Visibility.Collapsed;
+            }
+        }
 
+        private void ApplyWbiData(JObject data)
+        {
+            var list = new ObservableCollection<CommentModel>();
+            var replies = data["replies"] as JArray ?? new JArray();
+            foreach (var r in replies.OfType<JObject>())
+            {
+                var c = r.ToObject<CommentModel>();
+                if (c != null) list.Add(c);
+            }
+            if (_page == 1)
+            {
+                CommentModel top = null;
+                var topJ = data["top"] as JObject;
+                if (topJ != null)
+                {
+                    var upper = topJ["upper"] as JObject;
+                    if (upper != null && upper["rpid"] != null) top = upper.ToObject<CommentModel>();
+                }
+                if (top == null && data["upper"]?["top"] is JObject ut && ut["rpid"] != null)
+                {
+                    top = ut.ToObject<CommentModel>();
+                }
+                if (top == null && data["top_replies"] is JArray tr && tr.Count > 0)
+                {
+                    top = tr[0].ToObject<CommentModel>();
+                }
+                if (top != null)
+                {
+                    top.showTop = Visibility.Visible;
+                    list.Insert(0, top);
+                }
+                ls_new.ItemsSource = list;
+            }
+            else
+            {
+                var coll = ls_new.ItemsSource as ObservableCollection<CommentModel>;
+                if (coll != null)
+                {
+                    foreach (var c in list) coll.Add(c);
+                }
+                else
+                {
+                    ls_new.ItemsSource = list;
+                }
+            }
+            var cursor = data["cursor"] as JObject;
+            string next = (string)cursor?["pagination_reply"]?["next_offset"] ?? "";
+            bool isEnd = (bool?)cursor?["is_end"] ?? true;
+            _nextOffset = next;
+            if (!isEnd && !string.IsNullOrEmpty(next))
+            {
+                btn_LoadMore.Visibility = Visibility.Visible;
+            }
+            if (list.Count == 0)
+            {
+                if (_page == 1) noRepost.Visibility = Visibility.Visible;
+                else Utils.ShowMessageToast("全部加载完了...");
+            }
+            _page++;
+        }
+
+        private async Task LoadLegacyCommentAsync()
+        {
+            ObservableCollection<CommentModel> ls = new ObservableCollection<CommentModel>();
+            int sort = _loadCommentInfo.conmmentSortMode == ConmmentSortMode.Hot ? 2 : 0;
+            var url = "https://api.bilibili.com/x/v2/reply?type=" + _type + "&oid=" + _loadCommentInfo.oid + "&pn=" + _page + "&ps=20&sort=" + sort;
+            var jObj = await WebAuth.GetJsonAsync(url, false);
+            var m = JsonConvert.DeserializeObject<dataCommentModel>(jObj.ToString());
+            if (m != null && m.code == 0 && m.data != null)
+            {
+                if (m.data.replies != null && m.data.replies.Count != 0)
+                {
+                    if (_page == 1)
+                    {
+                        if (m.data.upper != null && m.data.upper.top != null)
+                        {
+                            m.data.upper.top.showTop = Visibility.Visible;
+                            m.data.replies.Insert(0, m.data.upper.top);
+                        }
+                        ls_new.ItemsSource = m.data.replies;
+                    }
+                    else
+                    {
+                        var coll = ls_new.ItemsSource as ObservableCollection<CommentModel>;
+                        if (coll != null)
+                        {
+                            foreach (var item in m.data.replies) coll.Add(item);
+                        }
+                    }
+                    _page++;
+                    if (m.data.replies.Count >= 20)
+                    {
+                        btn_LoadMore.Visibility = Visibility.Visible;
+                    }
+                }
+                else
+                {
+                    if (_page == 1) noRepost.Visibility = Visibility.Visible;
+                    else Utils.ShowMessageToast("全部加载完了...");
+                }
+            }
+            else if (m != null)
+            {
+                if (m.code == 12002) closeRepost.Visibility = Visibility.Visible;
+                else Utils.ShowMessageToast(m.message ?? "加载评论失败");
             }
         }
 
@@ -373,15 +438,12 @@ namespace BiliBili.UWP.Controls
                 }
                 data.showReplyMore = Visibility.Collapsed;
                 data.showLoading = Visibility.Visible;
-                ObservableCollection<CommentModel> ls = new ObservableCollection<CommentModel>();
-                var url = string.Format("https://api.bilibili.com/x/v2/reply/reply?access_key={0}&appkey={1}&build={7}&mobi_app=android&oid={2}&plat=2&platform=android&pn={3}&ps=10&root={6}&ts={4}&type={5}",
-                 ApiHelper.access_key, ApiHelper.AndroidKey.Appkey, _loadCommentInfo.oid, data.loadpage, ApiHelper.GetTimeSpan_2, _type, data.rpid, ApiHelper.build);
-                url += "&sign=" + ApiHelper.GetSign(url);
-                var re = await WebClientClass.GetResults(new Uri(url));
-                dataCommentModel m = JsonConvert.DeserializeObject<dataCommentModel>(re);
-                if (m.code == 0)
+                var url = "https://api.bilibili.com/x/v2/reply/reply?type=" + _type + "&oid=" + _loadCommentInfo.oid + "&root=" + data.rpid + "&pn=" + data.loadpage + "&ps=10";
+                var obj = await WebAuth.GetJsonAsync(url, false);
+                var m = JsonConvert.DeserializeObject<dataCommentModel>(obj.ToString());
+                if (m != null && m.code == 0 && m.data != null)
                 {
-                    if (m.data.replies.Count != 0)
+                    if (m.data.replies != null && m.data.replies.Count != 0)
                     {
                         if (m.data.replies.Count >= 10)
                         {
@@ -396,13 +458,13 @@ namespace BiliBili.UWP.Controls
                 }
                 else
                 {
-                    Utils.ShowMessageToast(m.message);
+                    Utils.ShowMessageToast(m != null ? (m.message ?? "加载回复失败") : "加载回复失败");
                 }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                LogHelper.WriteLog("加载楼中楼失败", LogType.ERROR, ex);
                 Utils.ShowMessageToast("加载评论失败");
-                //throw;
             }
             finally
             {
@@ -419,18 +481,12 @@ namespace BiliBili.UWP.Controls
             }
             try
             {
-                var action = 0;
-                if (data.action == 0)
+                int newState = data.action == 0 ? 1 : 0;
+                var obj = await WebAuth.PostFormAsync("https://api.bilibili.com/x/v2/reply/action", new Dictionary<string, string>()
                 {
-                    action = 1;
-                }
-                string url = "https://api.bilibili.com/x/v2/reply/action";
-                string content = string.Format("access_key={0}&appkey={1}&platform=android&type={2}&rpid={4}&oid={3}&action={5}&ts={6}",
-                    ApiHelper.access_key, ApiHelper.AndroidKey.Appkey, _type, _loadCommentInfo.oid, data.rpid, action, ApiHelper.GetTimeSpan_2);
-                content += "&sign=" + ApiHelper.GetSign(content);
-                var re = await WebClientClass.PostResults(new Uri(url), content);
-                JObject obj = JObject.Parse(re);
-                if (obj["code"].ToInt32() == 0)
+                    { "type", _type.ToString() }, { "oid", _loadCommentInfo.oid }, { "rpid", data.rpid.ToString() }, { "action", newState.ToString() }
+                });
+                if ((int?)obj["code"] == 0)
                 {
                     if (data.action == 0)
                     {
@@ -440,23 +496,19 @@ namespace BiliBili.UWP.Controls
                     else
                     {
                         data.action = 0;
-                        data.like -= 1;
+                        data.like = Math.Max(0, data.like - 1);
                     }
                 }
                 else
                 {
-                    Utils.ShowMessageToast(obj["message"].ToString());
+                    Utils.ShowMessageToast((string)obj["message"] ?? "操作失败");
                 }
-
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                LogHelper.WriteLog("评论点赞失败", LogType.ERROR, ex);
                 Utils.ShowMessageToast("操作失败");
-                // throw;
             }
-
-
-
         }
 
         private void btn_Like_Click(object sender, RoutedEventArgs e)
@@ -602,15 +654,11 @@ namespace BiliBili.UWP.Controls
             }
             try
             {
-                string url = "https://api.bilibili.com/x/v2/reply/add";
-
-                string content =
-                    string.Format("access_key={0}&appkey={1}&platform=android&type={2}&oid={3}&ts={4}&message={5}&root={6}&parent={6}",
-                    ApiHelper.access_key, ApiHelper.AndroidKey.Appkey, _type, _loadCommentInfo.oid, ApiHelper.GetTimeSpan_2, Uri.EscapeDataString(m.replyText), m.rpid);
-                content += "&sign=" + ApiHelper.GetSign(content);
-                var re = await WebClientClass.PostResults(new Uri(url), content);
-                JObject obj = JObject.Parse(re);
-                if (obj["code"].ToInt32() == 0)
+                var obj = await WebAuth.PostFormAsync("https://api.bilibili.com/x/v2/reply/add", new Dictionary<string, string>()
+                {
+                    { "type", _type.ToString() }, { "oid", _loadCommentInfo.oid }, { "message", m.replyText }, { "root", m.rpid.ToString() }, { "parent", m.rpid.ToString() }, { "plat", "1" }
+                });
+                if ((int?)obj["code"] == 0)
                 {
                     Utils.ShowMessageToast("回复评论成功");
                     m.loadpage = 1;
@@ -620,22 +668,16 @@ namespace BiliBili.UWP.Controls
                 }
                 else
                 {
-                    Utils.ShowMessageToast(obj["message"].ToString());
+                    Utils.ShowMessageToast((string)obj["message"] ?? "发送评论失败");
                 }
-
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                LogHelper.WriteLog("发送回复失败", LogType.ERROR, ex);
                 Utils.ShowMessageToast("发送评论失败");
-                // throw;
             }
-
-
-
-
-
-
         }
+
         private void btn_ReplyAt_Click(object sender, RoutedEventArgs e)
         {
             var m = (sender as Button).DataContext as CommentModel;
@@ -655,16 +697,12 @@ namespace BiliBili.UWP.Controls
             }
             try
             {
-                string url = "https://api.bilibili.com/x/v2/reply/add";
-
                 var txt = "回复 @" + m.member.uname + ":" + m.replyText;
-                string content =
-                    string.Format("access_key={0}&appkey={1}&platform=android&type={2}&oid={3}&ts={4}&message={5}&root={6}&parent={7}",
-                    ApiHelper.access_key, ApiHelper.AndroidKey.Appkey, _type, _loadCommentInfo.oid, ApiHelper.GetTimeSpan_2, Uri.EscapeDataString(txt), m.root, m.rpid);
-                content += "&sign=" + ApiHelper.GetSign(content);
-                var re = await WebClientClass.PostResults(new Uri(url), content);
-                JObject obj = JObject.Parse(re);
-                if (obj["code"].ToInt32() == 0)
+                var obj = await WebAuth.PostFormAsync("https://api.bilibili.com/x/v2/reply/add", new Dictionary<string, string>()
+                {
+                    { "type", _type.ToString() }, { "oid", _loadCommentInfo.oid }, { "message", txt }, { "root", m.root.ToString() }, { "parent", m.rpid.ToString() }, { "plat", "1" }
+                });
+                if ((int?)obj["code"] == 0)
                 {
                     Utils.ShowMessageToast("回复评论成功");
                     m.replyText = "";
@@ -673,21 +711,14 @@ namespace BiliBili.UWP.Controls
                 }
                 else
                 {
-                    Utils.ShowMessageToast(obj["message"].ToString());
+                    Utils.ShowMessageToast((string)obj["message"] ?? "发送评论失败");
                 }
-
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                LogHelper.WriteLog("发送回复失败", LogType.ERROR, ex);
                 Utils.ShowMessageToast("发送评论失败");
-                // throw;
             }
-
-
-
-
-
-
         }
 
         private void btn_DeleteComment_Click(object sender, RoutedEventArgs e)
@@ -715,42 +746,28 @@ namespace BiliBili.UWP.Controls
                 Utils.ShowMessageToast("登录后再来删除哦");
                 return;
             }
-
             try
             {
-                string url = "https://api.bilibili.com/x/v2/reply/del";
-
-                string content =
-                    string.Format("access_key={0}&appkey={1}&platform=android&type={2}&oid={3}&ts={4}&rpid={5}",
-                    ApiHelper.access_key, ApiHelper.AndroidKey.Appkey, _type, _loadCommentInfo.oid, ApiHelper.GetTimeSpan_2, m.rpid);
-                content += "&sign=" + ApiHelper.GetSign(content);
-
-                var re = await WebClientClass.PostResults(new Uri(url), content);
-                JObject obj = JObject.Parse(re);
-                if (obj["code"].ToInt32() == 0)
+                var obj = await WebAuth.PostFormAsync("https://api.bilibili.com/x/v2/reply/del", new Dictionary<string, string>()
+                {
+                    { "type", _type.ToString() }, { "oid", _loadCommentInfo.oid }, { "rpid", m.rpid.ToString() }
+                });
+                if ((int?)obj["code"] == 0)
                 {
                     Utils.ShowMessageToast("评论删除成功");
                     RefreshComment();
                 }
                 else
                 {
-                    Utils.ShowMessageToast(obj["message"].ToString());
+                    Utils.ShowMessageToast((string)obj["message"] ?? "删除评论失败");
                 }
-
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                LogHelper.WriteLog("删除评论失败", LogType.ERROR, ex);
                 Utils.ShowMessageToast("删除评论失败");
-                // throw;
             }
-
-
-
-
-
-
         }
-
 
     }
 
@@ -939,6 +956,18 @@ namespace BiliBili.UWP.Controls
 
         public CommentMemberModel member { get; set; }
         public CommentContentModel content { get; set; }
+        public CommentReplyControlModel reply_control { get; set; }
+        public string location_text
+        {
+            get
+            {
+                string loc = "";
+                if (reply_control != null && !string.IsNullOrEmpty(reply_control.location)) loc = reply_control.location;
+                else if (content != null && content.reply_control != null && !string.IsNullOrEmpty(content.reply_control.location)) loc = content.reply_control.location;
+                if (string.IsNullOrEmpty(loc)) return "";
+                return " " + loc;
+            }
+        }
 
 
         private ObservableCollection<CommentModel> _replies = new ObservableCollection<CommentModel>();
@@ -1063,10 +1092,16 @@ namespace BiliBili.UWP.Controls
 
     }
 
+    public class CommentReplyControlModel
+    {
+        public string location { get; set; }
+    }
+
     public class CommentContentModel
     {
 
         public string message { get; set; }
+        public CommentReplyControlModel reply_control { get; set; }
         public int plat { get; set; }
         public string plat_str
         {
@@ -1178,7 +1213,8 @@ namespace BiliBili.UWP.Controls
         {
             get
             {
-                switch (level_info.current_level)
+                int lvl = level_info != null ? level_info.current_level : current_level;
+                switch (lvl)
                 {
                     case 0:
                         return "ms-appx:///Assets/MiniIcon/ic_lv0_large.png";

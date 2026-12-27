@@ -8,6 +8,9 @@ using System.ComponentModel;
 using Newtonsoft.Json;
 using System.Windows.Input;
 using BiliBili.UWP.Pages;
+using BiliBili.UWP.Helper;
+using Newtonsoft.Json.Linq;
+using Windows.UI.Xaml;
 
 namespace BiliBili.UWP.Modules
 {
@@ -69,30 +72,90 @@ namespace BiliBili.UWP.Modules
         }
 
 
+        public Visibility ShowBanner
+        {
+            get { return Banner != null && Banner.list != null && Banner.list.Count > 0 ? Visibility.Visible : Visibility.Collapsed; }
+        }
+        public Visibility ShowRank
+        {
+            get { return HourRank != null && HourRank.list != null && HourRank.list.Count >= 3 ? Visibility.Visible : Visibility.Collapsed; }
+        }
+
         public async Task LoadHome()
         {
             try
             {
                 Loading = true;
-                string url =ApiHelper.GetSignWithUrl( $"https://api.live.bilibili.com/xlive/app-interface/v2/index/getAllList?actionKey=appkey&appkey={ApiHelper.AndroidKey.Appkey}&build={ApiHelper.build}&device=android&mobi_app=android&platform=android&qn=0&rec_page=1&relation_page=1&scale=xxhdpi&ts={ApiHelper.GetTimeSpan}",ApiHelper.AndroidKey);
-                var results = await WebClientClass.GetResults(new Uri(url));
-                var model = results.ToDynamicJObject();
-                if (model.code == 0)
+                // 1. 推荐直播间（当前可用的公开接口）
+                var recObj = await WebAuth.GetJsonAsync("https://api.live.bilibili.com/room/v1/room/get_user_recommend?page=1&page_size=24", false);
+                var rooms = new ObservableCollection<room_list_item>();
+                if ((int?)recObj["code"] == 0 && recObj["data"] is JArray roomArr)
                 {
-                    live_home m = JsonConvert.DeserializeObject<live_home>(model.json["data"].ToString());
-                    Areas = m.area_entrance_v2[0];
-                    Banner = m.banner[0];
-                    HourRank = m.hour_rank[0];
-                    RoomList = m.room_list;
+                    foreach (var it in roomArr.OfType<JObject>())
+                    {
+                        rooms.Add(new room_list_item()
+                        {
+                            roomid = (int?)it["roomid"] ?? 0,
+                            title = (string)it["title"] ?? "",
+                            uname = (string)it["uname"] ?? "",
+                            online = (long?)it["online"] ?? 0,
+                            cover = (string)(it["user_cover"] ?? it["system_cover"] ?? it["cover"]) ?? "",
+                            area_v2_name = ((string)(it["areaName"] ?? it["area_v2_name"])) ?? ""
+                        });
+                    }
                 }
                 else
                 {
-                    Utils.ShowMessageToast(model.message);
+                    Utils.ShowMessageToast((string)recObj["message"] ?? "读取直播推荐失败");
                 }
+                RoomList = new List<room_list>()
+                {
+                    new room_list()
+                    {
+                        module_info = new live_module_info() { title = "为你推荐", link = "https://live.bilibili.com/all" },
+                        list = rooms
+                    }
+                };
+
+                // 2. 直播分区
+                var areaObj = await WebAuth.GetJsonAsync("https://api.live.bilibili.com/room/v1/Area/getList?show_pinyin=1", false);
+                var areaItems = new ObservableCollection<live_area_entrance_v2_item>();
+                if ((int?)areaObj["code"] == 0 && areaObj["data"] is JArray parents)
+                {
+                    foreach (var parent in parents.OfType<JObject>().Take(5))
+                    {
+                        int pid = (int?)parent["id"] ?? 0;
+                        string pname = (string)parent["name"] ?? "";
+                        foreach (var child in (parent["list"] as JArray ?? new JArray()).OfType<JObject>().Take(2))
+                        {
+                            int cid = (int?)child["id"] ?? 0;
+                            string cname = (string)child["name"] ?? "";
+                            areaItems.Add(new live_area_entrance_v2_item()
+                            {
+                                id = cid,
+                                title = cname,
+                                pic = (string)child["pic"] ?? "",
+                                area_v2_id = cid,
+                                area_v2_parent_id = pid,
+                                link = "https://live.bilibili.com/app/area?parent_area_id=" + pid + "&parent_area_name=" + Uri.EscapeDataString(pname) + "&area_id=" + cid + "&area_name=" + Uri.EscapeDataString(cname)
+                            });
+                        }
+                    }
+                }
+                Areas = new live_area_entrance_v2()
+                {
+                    module_info = new live_module_info() { title = "直播分区" },
+                    list = areaItems
+                };
+                Banner = new live_banner() { list = new ObservableCollection<live_banner_item>() };
+                HourRank = null;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("ShowBanner"));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("ShowRank"));
             }
             catch (Exception ex)
             {
-                Utils.ShowMessageToast(ex.Message);
+                LogHelper.WriteLog("读取直播首页失败", LogType.ERROR, ex);
+                Utils.ShowMessageToast("读取直播失败，请检查网络连接");
             }
             finally
             {

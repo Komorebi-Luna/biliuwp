@@ -1,4 +1,5 @@
-﻿using System;
+﻿using BiliBili.UWP.Helper;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -1707,108 +1708,133 @@ namespace BiliBili.UWP.Pages
             ObservableCollection<TagsModel> list = new ObservableCollection<TagsModel>();
             try
             {
-                string zh_result = await WebClientClass.GetResults(new Uri("http://api.bilibili.com/x/tag/hots?rid=" + id + "&type=0&jsonp=json?rnd=" + new Random().Next(1, 9999)));
-                var zh = JsonConvert.DeserializeObject<TagsModel>(zh_result);
-                list = JsonConvert.DeserializeObject<ObservableCollection<TagsModel>>(zh.data.ToString())[0].tags;
-                list.Insert(0, new TagsModel() { tag_name = "全部" });
-                return list;
+                var obj = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/tag/hots?rid=" + id + "&type=0", false);
+                if ((int?)obj["code"] == 0 && obj["data"] is JArray groups)
+                {
+                    foreach (var group in groups.OfType<JObject>())
+                    {
+                        foreach (var t in (group["tags"] as JArray ?? new JArray()).OfType<JObject>())
+                        {
+                            var name = (string)t["tag_name"];
+                            if (!string.IsNullOrEmpty(name) && !list.Any(x => x.tag_name == name))
+                            {
+                                list.Add(new TagsModel() { tag_name = name });
+                            }
+                        }
+                    }
+                }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                return list;
+                LogHelper.WriteLog("读取分区标签失败", LogType.ERROR, ex);
             }
+            list.Insert(0, new TagsModel() { tag_name = "全部" });
+            return list;
         }
+
         private async Task<ObservableCollection<DHModel>> GetVideos(int id, string orderBy, int Num, string tag)
         {
             ObservableCollection<DHModel> list = new ObservableCollection<DHModel>();
             try
             {
-                if (Num!=1)
+                if (Num != 1)
                 {
                     pr_Laod.Visibility = Visibility.Visible;
                 }
-              
-                #region
-                string uri = "";
-                uri = string.Format("https://app.bilibili.com/x/v2/region/show/child/list?appkey={0}&build={1}&channel=bili&order={4}&platform=android&pn={2}&ps=20&rid={3}",
-                    ApiHelper.AndroidKey.Appkey,ApiHelper.build, Num, id, orderBy);
-                if (tag.Length != 0 && tag != "全部")
+                string order = "pubdate";
+                switch (orderBy)
                 {
-                    uri += "&tag_name=" + Uri.EscapeDataString(tag);
+                    case "view": order = "click"; break;
+                    case "danmaku": order = "danmaku"; break;
+                    case "favorite": order = "stow"; break;
+                    case "senddate": order = "pubdate"; break;
+                    default: order = "pubdate"; break;
                 }
-                uri += "&sign=" + ApiHelper.GetSign(uri);
-                #endregion
-                string results = await WebClientClass.GetResults(new Uri(uri));
-                JObject jObject = JObject.Parse(results);
-               
-
-                //DHModel model = JsonConvert.DeserializeObject<DHModel>(results);
-                //JObject json = JObject.Parse(model.list.ToString());
-                List<DHModel> ReList = new List<DHModel>();
-                //LZ_NewList.Items.Clear();
-                foreach (var item in jObject["data"])
+                var url = "https://api.bilibili.com/x/web-interface/newlist?rid=" + id + "&ps=20&pn=" + Num + "&order=" + order;
+                var obj = await WebAuth.GetJsonAsync(url, false);
+                if ((int?)obj["code"] != 0)
                 {
-                    list.Add(new DHModel
+                    // 部分排序参数不被支持时退回最新投稿
+                    if (order != "pubdate")
                     {
-                        aid = (string)item["uri"],
-                        title = (string)item["title"],
-                        pic = (string)item["cover"] + "@200w.jpg",
-                        author = (string)item["name"],
-                        play = (string)item["play"],
-                        video_review = (string)item["danmaku"],
-                    });
+                        obj = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/web-interface/newlist?rid=" + id + "&ps=20&pn=" + Num + "&order=pubdate", false);
+                    }
                 }
-               
+                if ((int?)obj["code"] == 0)
+                {
+                    foreach (var item in (obj["data"]?["archives"] as JArray ?? new JArray()).OfType<JObject>())
+                    {
+                        string pic = (string)item["pic"] ?? "";
+                        if (!string.IsNullOrEmpty(pic) && !pic.Contains("@"))
+                        {
+                            pic += "@200w.jpg";
+                        }
+                        var owner = item["owner"] as JObject;
+                        var stat = item["stat"] as JObject;
+                        list.Add(new DHModel()
+                        {
+                            aid = ((string)item["aid"]) ?? "",
+                            title = (string)item["title"] ?? "",
+                            pic = pic,
+                            author = (string)owner?["name"] ?? "",
+                            play = (((long?)stat?["view"] ?? 0)).ToString(),
+                            video_review = (((long?)stat?["danmaku"] ?? 0)).ToString()
+                        });
+                    }
+                }
+                if (list.Count == 0 && Num == 1)
+                {
+                    // 子分区不支持 newlist 时退回分区排行榜
+                    var rankObj = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/web-interface/ranking/region?rid=" + id + "&day=3", false);
+                    if ((int?)rankObj["code"] == 0 && rankObj["data"] is JArray arr)
+                    {
+                        foreach (var item in arr.OfType<JObject>())
+                        {
+                            string pic = (string)item["pic"] ?? "";
+                            if (!string.IsNullOrEmpty(pic) && !pic.Contains("@"))
+                            {
+                                pic += "@200w.jpg";
+                            }
+                            list.Add(new DHModel()
+                            {
+                                aid = ((string)item["aid"]) ?? "",
+                                title = (string)item["title"] ?? "",
+                                pic = pic,
+                                author = (string)item["author"] ?? "",
+                                play = ((long?)item["play"] ?? 0).ToString(),
+                                video_review = ((long?)item["video_review"] ?? 0).ToString()
+                            });
+                        }
+                    }
+                }
                 return list;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                LogHelper.WriteLog("读取分区视频失败", LogType.ERROR, ex);
                 return list;
             }
             finally
             {
-                if (Num != 1)
-                {
-                    pr_Laod.Visibility = Visibility.Collapsed;
-                }
-                //pr_Laod.Visibility = Visibility.Collapsed;
+                pr_Laod.Visibility = Visibility.Collapsed;
             }
         }
+
         private async Task<List<DHModel>> GetBanner(int Id)
         {
-            List<DHModel> BannerModel = new List<DHModel>();
-            try
-            {
-
-                string results = await WebClientClass.GetResultsUTF8Encode(new Uri("http://app.bilibili.com/api/region2/" + Id + ".json"));
-                DHModel model = JsonConvert.DeserializeObject<DHModel>(results);
-                DHModel model2 = JsonConvert.DeserializeObject<DHModel>(model.result.ToString());
-                BannerModel = JsonConvert.DeserializeObject<List<DHModel>>(model2.banners.ToString());
-                return BannerModel;
-            }
-            catch (Exception)
-            {
-                return BannerModel;
-            }
+            return new List<DHModel>();
         }
         private async Task<List<DHModel>> GetTuiJianDT(int Id)
         {
-            List<DHModel> DTModel = new List<DHModel>();
             try
             {
-
-                string results = await WebClientClass.GetResults(new Uri("http://www.bilibili.com/index/ding/" + Id + ".json?rnd=" + new Random().Next(1, 9999)));
-                DHModel model = JsonConvert.DeserializeObject<DHModel>(results);
-                DTModel = JsonConvert.DeserializeObject<List<DHModel>>(model.list.ToString());
-                return DTModel;
+                return (await GetVideos(Id, defu_Order, 1, "")).Take(4).ToList();
             }
             catch (Exception)
             {
-                return DTModel;
+                return new List<DHModel>();
             }
-
         }
-
 
         private void Page_SizeChanged(object sender, SizeChangedEventArgs e)
         {

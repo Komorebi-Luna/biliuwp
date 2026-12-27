@@ -1,4 +1,5 @@
 ﻿using BiliBili.UWP.Models;
+using BiliBili.UWP.Helper;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -15,13 +16,10 @@ namespace BiliBili.UWP.Modules
         {
             try
             {
-                string url = ApiHelper.GetSignWithUrl($"https://api.live.bilibili.com/room/v1/Area/getList?actionKey=appkey&appkey={ ApiHelper.AndroidKey.Appkey}&build={ApiHelper.build}&&mobi_app=android&need_entrance=1&parent_id=0&platform=android&ts={ApiHelper.GetTimeSpan}", ApiHelper.AndroidKey);
-
-                var results = await WebClientClass.GetResults(new Uri(url));
-                var model = results.ToDynamicJObject();
+                var jObj = await WebAuth.GetJsonAsync("https://api.live.bilibili.com/room/v1/Area/getList?show_pinyin=1", false);
+                var model = jObj.ToString().ToDynamicJObject();
                 if (model.code == 0)
                 {
-
                     var m = JsonConvert.DeserializeObject<List<AreaList>>(model.json["data"].ToString());
                     var rec = await GetRecAreaList();
                     if (rec.success)
@@ -59,32 +57,16 @@ namespace BiliBili.UWP.Modules
         {
             try
             {
-                string url = ApiHelper.GetSignWithUrl($"https://api.live.bilibili.com/room/v1/Area/getRecList?actionKey=appkey&appkey={ ApiHelper.AndroidKey.Appkey}&build={ApiHelper.build}&mobi_app=android&platform=android&ts={ApiHelper.GetTimeSpan}", ApiHelper.AndroidKey);
-
-                var results = await WebClientClass.GetResults(new Uri(url));
-                var model = results.ToDynamicJObject();
-                if (model.code == 0)
+                var jObj = await WebAuth.GetJsonAsync("https://api.live.bilibili.com/room/v1/Area/getRecList", false);
+                if ((int?)jObj["code"] == 0)
                 {
-                    var m = JsonConvert.DeserializeObject<List<AreaListItem>>(model.json["data"].ToString());
-                    return new ReturnModel<List<AreaListItem>>()
-                    {
-                        success = true,
-                        data = m
-                    };
+                    var m = JsonConvert.DeserializeObject<List<AreaListItem>>(jObj["data"].ToString());
+                    return new ReturnModel<List<AreaListItem>>() { success = true, data = m };
                 }
-                else
-                {
-                    return new ReturnModel<List<AreaListItem>>()
-                    {
-                        success = false,
-                        message = model.message.ToString()
-                    };
-                }
-
+                return new ReturnModel<List<AreaListItem>>() { success = false, message = (string)jObj["message"] ?? "读取推荐分区失败" };
             }
             catch (Exception ex)
             {
-
                 return HandelError<List<AreaListItem>>(ex);
             }
         }
@@ -93,10 +75,10 @@ namespace BiliBili.UWP.Modules
         {
             try
             {
-                string url = ApiHelper.GetSignWithUrl($"https://api.live.bilibili.com/room/v3/Area/getRoomList?actionKey=appkey&appkey={ ApiHelper.AndroidKey.Appkey}&area_id={area_id}&build={ApiHelper.build}&cate_id=0&mobi_app=android&page={page}&page_size=30&parent_area_id={parent_area_id}&platform=android&qn=0&tag_version=1&sort_type={sort_type}&ts={ApiHelper.GetTimeSpan}", ApiHelper.AndroidKey);
+                string url = $"https://api.live.bilibili.com/room/v3/Area/getRoomList?area_id={area_id}&parent_area_id={parent_area_id}&page={page}&page_size=30&sort_type={sort_type}";
+                var jObj = await WebAuth.GetJsonAsync(url, false);
+                var model = jObj.ToString().ToDynamicJObject();
 
-                var results = await WebClientClass.GetResults(new Uri(url));
-                var model = results.ToDynamicJObject();
                 if (model.code == 0)
                 {
                     var m = JsonConvert.DeserializeObject<AreaRoomList>(model.json["data"].ToString());

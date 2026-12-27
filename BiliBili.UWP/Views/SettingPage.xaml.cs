@@ -251,7 +251,7 @@ namespace BiliBili.UWP.Views
 
                 }
 
-                txt_Ver.Text = AppHelper.verStr.Replace("/", "");
+                txt_Ver.Text = AppHelper.verStr.Replace("\n/Ver ", "\nVer ");
                 pr_Load.Visibility = Visibility.Collapsed;
 
 

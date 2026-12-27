@@ -51,20 +51,26 @@ namespace BiliBili.UWP.Modules.Home
         }
 
 
-        public async Task LoadRecommend()
+        int _lastSeed = 1;
+        public async Task LoadRecommend(bool refresh = false)
         {
             try
             {
                 Loading = true;
-                var cards = await NativeVideo.FeedAsync(false, 1);
+                int seed = _lastSeed + new Random().Next(1, 200);
+                if (_lastSeed > 100000)
+                {
+                    seed = new Random().Next(1, 50000);
+                }
+                _lastSeed = seed;
+                var cards = await NativeVideo.FeedAsync(false, seed);
                 var items = cards.Select(c => c.ToObject<RecommendItemModel>()).ToList();
-                Banner = new ObservableCollection<RecommendBannerItemModel>(items.Take(3).Select(x =>
-                    new RecommendBannerItemModel { image = x.cover, title = x.title, uri = x.uri }));
-                Items = new IncrementalLoadingCollection<RecommendItemSource, RecommendItemModel>(new RecommendItemSource(items));
+                // 推荐接口不再返回真实的轮播配置，不再用前三个视频封面冒充 Banner
+                Banner = new ObservableCollection<RecommendBannerItemModel>();
+                Items = new IncrementalLoadingCollection<RecommendItemSource, RecommendItemModel>(new RecommendItemSource(seed, items));
             }
             catch (Exception ex)
             {
-
                 var handel = HandelError(ex);
                 Utils.ShowMessageToast(handel.message);
             }
@@ -84,7 +90,7 @@ namespace BiliBili.UWP.Modules.Home
                 Utils.ShowMessageToast("正在加载中....");
                 return;
             }
-            await LoadRecommend();
+            await LoadRecommend(true);
         }
 
         public async Task Dislike(string idx, RecommendThreePointV2ItemModel threePointV2Item, RecommendThreePointV2ItemReasonsModel itemReasons)
@@ -135,20 +141,22 @@ namespace BiliBili.UWP.Modules.Home
     {
         readonly List<RecommendItemModel> recommends;
         readonly HashSet<string> seen;
-        public RecommendItemSource(List<RecommendItemModel> items)
+        readonly int seed;
+        public RecommendItemSource(int seed, List<RecommendItemModel> items)
         {
+            this.seed = seed;
             recommends = items;
             seen = new HashSet<string>(items.Select(x => x.param));
         }
         public async Task<IEnumerable<RecommendItemModel>> GetPagedItemsAsync(int pageIndex, int pageSize, CancellationToken cancellationToken = default)
         {
-            if (pageIndex==0)
+            if (pageIndex == 0)
             {
                 return recommends;
             }
             try
             {
-                var cards = await NativeVideo.FeedAsync(false, pageIndex + 1);
+                var cards = await NativeVideo.FeedAsync(false, seed + pageIndex);
                 cancellationToken.ThrowIfCancellationRequested();
                 return cards.Select(c => c.ToObject<RecommendItemModel>()).Where(x => seen.Add(x.param)).ToList();
             }

@@ -243,10 +243,9 @@ namespace BiliBili.UWP.Modules
         {
             try
             {
-                string url = $"https://api.live.bilibili.com/room/v1/room/get_info?access_key={ApiHelper.access_key}&actionkey=appkey&appkey={ApiHelper.AndroidKey.Appkey}&build={ApiHelper.build}&device=android&from=room&id={roomid}&mobi_app=android&platform=android&ts={ApiHelper.GetTimeSpan}";
-                url += "&sign=" + ApiHelper.GetSign(url);
-                var results = await WebClientClass.GetResults(new Uri(url));
-                var model = results.ToDynamicJObject();
+                string url = $"https://api.live.bilibili.com/room/v1/room/get_info?room_id={roomid}";
+                var jObj = await WebAuth.GetJsonAsync(url, false);
+                var model = jObj.ToString().ToDynamicJObject();
                 if (model.code == 0)
                 {
 
@@ -286,25 +285,25 @@ namespace BiliBili.UWP.Modules
         {
             try
             {
-                string url = $"https://api.live.bilibili.com/live_user/v1/card/card_up?access_key={ApiHelper.access_key}&actionkey=appkey&appkey={ApiHelper.AndroidKey.Appkey}&build={ApiHelper.build}&device=android&mobi_app=android&platform=android&ts={ApiHelper.GetTimeSpan}&uid={userid}";
-                url += "&sign=" + ApiHelper.GetSign(url);
-                var results = await WebClientClass.GetResults(new Uri(url));
-                var model = results.ToDynamicJObject();
-                if (model.code == 0)
+                string url = $"https://api.live.bilibili.com/live_user/v1/Master/info?uid={userid}";
+                var jObj = await WebAuth.GetJsonAsync(url, false);
+                if ((int?)jObj["code"] != 0) return null;
+                var info = jObj["data"]?["info"] as JObject;
+                if (info == null) return null;
+                var m = new LiveUpModel()
                 {
-                    LiveUpModel m = JsonConvert.DeserializeObject<LiveUpModel>(model.json["data"].ToString());
-                    m.lvColor = new SolidColorBrush(Utils.ToColor(m.level_color));
-                    return m;
-                }
-                else
-                {
-                    return null;
-                }
+                    uid = (int?)info["uid"] ?? userid,
+                    uname = (string)info["uname"] ?? "",
+                    face = (string)info["face"] ?? "",
+                    level = (int?)info["level"] ?? 0,
+                    level_color = "#FF7F00"
+                };
+                m.lvColor = new SolidColorBrush(Utils.ToColor(m.level_color));
+                return m;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return null;
-
             }
         }
 

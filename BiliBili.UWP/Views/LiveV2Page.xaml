@@ -13,7 +13,7 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Padding="8">
                 <ProgressBar x:Name="pr_Load"  Visibility="{Binding Loading}"  Background="Transparent" IsIndeterminate="True"></ProgressBar>
-                <controls:FlipViewControl  ItemsSource="{Binding Path=Banner.list}" IntervalSeconds="3"  FlipViewHeight="300" FlipViewWidth="960">
+                <controls:FlipViewControl Visibility="{Binding ShowBanner}" ItemsSource="{Binding Path=Banner.list}" IntervalSeconds="3"  FlipViewHeight="300" FlipViewWidth="960">
                     <controls:FlipViewControl.ItemTemplate>
                         <DataTemplate>
                             <HyperlinkButton  Command="{Binding HandelLiveUrlNavigationCommand}" CommandParameter="{Binding link}"  ToolTipService.ToolTip="{Binding title}" Margin="0" Padding="0" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
@@ -84,7 +84,7 @@
                         </DataTemplate>
                     </GridView.ItemTemplate>
                 </GridView>
-                <StackPanel Padding="8" Background="{ThemeResource Bili-List-Background}" Margin="0 8 0 0">
+                <StackPanel Visibility="{Binding ShowRank}" Padding="8" Background="{ThemeResource Bili-List-Background}" Margin="0 8 0 0">
                     <Grid >
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="{Binding Path=HourRank.module_info.title}"></TextBlock>

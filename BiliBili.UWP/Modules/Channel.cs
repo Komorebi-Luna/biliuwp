@@ -1,4 +1,5 @@
 ﻿using BiliBili.UWP.Helper;
+using Newtonsoft.Json.Linq;
 using BiliBili.UWP.Models;
 using BiliBili.UWP.Modules.ChannelModels;
 using Newtonsoft.Json;
@@ -24,34 +25,25 @@ namespace BiliBili.UWP.Modules
         {
             try
             {
-                string url = $"https://app.bilibili.com/x/channel/list?access_key={ApiHelper.access_key}&appkey={ApiHelper.AndroidKey.Appkey}&build={ApiHelper.build}&mobi_app=android&platform=android&ts={ApiHelper.GetTimeSpan}";
-                url += "&sign=" + ApiHelper.GetSign(url);
-                var results = await WebClientClass.GetResults(new Uri(url));
-                var model = results.ToDynamicJObject();
-                if (model.code == 0)
+                if (ApiHelper.regions == null)
                 {
-                    string re = model.json["data"].ToString();
-                    var m = JsonConvert.DeserializeObject<ChannelModel>(re.Replace("goto","_goto"));
-                    return new ReturnModel<ChannelModel>()
-                    {
-                        success = true,
-                        message = "",
-                        data = m
-                    };
+                    await ApiHelper.SetRegions();
                 }
-                else
+                var regions = ApiHelper.regions ?? new List<RegionModel>();
+                var model = new ChannelModel()
                 {
-                    return new ReturnModel<ChannelModel>()
+                    region_top = new ObservableCollection<Region_top>(regions.Select(r => new Region_top()
                     {
-                        success = false,
-                        message = model.message
-                    };
-                }
-
+                        tid = r.tid, reid = r.reid, name = r.name, logo = r.logo, _goto = r._goto, param = r.param, type = r.type, uri = r.uri
+                    })),
+                    region_bottom = new ObservableCollection<Region_bottom>(),
+                    rec_channel = new ObservableCollection<Rec_channel>(),
+                    atten_channel = new ObservableCollection<Atten_channel>()
+                };
+                return new ReturnModel<ChannelModel>() { success = true, message = "", data = model };
             }
             catch (Exception ex)
             {
-
                 return HandelError<ChannelModel>(ex);
             }
         }
@@ -140,36 +132,13 @@ namespace BiliBili.UWP.Modules
         /// <returns></returns>
         public async Task<ReturnModel<ObservableCollection<Atten_channel>>> GetFollowChannel()
         {
-            try
+            // 旧版频道订阅接口已下线，保留空列表避免页面报错
+            return new ReturnModel<ObservableCollection<Atten_channel>>()
             {
-                string url = $"https://app.bilibili.com/x/channel/subscribe?access_key={ApiHelper.access_key}&appkey={ApiHelper.AndroidKey.Appkey}&build={ApiHelper.build}&mobi_app=android&platform=android&ts={ApiHelper.GetTimeSpan}";
-                url += "&sign=" + ApiHelper.GetSign(url);
-                var results = await WebClientClass.GetResults(new Uri(url));
-                var model = results.ToDynamicJObject();
-                if (model.code == 0)
-                {
-                    var m = JsonConvert.DeserializeObject<ObservableCollection<Atten_channel>>(model.json["data"].ToString());
-                    return new ReturnModel<ObservableCollection<Atten_channel>>()
-                    {
-                        success = true,
-                        message = "",
-                        data = m
-                    };
-                }
-                else
-                {
-                    return new ReturnModel<ObservableCollection<Atten_channel>>()
-                    {
-                        success = false,
-                        message = model.message
-                    };
-                }
-
-            }
-            catch (Exception ex)
-            {
-                return HandelError<ObservableCollection<Atten_channel>>(ex);
-            }
+                success = true,
+                message = "",
+                data = new ObservableCollection<Atten_channel>()
+            };
         }
 
 
@@ -184,31 +153,40 @@ namespace BiliBili.UWP.Modules
         {
             try
             {
-                string url = $"https://app.bilibili.com/x/channel/feed?access_key={ApiHelper.access_key}&appkey={ApiHelper.AndroidKey.Appkey}&build={ApiHelper.build}&channel_id={channel_id}&channel_name={Uri.EscapeDataString(name)}&display_id={page}&login_event=0&mobi_app=android&platform=android&pull={(page==1).ToString().ToLower()}&ts={ApiHelper.GetTimeSpan}";
-                url += "&sign=" + ApiHelper.GetSign(url);
-                var results = await WebClientClass.GetResults(new Uri(url));
-                results = results.Replace("goto", "_goto");
-                var model = results.ToDynamicJObject();
-                if (model.code == 0)
+                var url = "https://api.bilibili.com/x/web-interface/newlist?rid=" + channel_id + "&ps=20&pn=" + page + "&order=pubdate";
+                var obj = await WebAuth.GetJsonAsync(url, false);
+                if ((int?)obj["code"] == 0)
                 {
-
-                    ChannelFeedRootModel m = JsonConvert.DeserializeObject<ChannelFeedRootModel>(model.json["data"].ToString());
-                    return new ReturnModel<ObservableCollection<ChannelFeedModel>>()
+                    var list = new ObservableCollection<ChannelFeedModel>();
+                    var archives = obj["data"]?["archives"] as JArray ?? new JArray();
+                    foreach (var it in archives.OfType<JObject>())
                     {
-                        success = true,
-                        message = "",
-                        data = m.feed
-                    };
+                        string aid = (string)it["aid"] ?? "";
+                        var owner = it["owner"] as JObject;
+                        var stat = it["stat"] as JObject;
+                        list.Add(new ChannelFeedModel()
+                        {
+                            title = (string)it["title"] ?? "",
+                            cover = (string)it["pic"] ?? "",
+                            uri = "bilibili://video/" + aid,
+                            param = aid,
+                            _goto = "av",
+                            desc = (string)it["desc"] ?? "",
+                            play = ((int?)stat?["view"] ?? 0).ToString(),
+                            danmaku = ((int?)stat?["danmaku"] ?? 0).ToString(),
+                            cid = (int?)it["cid"] ?? 0,
+                            tid = (int?)it["tid"] ?? 0,
+                            tname = (string)it["tname"] ?? "",
+                            duration = (int?)it["duration"] ?? 0,
+                            ctime = (int?)it["pubdate"] ?? (int?)it["ctime"] ?? 0,
+                            mid = (int?)owner?["mid"] ?? 0,
+                            name = (string)owner?["name"] ?? "",
+                            face = (string)owner?["face"] ?? ""
+                        });
+                    }
+                    return new ReturnModel<ObservableCollection<ChannelFeedModel>>() { success = true, message = "", data = list };
                 }
-                else
-                {
-                    return new ReturnModel<ObservableCollection<ChannelFeedModel>>()
-                    {
-                        success = false,
-                        message = model.message
-                    };
-                }
-
+                return new ReturnModel<ObservableCollection<ChannelFeedModel>>() { success = false, message = (string)obj["message"] ?? "读取频道视频失败" };
             }
             catch (Exception ex)
             {
@@ -224,38 +202,12 @@ namespace BiliBili.UWP.Modules
         /// <returns></returns>
         public async Task<ReturnModel<FeedTabModel>> GetChannelTab(int channel_id,string name)
         {
-            try
+            return new ReturnModel<FeedTabModel>()
             {
-                string url = $"https://app.bilibili.com/x/channel/feed/tab?access_key={ApiHelper.access_key}&appkey={ApiHelper.AndroidKey.Appkey}&build={ApiHelper.build}&channel_id={channel_id}&channel_name={Uri.EscapeDataString(name)}&mobi_app=android&platform=android&ts={ApiHelper.GetTimeSpan}";
-                url += "&sign=" + ApiHelper.GetSign(url);
-                var results = await WebClientClass.GetResults(new Uri(url));
-                var model = results.ToDynamicJObject();
-                if (model.code == 0)
-                {
-
-                    var m = JsonConvert.DeserializeObject<FeedTabModel>(model.json["data"].ToString());
-                    return new ReturnModel<FeedTabModel>()
-                    {
-                        success = true,
-                        message = "",
-                        data = m
-                    };
-                }
-                else
-                {
-                    return new ReturnModel<FeedTabModel>()
-                    {
-                        success = false,
-                        message = model.message
-                    };
-                }
-
-            }
-            catch (Exception ex)
-            {
-
-                return HandelError<FeedTabModel>(ex);
-            }
+                success = true,
+                message = "",
+                data = new FeedTabModel() { id = channel_id, name = name, is_atten = 0, atten = 0 }
+            };
         }
 
     }
@@ -428,6 +380,14 @@ namespace BiliBili.UWP.Modules
             /// </summary>
             public ObservableCollection<Rec_channel> rec_channel { get; set; }
             public ObservableCollection<Atten_channel> atten_channel { get; set; }
+
+            public Visibility showRec_channel
+            {
+                get
+                {
+                    return rec_channel != null && rec_channel.Count != 0 ? Visibility.Visible : Visibility.Collapsed;
+                }
+            }
 
             public Visibility showAtten_channel
             {

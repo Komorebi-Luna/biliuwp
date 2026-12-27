@@ -139,6 +139,7 @@ namespace BiliBili.UWP
 
                 ApiHelper.access_key = SettingHelper.Get_Access_key();
                 UserManage.access_key = SettingHelper.Get_Access_key();
+                InitWebAuth();
                 var par = new StartModel() { StartType = StartTypes.None };
                 if (e.Arguments.Length != 0)
                 {
@@ -196,6 +197,19 @@ namespace BiliBili.UWP
         /// </summary>
         ///<param name="sender">导航失败的框架</param>
         ///<param name="e">有关导航失败的详细信息</param>
+        private async void InitWebAuth()
+        {
+            try
+            {
+                await WebAuth.EnsureBuvidAsync();
+                WebAuth.RestoreCookiesToJar();
+            }
+            catch (Exception ex)
+            {
+                LogHelper.WriteLog("初始化登录状态失败", LogType.ERROR, ex);
+            }
+        }
+
         void OnNavigationFailed(object sender, NavigationFailedEventArgs e)
         {
             throw new Exception("Failed to load Page " + e.SourcePageType.FullName);

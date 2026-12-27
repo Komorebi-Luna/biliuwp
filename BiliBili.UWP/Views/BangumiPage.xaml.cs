@@ -1,4 +1,5 @@
-﻿using BiliBili.UWP.Models;
+﻿using BiliBili.UWP.Helper;
+using BiliBili.UWP.Models;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -77,70 +78,107 @@ namespace BiliBili.UWP.Views
             try
             {
                 pr_Load.Visibility = Visibility.Visible;
-                var result =await new FollowAPI().MyFollowBangumi().Request();
-
-                if (result.status)
+                if (!WebAuth.IsLogin())
                 {
-                    var data = await result.GetJson<ApiResultModel<JObject>>();
-                    if (data.success)
+                    myban.Visibility = Visibility.Collapsed;
+                    return;
+                }
+                var url = "https://api.bilibili.com/x/space/bangumi/follow/list?type=1&follow_status=0&pn=1&ps=12&vmid=" + WebAuth.Uid;
+                var obj = await WebAuth.GetJsonAsync(url, false);
+                if ((int?)obj["code"] == 0)
+                {
+                    var list = obj["data"]?["list"] as JArray ?? new JArray();
+                    var items = new List<FollowSeasonModel>();
+                    foreach (var it in list.OfType<JObject>())
                     {
-                        list_ban_mine.ItemsSource  = (await data.result["follow_list"].ToString().DeserializeJson<List<FollowSeasonModel>>()).Take(9).ToList();
+                        var m = it.ToObject<FollowSeasonModel>();
+                        if (m != null)
+                        {
+                            m.status = 1;
+                            items.Add(m);
+                        }
                     }
-                    else
-                    {
-                        Utils.ShowMessageToast(data.message);
-                    }
+                    list_ban_mine.ItemsSource = items.Take(9).ToList();
                 }
                 else
                 {
-                    Utils.ShowMessageToast(result.message);
+                    Utils.ShowMessageToast((string)obj["message"] ?? "读取追番列表失败");
                 }
-                
             }
             catch (Exception ex)
             {
-                if (ex.HResult == -2147012867 || ex.HResult == -2147012889)
-                {
-                    Utils.ShowMessageToast("无法连接服务器，请检查你的网络连接", 3000);
-                }
-                else
-                {
-
-                    Utils.ShowMessageToast("读取追番失败了", 3000);
-                }
+                LogHelper.WriteLog("读取我的追番失败", LogType.ERROR, ex);
+                Utils.ShowMessageToast("读取追番失败了", 3000);
             }
             finally
             {
                 pr_Load.Visibility = Visibility.Collapsed;
             }
         }
+
+        static BangumiHomeModel ToHomeItem(JObject it)
+        {
+            int seasonId = (int?)it["season_id"] ?? 0;
+            string cover = (string)it["cover"] ?? "";
+            string indexShow = (string)it["index_show"] ?? "";
+            string order = (string)it["order"] ?? "";
+            double fav = 0;
+            var m = System.Text.RegularExpressions.Regex.Match(order, @"([0-9]+(?:\.[0-9]+)?)\s*([万亿]?)");
+            if (m.Success)
+            {
+                double.TryParse(m.Groups[1].Value, out fav);
+                if (m.Groups[2].Value == "万") fav *= 10000;
+                else if (m.Groups[2].Value == "亿") fav *= 100000000;
+            }
+            return new BangumiHomeModel()
+            {
+                season_id = seasonId,
+                title = (string)it["title"] ?? "",
+                cover = cover,
+                newest_ep_index = indexShow.Replace("更新至", "").Replace("话", ""),
+                favourites = ((long)fav).ToString(),
+                desc = (string)it["subTitle"] ?? indexShow,
+                link = "https://www.bilibili.com/bangumi/play/ss" + seasonId
+            };
+        }
+
         private async void LoadHome()
         {
             try
             {
                 pr_Load.Visibility = Visibility.Visible;
-                string url = string.Format("https://bangumi.bilibili.com/appindex/follow_index_page?appkey={0}&build=5250000&mobi_app=android&platform=wp&ts={1}000",ApiHelper.AndroidKey.Appkey,ApiHelper.GetTimeSpan);
-                url += "&sign=" + ApiHelper.GetSign(url);
-                string results = await WebClientClass.GetResultsUTF8Encode(new Uri(url));
-                BangumiHomeModel m = JsonConvert.DeserializeObject<BangumiHomeModel>(results);
-                if (m.code==0)
+                var jp = await ModernBangumi.GetIndexAsync(1, 1, 9, 3);
+                var cn = await ModernBangumi.GetIndexAsync(4, 1, 9, 3);
+                var jpFoot = await ModernBangumi.GetIndexAsync(1, 2, 3, 2);
+                var cnFoot = await ModernBangumi.GetIndexAsync(4, 2, 3, 2);
+                var root = new BangumiHomeModel()
                 {
-                    this.DataContext = m;
-                }
-                else
-                {
-                    Utils.ShowMessageToast(m.message, 3000);
-                }
+                    code = 0,
+                    result = new BangumiHomeModel()
+                    {
+                        recommend_jp = new BangumiHomeModel()
+                        {
+                            recommend = jp.Select(ToHomeItem).ToList(),
+                            foot = jpFoot.Select(ToHomeItem).ToList()
+                        },
+                        recommend_cn = new BangumiHomeModel()
+                        {
+                            recommend = cn.Select(ToHomeItem).ToList(),
+                            foot = cnFoot.Select(ToHomeItem).ToList()
+                        }
+                    }
+                };
+                this.DataContext = root;
             }
             catch (Exception ex)
             {
+                LogHelper.WriteLog("读取番剧首页失败", LogType.ERROR, ex);
                 if (ex.HResult == -2147012867 || ex.HResult == -2147012889)
                 {
                     Utils.ShowMessageToast("无法连接服务器，请检查你的网络连接", 3000);
                 }
                 else
                 {
-
                     Utils.ShowMessageToast("读取推荐信息", 3000);
                 }
             }
@@ -212,10 +250,7 @@ namespace BiliBili.UWP.Views
             {
                 myban.Visibility = Visibility.Collapsed;
             }
-            if (list_ban_jp.ItemsSource == null)
-            {
-                LoadHome();
-            }
+            LoadHome();
         }
 
         private void PullToRefreshBox_RefreshInvoked(DependencyObject sender, object args)
@@ -229,10 +264,7 @@ namespace BiliBili.UWP.Views
             {
                 myban.Visibility = Visibility.Collapsed;
             }
-            if (list_ban_jp.ItemsSource == null)
-            {
-                LoadHome();
-            }
+            LoadHome();
         }
     }
 }

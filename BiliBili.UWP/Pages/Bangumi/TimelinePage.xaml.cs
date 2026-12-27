@@ -1,4 +1,6 @@
 ﻿using BiliBili.UWP.Models;
+using BiliBili.UWP.Helper;
+using Newtonsoft.Json.Linq;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -77,143 +79,102 @@ namespace BiliBili.UWP.Pages
             try
             {
                 pr_Load.Visibility = Visibility.Visible;
-                string url = "";
+                string types = "1-6";
+                HashSet<int> mine = null;
                 switch (cb_OrderBy.SelectedIndex)
                 {
-                    case 0:
-                        url = string.Format("https://bangumi.bilibili.com/api/timeline_v4?access_key={0}&appkey={1}&area_id=1%2C2%2C-1&build=5250000&date_after=6&date_before=6&mobi_app=android&platform=wp&see_mine=0&ts={2}000", ApiHelper.access_key, ApiHelper.AndroidKey.Appkey, ApiHelper.GetTimeSpan);
-                        break;
+                    case 0: types = "1-6"; break;
                     case 1:
-                        url = string.Format("https://bangumi.bilibili.com/api/timeline_v4?access_key={0}&appkey={1}&area_id=1%2C2%2C-1&build=5250000&date_after=6&date_before=6&mobi_app=android&platform=wp&see_mine=1&ts={2}000", ApiHelper.access_key, ApiHelper.AndroidKey.Appkey, ApiHelper.GetTimeSpan);
+                        types = "1-6";
+                        if (WebAuth.IsLogin())
+                        {
+                            try
+                            {
+                                var fobj = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/space/bangumi/follow/list?type=1&follow_status=0&pn=1&ps=100&vmid=" + WebAuth.Uid, false);
+                                mine = new HashSet<int>(((fobj["data"]?["list"] as JArray ?? new JArray()).OfType<JObject>()).Select(x => (int?)x["season_id"] ?? 0));
+                            }
+                            catch (Exception) { mine = null; }
+                        }
                         break;
-                    case 2:
-                        url = string.Format("https://bangumi.bilibili.com/api/timeline_v4?access_key={0}&appkey={1}&area_id=2%2C-1&build=5250000&date_after=6&date_before=6&mobi_app=android&platform=wp&see_mine=0&ts={2}000", ApiHelper.access_key, ApiHelper.AndroidKey.Appkey, ApiHelper.GetTimeSpan);
-                        break;
-                    case 3:
-                        url = string.Format("https://bangumi.bilibili.com/api/timeline_v4?access_key={0}&appkey={1}&area_id=1%2C-1&build=5250000&date_after=6&date_before=6&mobi_app=android&platform=wp&see_mine=0&ts={2}000", ApiHelper.access_key, ApiHelper.AndroidKey.Appkey, ApiHelper.GetTimeSpan);
-                        break;
-                    default:
-                        break;
+                    case 2: types = "1"; break;
+                    case 3: types = "4"; break;
                 }
-                url += "&sign=" + ApiHelper.GetSign(url);
-                string results = await WebClientClass.GetResultsUTF8Encode(new Uri(url));
-                TimeLineModel m = JsonConvert.DeserializeObject<TimeLineModel>(results);
-                if (m.code == 0)
+                var groups = await ModernBangumi.GetTimelineGroupsAsync(types);
+                var model = new AllTimeLineModel();
+                var dayMap = new Dictionary<DateTime, AllTimeLineModel>();
+                for (int d = -6; d <= 6; d++)
                 {
-                    AllTimeLineModel model = new AllTimeLineModel();
-                    var t0 = GetWeek(DateTime.Now);
-                    model.today = new AllTimeLineModel() { Week= t0[0],WeekStr=t0[1],Date=t0[2],ls=new List<TimeLineModel>() };
-                    var n0 = GetWeek(DateTime.Now.AddDays(1));
-                    model.next1 = new AllTimeLineModel() { Week = n0[0], WeekStr = n0[1], Date = n0[2], ls = new List<TimeLineModel>() };
-                    var n1 = GetWeek(DateTime.Now.AddDays(2));
-                    model.next2 = new AllTimeLineModel() { Week = n1[0], WeekStr = n1[1], Date = n1[2], ls = new List<TimeLineModel>() };
-                    var n2 = GetWeek(DateTime.Now.AddDays(3));
-                    model.next3 = new AllTimeLineModel() { Week = n2[0], WeekStr = n2[1], Date = n2[2], ls = new List<TimeLineModel>() };
-                    var n3 = GetWeek(DateTime.Now.AddDays(4));
-                    model.next4 = new AllTimeLineModel() { Week = n3[0], WeekStr = n3[1], Date = n3[2], ls = new List<TimeLineModel>() };
-                    var n4 = GetWeek(DateTime.Now.AddDays(5));
-                    model.next5 = new AllTimeLineModel() { Week = n4[0], WeekStr = n4[1], Date = n4[2], ls = new List<TimeLineModel>() };
-                    var n5 = GetWeek(DateTime.Now.AddDays(6));
-                    model.next6 = new AllTimeLineModel() { Week = n5[0], WeekStr = n5[1], Date = n5[2], ls = new List<TimeLineModel>() };
-                    var p0 = GetWeek(DateTime.Now.AddDays(-6));
-                    model.per1 = new AllTimeLineModel() { Week = p0[0], WeekStr = p0[1], Date = p0[2], ls = new List<TimeLineModel>() };
-                    var p1 = GetWeek(DateTime.Now.AddDays(-5));
-                    model.per2 = new AllTimeLineModel() { Week = p1[0], WeekStr = p1[1], Date = p1[2], ls = new List<TimeLineModel>() };
-                    var p2 = GetWeek(DateTime.Now.AddDays(-4));
-                    model.per3 = new AllTimeLineModel() { Week = p2[0], WeekStr = p2[1], Date = p2[2], ls = new List<TimeLineModel>() };
-                    var p3 = GetWeek(DateTime.Now.AddDays(-3));
-                    model.per4 = new AllTimeLineModel() { Week = p3[0], WeekStr = p3[1], Date = p3[2], ls = new List<TimeLineModel>() };
-                    var p4 = GetWeek(DateTime.Now.AddDays(-2));
-                    model.per5 = new AllTimeLineModel() { Week = p4[0], WeekStr = p4[1], Date = p4[2], ls = new List<TimeLineModel>() };
-                    var p5 = GetWeek(DateTime.Now.AddDays(-1));
-                    model.per6 = new AllTimeLineModel() { Week = p5[0], WeekStr = p5[1], Date = p5[2], ls = new List<TimeLineModel>() };
-                    foreach (var item in m.result)
+                    var dt = DateTime.Now.Date.AddDays(d);
+                    var w = GetWeek(dt);
+                    var day = new AllTimeLineModel() { Week = w[0], WeekStr = w[1], Date = w[2], ls = new List<TimeLineModel>() };
+                    dayMap[dt] = day;
+                    if (d == 0) model.today = day;
+                    else if (d == 1) model.next1 = day;
+                    else if (d == 2) model.next2 = day;
+                    else if (d == 3) model.next3 = day;
+                    else if (d == 4) model.next4 = day;
+                    else if (d == 5) model.next5 = day;
+                    else if (d == 6) model.next6 = day;
+                    else if (d == -6) model.per1 = day;
+                    else if (d == -5) model.per2 = day;
+                    else if (d == -4) model.per3 = day;
+                    else if (d == -3) model.per4 = day;
+                    else if (d == -2) model.per5 = day;
+                    else if (d == -1) model.per6 = day;
+                }
+                foreach (var group in groups.OfType<JObject>())
+                {
+                    foreach (var ep in (group["episodes"] as JArray ?? new JArray()).OfType<JObject>())
                     {
-                        DateTime dt = DateTime.Parse(item.pub_date).Date;
-                        if (dt == DateTime.Now.Date)
+                        int sid = (int?)ep["season_id"] ?? 0;
+                        if (mine != null && !mine.Contains(sid)) continue;
+                        long pubTs = (long?)ep["pub_ts"] ?? 0;
+                        if (pubTs <= 0) continue;
+                        DateTime pubDate = DateTimeOffset.FromUnixTimeSeconds(pubTs).ToLocalTime().Date;
+                        AllTimeLineModel day;
+                        if (!dayMap.TryGetValue(pubDate, out day)) continue;
+                        string cover = (string)ep["cover"] ?? "";
+                        var item = new TimeLineModel()
                         {
-                            model.today.ls.Add(item);
-                        }
-                        if (dt == DateTime.Now.AddDays(-6).Date)
-                        {
-                            model.per1.ls.Add(item);
-                        }
-                        if (dt == DateTime.Now.AddDays(-5).Date)
-                        {
-                            model.per2.ls.Add(item);
-                        }
-                        if (dt == DateTime.Now.AddDays(-4).Date)
-                        {
-                            model.per3.ls.Add(item);
-                        }
-                        if (dt == DateTime.Now.AddDays(-3).Date)
-                        {
-                            model.per4.ls.Add(item);
-                        }
-                        if (dt == DateTime.Now.AddDays(-2).Date)
-                        {
-                            model.per5.ls.Add(item);
-                        }
-                        if (dt == DateTime.Now.AddDays(-1).Date)
-                        {
-                            model.per6.ls.Add(item);
-                        }
-                        if (dt == DateTime.Now.AddDays(1).Date)
-                        {
-                            model.next1.ls.Add(item);
-                        }
-                        if (dt == DateTime.Now.AddDays(2).Date)
-                        {
-                            model.next2.ls.Add(item);
-                        }
-                        if (dt == DateTime.Now.AddDays(3).Date)
-                        {
-                            model.next3.ls.Add(item);
-                        }
-                        if (dt == DateTime.Now.AddDays(4).Date)
-                        {
-                            model.next4.ls.Add(item);
-                        }
-                        if (dt == DateTime.Now.AddDays(5).Date)
-                        {
-                            model.next5.ls.Add(item);
-                        }
-                        if (dt == DateTime.Now.AddDays(6).Date)
-                        {
-                            model.next6.ls.Add(item);
-                        }
+                            title = (string)ep["title"] ?? "",
+                            season_id = sid,
+                            ep_index = (string)ep["pub_index"] ?? "",
+                            pub_date = pubDate.ToString("yyyy-MM-dd"),
+                            date = pubTs,
+                            badge = (string)ep["badge"] ?? "",
+                            ontime = (string)ep["pub_time"] ?? "",
+                            season_status = (int?)ep["season_status"] ?? 0,
+                            code = 0
+                        };
+                        if (!string.IsNullOrEmpty(cover)) item.cover = cover;
+                        day.ls.Add(item);
                     }
-
-
-                    this.DataContext = model;
-
-                   
                 }
-                else
-                {
-                    Utils.ShowMessageToast(m.message, 3000);
-                }
+                this.DataContext = model;
             }
             catch (Exception ex)
             {
+                LogHelper.WriteLog("读取放送表失败", LogType.ERROR, ex);
                 if (ex.HResult == -2147012867 || ex.HResult == -2147012889)
                 {
                     Utils.ShowMessageToast("无法连接服务器，请检查你的网络连接", 3000);
                 }
                 else
                 {
-
                     Utils.ShowMessageToast("读取放送表失败了", 3000);
                 }
             }
             finally
             {
                 pr_Load.Visibility = Visibility.Collapsed;
-                await Task.Delay(1000);
-                GeneralTransform generalTransform= st.TransformToVisual(gv_today);
-                Point point = generalTransform.TransformPoint(new Point(0, 0));
-               
-                sv.ChangeView(null,Math.Abs( point.Y), null);
+                await Task.Delay(300);
+                try
+                {
+                    GeneralTransform generalTransform = st.TransformToVisual(gv_today);
+                    Point point = generalTransform.TransformPoint(new Point(0, 0));
+                    sv.ChangeView(null, Math.Abs(point.Y), null);
+                }
+                catch (Exception) { }
             }
         }
         private string[] GetWeek(DateTime dt)

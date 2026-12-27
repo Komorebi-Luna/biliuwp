@@ -43,18 +43,18 @@ namespace BiliBili.UWP
 
         public const string build = "5520400";
 
-        private static string _access_key;
+        private static string _access_key = "";
         public static string access_key {
             get
             {
-                if (_access_key == "")
+                if (string.IsNullOrEmpty(_access_key))
                 {
-                    return SettingHelper.Get_Access_key();
+                    return SettingHelper.Get_Access_key() ?? "";
                 }
                 else {
                     return _access_key;
                 }; }
-            set {  _access_key = value; }
+            set {  _access_key = value ?? ""; }
         }
         //public static List<string> followList;
 
@@ -154,7 +154,7 @@ namespace BiliBili.UWP
         {
             if (IsLogin())
             {
-                return SettingHelper.Get_UserID().ToString();
+                return WebAuth.Uid.ToString();
             }
             else
             {
@@ -165,26 +165,11 @@ namespace BiliBili.UWP
 
         public  static bool IsLogin()
         {
-            if (SettingHelper.Get_Access_key() != "")
-            {
-                return true;
-            }
-            else
-            {
-               
-                return false;
-            }
+            return WebAuth.IsLogin();
         }
         public static string GetCookies()
         {
-            HttpBaseProtocolFilter hb = new HttpBaseProtocolFilter();
-            HttpCookieCollection cookieCollection = hb.CookieManager.GetCookies(new Uri("http://bilibili.com/"));
-            string cookie = "";
-            foreach (HttpCookie item in cookieCollection)
-            {
-                cookie += item.Name + "=" + item.Value + ";";
-            }
-            return cookie;
+            return WebAuth.GetCookieHeader();
         }
 
     }

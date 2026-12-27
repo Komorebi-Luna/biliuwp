@@ -1,4 +1,5 @@
 ﻿using BiliBili.UWP.Api;
+using BiliBili.UWP.Helper;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
@@ -82,33 +83,48 @@ namespace BiliBili.UWP.Modules.User
             try
             {
                 Loading = true;
-
-                var results = await followAPI.MyFavorite().Request();
-                if (results.status)
+                if (!WebAuth.IsLogin())
                 {
-                    var data = await results.GetJson<ApiDataModel<JArray>>();
-                    if (data.success)
+                    Utils.ShowMessageToast("请先登录");
+                    return;
+                }
+                var obj = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/v3/fav/folder/created/list-all?up_mid=" + WebAuth.Uid + "&jsonp=jsonp", false);
+                if ((int?)obj["code"] == 0)
+                {
+                    var data = obj["data"] as JObject;
+                    var items = new ObservableCollection<FavoriteItemModel>();
+                    if (data?["list"] is JArray list)
                     {
-                        if (data.data[0]["mediaListResponse"] != null)
+                        foreach (var f in list.OfType<JObject>())
                         {
-                            MyFavorite = await data.data[0]["mediaListResponse"]["list"].ToString().DeserializeJson<ObservableCollection<FavoriteItemModel>>();
-                            CurrentFavorite = MyFavorite[0];
-                            DoPropertyChanged("CurrentFavorite");
-                            LoadFavoriteVideos();
+                            items.Add(new FavoriteItemModel()
+                            {
+                                id = ((string)f["id"]) ?? "",
+                                fid = ((string)f["id"]) ?? "",
+                                title = (string)f["title"] ?? "",
+                                media_count = (int?)f["media_count"] ?? 0,
+                                attr = (int?)f["attr"] ?? 0
+                            });
                         }
-                        if (data.data[1]["mediaListResponse"] != null)
-                        {
-                            CollectFavorite = await data.data[1]["mediaListResponse"]["list"].ToString().DeserializeJson<ObservableCollection<FavoriteItemModel>>();
-                        }
+                    }
+                    MyFavorite = items;
+                    CollectFavorite = new ObservableCollection<FavoriteItemModel>();
+                    if (items.Count > 0)
+                    {
+                        CurrentFavorite = items[0];
+                        DoPropertyChanged("CurrentFavorite");
+                        Page = 1;
+                        await LoadFavoriteVideos();
                     }
                     else
                     {
-                        Utils.ShowMessageToast(data.message);
+                        Nothing = true;
+                        Videos = new ObservableCollection<FavoriteInfoVideoItemModel>();
                     }
                 }
                 else
                 {
-                    Utils.ShowMessageToast(results.message);
+                    Utils.ShowMessageToast((string)obj["message"] ?? "读取收藏夹失败");
                 }
             }
             catch (Exception ex)
@@ -128,47 +144,46 @@ namespace BiliBili.UWP.Modules.User
                 ShowLoadMore = false;
                 Loading = true;
                 Nothing = false;
-                var results = await followAPI.FavoriteInfo(CurrentFavorite.id, "", Page).Request();
-                if (results.status)
+                if (CurrentFavorite == null)
                 {
-                    var data = await results.GetJson<ApiDataModel<FavoriteDetailModel>>();
-                    if (data.success)
+                    return;
+                }
+                var obj = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/v3/fav/resource/list?media_id=" + CurrentFavorite.id + "&pn=" + Page + "&ps=20&platform=web&order=mtime&type=0&tid=0", false);
+                if ((int?)obj["code"] == 0 && obj["data"] != null)
+                {
+                    var detail = obj["data"].ToObject<FavoriteDetailModel>();
+                    if (detail == null) return;
+                    if (Page == 1)
                     {
-                        if (Page == 1)
+                        FavoriteInfo = detail.info;
+                        if (detail.medias == null || detail.medias.Count == 0)
                         {
-                            FavoriteInfo = data.data.info;
-                            if (data.data.medias == null || data.data.medias.Count == 0)
-                            {
-                                Nothing = true;
-                                return;
-                            }
-                            Videos = data.data.medias;
-
+                            Nothing = true;
+                            Videos = new ObservableCollection<FavoriteInfoVideoItemModel>();
+                            return;
                         }
-                        else
-                        {
-                            if (data.data.medias != null)
-                            {
-                                foreach (var item in data.data.medias)
-                                {
-                                    Videos.Add(item);
-                                }
-                            }
-                        }
-                        if (Videos.Count != FavoriteInfo.media_count)
-                        {
-                            ShowLoadMore = true;
-                            Page++;
-                        }
+                        Videos = detail.medias;
                     }
                     else
                     {
-                        Utils.ShowMessageToast(data.message);
+                        if (detail.medias != null)
+                        {
+                            foreach (var item in detail.medias)
+                            {
+                                Videos.Add(item);
+                            }
+                        }
+                    }
+                    bool hasMore = (bool?)obj["data"]["has_more"] ?? (FavoriteInfo != null && Videos.Count < FavoriteInfo.media_count);
+                    if (hasMore)
+                    {
+                        ShowLoadMore = true;
+                        Page++;
                     }
                 }
                 else
                 {
-                    Utils.ShowMessageToast(results.message);
+                    Utils.ShowMessageToast((string)obj["message"] ?? "读取收藏夹内容失败");
                 }
             }
             catch (Exception ex)
@@ -185,31 +200,22 @@ namespace BiliBili.UWP.Modules.User
         {
             try
             {
-
-                var results = await followAPI.RemoveFavorite(CurrentFavorite.fid, item.id).Request();
-                if (results.status)
+                if (CurrentFavorite == null) return false;
+                var obj = await WebAuth.PostFormAsync("https://api.bilibili.com/x/v3/fav/resource/deal", new Dictionary<string, string>()
                 {
-                    var data = await results.GetJson<ApiDataModel<object>>();
-                    if (data.success)
-                    {
-                        Videos.Remove(item);
-                        return true;
-                    }
-                    else
-                    {
-                        Utils.ShowMessageToast(results.message);
-                    }
-                }
-                else
+                    { "rid", item.id }, { "type", "2" }, { "add_media_ids", "" }, { "del_media_ids", CurrentFavorite.id }, { "platform", "web" }
+                });
+                if ((int?)obj["code"] == 0)
                 {
-                    Utils.ShowMessageToast(results.message);
+                    Videos.Remove(item);
+                    return true;
                 }
+                Utils.ShowMessageToast((string)obj["message"] ?? "取消收藏失败");
             }
             catch (Exception ex)
             {
                 var handel = HandelError(ex);
                 Utils.ShowMessageToast(handel.message);
-                
             }
             return false;
         }

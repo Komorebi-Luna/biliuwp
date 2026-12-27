@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices.WindowsRuntime;
+using System.Threading.Tasks;
 using Windows.Foundation;
 using Windows.Foundation.Collections;
 using Windows.UI.Xaml;
@@ -32,6 +33,20 @@ namespace BiliBili.UWP.Pages.Home
             this.Loaded += RecommendPage_Loaded;
             recommendVM = new RecommendVM();
             toView = new ToView();
+            recommendVM.PropertyChanged += RecommendVM_PropertyChanged;
+        }
+
+        private async void RecommendVM_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == "Items" && recommendVM.Items != null && recommendVM.Items.Count > 0)
+            {
+                await Task.Delay(50);
+                try
+                {
+                    ls_feed.ScrollIntoView(recommendVM.Items[0], ScrollIntoViewAlignment.Leading);
+                }
+                catch (Exception) { }
+            }
         }
 
         private async void RecommendPage_Loaded(object sender, RoutedEventArgs e)

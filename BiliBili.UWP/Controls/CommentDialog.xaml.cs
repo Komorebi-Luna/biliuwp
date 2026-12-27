@@ -1,4 +1,5 @@
 ﻿using BiliBili.UWP.Models;
+using BiliBili.UWP.Helper;
 using BiliBili.UWP.Modules;
 using Newtonsoft.Json.Linq;
 using System;
@@ -67,40 +68,29 @@ namespace BiliBili.UWP.Controls
             }
             try
             {
-
                 var text = txt_Comment.Text;
-
-                string url = "https://api.bilibili.com/x/v2/reply/add";
-
-                string content =
-                    string.Format("access_key={0}&appkey={1}&platform=android&type={2}&oid={3}&ts={4}&message={5}",
-                    ApiHelper.access_key, ApiHelper.AndroidKey.Appkey, _type, _oid, ApiHelper.GetTimeSpan_2, Uri.EscapeDataString(text));
-                content += "&sign=" + ApiHelper.GetSign(content);
-                var re = await WebClientClass.PostResults(new Uri(url), content);
-                JObject obj = JObject.Parse(re);
-                if (obj["code"].ToInt32() == 0)
+                var obj = await WebAuth.PostFormAsync("https://api.bilibili.com/x/v2/reply/add", new Dictionary<string, string>()
+                {
+                    { "type", _type.ToString() }, { "oid", _oid }, { "message", text }, { "plat", "1" }
+                });
+                if ((int?)obj["code"] == 0)
                 {
                     Utils.ShowMessageToast("发送评论成功");
-
-
                     State = true;
                     this.Hide();
-
                 }
                 else
                 {
                     State = false;
-                    Utils.ShowMessageToast(obj["message"].ToString());
+                    Utils.ShowMessageToast((string)obj["message"] ?? "发送评论失败");
                 }
-
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                LogHelper.WriteLog("发送评论失败", LogType.ERROR, ex);
                 State = false;
                 Utils.ShowMessageToast("发送评论失败");
-                // throw;
             }
-
         }
 
         private void Button_Click_1(object sender, RoutedEventArgs e)

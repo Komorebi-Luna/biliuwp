@@ -1,4 +1,5 @@
-﻿using System;
+﻿using BiliBili.UWP.Helper;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -116,10 +117,9 @@ namespace BiliBili.UWP.Api.User
             ApiModel api = new ApiModel()
             {
                 method = HttpMethod.GET,
-                baseUrl = "https://api.bilibili.com/medialist/gateway/base/created",
-                parameter = ApiUtils.MustParameter(ApiUtils.AndroidKey, true) + $"&rid={aid}&up_mid={ApiHelper.GetUserId()}&type=2&pn=1&ps=100"
+                baseUrl = "https://api.bilibili.com/x/v3/fav/folder/created/list-all",
+                parameter = $"up_mid={WebAuth.Uid}&rid={aid}&type=2&jsonp=jsonp"
             };
-            api.parameter += ApiUtils.GetSign(api.parameter, ApiUtils.AndroidKey);
             return api;
         }
 
@@ -129,22 +129,15 @@ namespace BiliBili.UWP.Api.User
         /// <returns></returns>
         public ApiModel AddFavorite(List<string> fav_ids, string avid)
         {
-            var ids = "";
-            foreach (var item in fav_ids)
-            {
-                ids += item + ",";
-            }
-            ids = Uri.EscapeDataString(ids.TrimEnd(','));
+            var ids = fav_ids == null ? "" : string.Join(",", fav_ids);
             ApiModel api = new ApiModel()
             {
                 method = HttpMethod.POST,
-                baseUrl = "https://api.bilibili.com/medialist/gateway/coll/resource/deal",
-                body = ApiUtils.MustParameter(ApiUtils.AndroidKey, true) + $"&add_media_ids={ids}&rid={avid}&type=2"
+                baseUrl = "https://api.bilibili.com/x/v3/fav/resource/deal",
+                body = $"rid={avid}&type=2&add_media_ids={Uri.EscapeDataString(ids)}&del_media_ids=&platform=web&csrf={Uri.EscapeDataString(WebAuth.Csrf)}"
             };
-            api.body += ApiUtils.GetSign(api.body, ApiUtils.AndroidKey);
             return api;
         }
-
 
         /// <summary>
         /// 创建收藏夹

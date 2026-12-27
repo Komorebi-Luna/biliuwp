@@ -1,4 +1,5 @@
 ﻿using BiliBili.UWP.Views;
+using BiliBili.UWP.Helper;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -62,7 +63,7 @@ namespace BiliBili.UWP.Pages.User
                     userCenterVM.mid = mid;
                     userCenterVM.is_self = mid == ApiHelper.GetUserId();
                     userCenterVM.UserCenterDetail = null;
-                    userCenterVM.SubmitVideos.Clear();
+                    ls_dynamic.ClearData();
                     await userCenterVM.GetUserDetail();
                 }
             }
@@ -145,56 +146,38 @@ namespace BiliBili.UWP.Pages.User
 
         #region 动态
 
-        //TODO 需要重写
-
         bool _loadDynamic = false;
         private async void GetDynamic()
         {
+            if (_loadDynamic) return;
             try
             {
-
                 pr_Load.Visibility = Visibility.Visible;
                 _loadDynamic = true;
-                var next = "0";
-                if (ls_dynamic.Count() != 0)
+                string offset = ls_dynamic.GetLastDynamicId();
+                var url = "https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/space?host_mid=" + mid + "&offset=" + Uri.EscapeDataString(offset ?? "");
+                var obj = await WebAuth.GetJsonAsync(url, true);
+                if ((int?)obj["code"] == 0)
                 {
-                    next = ls_dynamic.GetLastDynamicId();
-                }
-
-                string url = string.Format("https://api.vc.bilibili.com/dynamic_svr/v1/dynamic_svr/space_history?_device=android&access_key={0}&appkey={1}&build=5250000&host_uid={2}&mobi_app=android&offset_dynamic_id={3}&platform=android&qn=32&src=bilih5&ts={4}&visitor_uid={5}",
-                ApiHelper.access_key, ApiHelper.AndroidKey.Appkey, mid, next, ApiHelper.GetTimeSpan_2, ApiHelper.GetUserId());
-                url += "&sign=" + ApiHelper.GetSign(url);
-                string results = await WebClientClass.GetResultsUTF8Encode(new Uri(url));
-                results = results.Replace("default", "_default");
-                DynamicModel dynamicModel = JsonConvert.DeserializeObject<DynamicModel>(results);
-                if (dynamicModel.code == 0)
-                {
-                    if (dynamicModel.data.cards == null)
+                    var page = BiliBili.UWP.Helper.ModernDynamic.ParseResponse(obj);
+                    if (page.Items.Count == 0)
                     {
                         Utils.ShowMessageToast("没有更多动态了");
+                        ls_dynamic.SetPage(page.Offset, false);
                         return;
                     }
-                    ObservableCollection<DynamicCardsModel> cards = new ObservableCollection<DynamicCardsModel>();
-                    foreach (var item in dynamicModel.data.cards)
-                    {
-                        if (item.desc.type != 32)
-                        {
-                            cards.Add(item);
-                        }
-
-
-                    }
-                    ls_dynamic.LoadData(cards);
+                    ls_dynamic.LoadData(new ObservableCollection<BiliBili.UWP.Helper.ModernDynamicItem>(page.Items));
+                    ls_dynamic.SetPage(page.Offset, page.HasMore);
                 }
                 else
                 {
-                    Utils.ShowMessageToast(dynamicModel.msg);
+                    Utils.ShowMessageToast((string)obj["message"] ?? "读取用户动态失败");
                 }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-
-                Utils.ShowMessageToast("读取综合动态失败");
+                BiliBili.UWP.Helper.LogHelper.WriteLog("读取用户动态失败", LogType.ERROR, ex);
+                Utils.ShowMessageToast("读取用户动态失败");
             }
             finally
             {
@@ -202,7 +185,6 @@ namespace BiliBili.UWP.Pages.User
                 pr_Load.Visibility = Visibility.Collapsed;
             }
         }
-
 
         private void ls_dynamic_LoadMore(object sender, string e)
         {
@@ -215,7 +197,8 @@ namespace BiliBili.UWP.Pages.User
 
         private void ls_dynamic_Refresh(object sender, EventArgs e)
         {
-
+            ls_dynamic.ClearData();
+            GetDynamic();
         }
 
         #endregion

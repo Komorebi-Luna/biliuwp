@@ -82,9 +82,24 @@ namespace BiliBili.UWP.Helper
 
         public static string GetLastVersionStr()
         {
-            return verStr.Split('/')[0];
+            var text = verStr ?? "";
+            int idx = text.IndexOf("\n/Ver ", StringComparison.Ordinal);
+            return (idx > 0 ? text.Substring(0, idx) : text).Trim();
         }
-        public static string verStr = string.Format(@"Ver {0}  UWP 修复版
+        public static string verStr = string.Format(@"Ver {0}  UWP 修复版  2026-12-26
+01、重写登录流程：支持手机客户端扫码登录、内置网页登录并持久化登录状态
+02、修复扫码取景预览黑屏、相机资源未释放的问题
+03、修复清晰度最高只有 480P：播放地址携带登录 Cookie，支持 4K/DASH 清晰度切换
+04、修复番剧详情 cid 溢出闪退、我的追番鉴权失败、番剧首页与放送表无法加载
+05、修复首页推荐刷新不动、Banner 误用前三视频封面的问题
+06、修复频道/分区页面报错与分区视频列表空白
+07、修复直播首页 IndexOutOfRange 崩溃与推荐数据加载失败
+08、修复个人空间空白、动态加载错误，动态流改用新版接口渲染
+09、修复收藏、历史记录、关注、评论、点赞、发送评论与删除评论接口
+10、评论新增显示 IP 属地（登录后由接口返回）
+11、其余稳定性与内存泄漏修复
+
+/Ver 3.10.4.0  2026-12-26
 01、适配 Windows 10 1809 及以上版本和 Windows 11
 02、更新首页、视频详情、原生播放和离线下载
 03、下载失败时尝试切换备用线路

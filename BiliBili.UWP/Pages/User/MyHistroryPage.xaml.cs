@@ -1,5 +1,6 @@
 ﻿using BiliBili.UWP.Models;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -16,6 +17,7 @@ using Windows.UI.Xaml.Data;
 using Windows.UI.Xaml.Input;
 using Windows.UI.Xaml.Media;
 using Windows.UI.Xaml.Navigation;
+using BiliBili.UWP.Helper;
 
 // “空白页”项模板在 http://go.microsoft.com/fwlink/?LinkId=234238 上有介绍
 
@@ -99,32 +101,58 @@ namespace BiliBili.UWP.Pages
             }
 
         }
+        long _viewAt = 0;
+        long _max = 0;
         public async Task<List<GetHistoryModel>> GetHistory(int PageNum)
         {
-
             try
             {
-                string url = string.Format("http://api.bilibili.com/x/v2/history?pn={0}&ps=30&jsonp=json", PageNum);
-
-                string results = await WebClientClass.GetResults(new Uri(url));
-                //一层
-                GetHistoryModel model = JsonConvert.DeserializeObject<GetHistoryModel>(results);
-                if (model.data == null)
+                if (!WebAuth.IsLogin())
                 {
+                    Utils.ShowMessageToast("请先登录");
                     return null;
                 }
-                else
+                if (PageNum == 1)
                 {
-                    List<GetHistoryModel> lsModel = JsonConvert.DeserializeObject<List<GetHistoryModel>>(model.data.ToString());
-                    return lsModel;
+                    _viewAt = 0;
+                    _max = 0;
                 }
-
+                var url = "https://api.bilibili.com/x/web-interface/history/cursor?max=" + _max + "&view_at=" + _viewAt + "&business=archive&ps=20";
+                var obj = await WebAuth.GetJsonAsync(url, false);
+                if ((int?)obj["code"] != 0)
+                {
+                    Utils.ShowMessageToast((string)obj["message"] ?? "读取历史记录失败");
+                    return null;
+                }
+                var data = obj["data"] as JObject;
+                var list = new List<GetHistoryModel>();
+                foreach (var it in (data?["list"] as JArray ?? new JArray()).OfType<JObject>())
+                {
+                    string business = (string)it["history"]?["business"] ?? (string)it["business"];
+                    if (!string.IsNullOrEmpty(business) && business != "archive") continue;
+                    string oid = (string)it["history"]?["oid"] ?? (string)it["oid"] ?? "";
+                    if (string.IsNullOrEmpty(oid)) continue;
+                    list.Add(new GetHistoryModel()
+                    {
+                        aid = oid,
+                        cover = (string)it["cover"] ?? "",
+                        pic = (string)it["cover"] ?? "",
+                        title = (string)it["title"] ?? "",
+                        view_at = (long?)it["view_at"] ?? 0,
+                        owner = new GetHistoryModel() { name = (string)it["author_name"] ?? "" },
+                        tname = (string)it["author_name"] ?? ""
+                    });
+                }
+                var cursor = data?["cursor"] as JObject;
+                _viewAt = (long?)cursor?["view_at"] ?? 0;
+                _max = (long?)cursor?["max"] ?? 0;
+                return list.Count == 0 ? null : list;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                LogHelper.WriteLog("读取历史记录失败", LogType.ERROR, ex);
                 return null;
             }
-
         }
 
         private async void btn_ClearHistory_Click(object sender, RoutedEventArgs e)
@@ -134,9 +162,12 @@ namespace BiliBili.UWP.Pages
             {
                 try
                 {
-                    string url = string.Format("http://api.bilibili.com/x/v2/history/clear?_device=android&access_key={0}&appkey={1}&build=421000&mobi_app=android&platform=android", ApiHelper.access_key, ApiHelper.AndroidKey.Appkey);
-                    url += "&sign=" + ApiHelper.GetSign(url);
-                    string results = await WebClientClass.PostResults(new Uri(url), "");
+                    var obj = await WebAuth.PostFormAsync("https://api.bilibili.com/x/v2/history/clear", new Dictionary<string, string>());
+                    if ((int?)obj["code"] != 0)
+                    {
+                        Utils.ShowMessageToast((string)obj["message"] ?? "清除失败", 3000);
+                        return;
+                    }
                     User_ListView_History.Items.Clear();
                     pageNum_His = 1;
                     Utils.ShowMessageToast("清除完成", 3000);

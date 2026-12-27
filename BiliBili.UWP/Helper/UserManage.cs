@@ -24,14 +24,7 @@ namespace BiliBili.UWP.Helper
         public static string username { get; set; }
         public static bool IsLogin()
         {
-            if (SettingHelper.Get_Access_key() != "")
-            {
-                return true;
-            }
-            else
-            {
-                return false;
-            }
+            return WebAuth.IsLogin();
         }
         public static async Task<string> LoginBilibili(string UserName, string Password)
         {
@@ -177,6 +170,7 @@ namespace BiliBili.UWP.Helper
         }
         public static void Logout()
         {
+            WebAuth.ClearLogin();
             List<HttpCookie> listCookies = new List<HttpCookie>();
             listCookies.Add(new HttpCookie("sid", ".bilibili.com", "/"));
             listCookies.Add(new HttpCookie("DedeUserID", ".bilibili.com", "/"));
