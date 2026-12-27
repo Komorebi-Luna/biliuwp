@@ -47,6 +47,7 @@
                                 <MenuFlyoutItem Text="稍后再看" Tag="{x:Bind param}" Click="WatchLater_Click"/>
                                 <MenuFlyoutItem Text="复制视频链接" Tag="{x:Bind param}" Click="CopyLink_Click"/>
                                 <MenuFlyoutSeparator/>
+                                <MenuFlyoutItem Text="在浏览器打开" Tag="{x:Bind param}" Click="Browser_Click"/>
                                 <MenuFlyoutItem Text="本次隐藏" Tag="{x:Bind param}" Click="HideVideo_Click"/>
                             </MenuFlyout>
                         </Grid.ContextFlyout>

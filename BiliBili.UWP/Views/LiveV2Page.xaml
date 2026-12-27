@@ -1,6 +1,7 @@
 ﻿<Page
     x:Class="BiliBili.UWP.Views.LiveV2Page"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:style8="using:BiliBili.UWP.Helper"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:BiliBili.UWP.Views"
      xmlns:controls="using:BiliBili.UWP.Controls"
@@ -104,11 +105,11 @@
                         <HyperlinkButton Command="{Binding OpenLiveRoomCommand}" CommandParameter="{Binding roomid}" Foreground="{ThemeResource Bili-FontColor}" DataContext="{Binding Path=HourRank.list[1]}" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch" Padding="0" >
                             <StackPanel VerticalAlignment="Bottom" >
                                 <TextBlock FontSize="14"  TextAlignment="Center" Foreground="#FF6C6C6C">No.2</TextBlock>
-                                <Ellipse Margin="0 4"  Width="48" Height="48">
-                                    <Ellipse.Fill>
+                                <Rectangle style8:AvatarShape.Enabled="True" Margin="0 4"  Width="48" Height="48">
+                                    <Rectangle.Fill>
                                         <ImageBrush ImageSource="{Binding Path=face}"/>
-                                    </Ellipse.Fill>
-                                </Ellipse>
+                                    </Rectangle.Fill>
+                                </Rectangle>
                                 <TextBlock TextAlignment="Center"  FontSize="14" TextTrimming="CharacterEllipsis" Text="{Binding Path=uname}"></TextBlock>
                                 <TextBlock FontSize="12" TextAlignment="Center" Foreground="Gray" TextTrimming="CharacterEllipsis" Text="{Binding Path=area_v2_name}"></TextBlock>
                             </StackPanel>
@@ -116,11 +117,11 @@
                         <HyperlinkButton Command="{Binding OpenLiveRoomCommand}" CommandParameter="{Binding roomid}" Grid.Column="1" Foreground="{ThemeResource Bili-FontColor}" DataContext="{Binding Path=HourRank.list[0]}" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch" Padding="0" >
                             <StackPanel VerticalAlignment="Bottom" >
                                 <TextBlock FontSize="14"  TextAlignment="Center" Foreground="Orange">No.1</TextBlock>
-                                <Ellipse Margin="0 4"  Width="56" Height="56">
-                                    <Ellipse.Fill>
+                                <Rectangle style8:AvatarShape.Enabled="True" Margin="0 4"  Width="56" Height="56">
+                                    <Rectangle.Fill>
                                         <ImageBrush ImageSource="{Binding Path=face}"/>
-                                    </Ellipse.Fill>
-                                </Ellipse>
+                                    </Rectangle.Fill>
+                                </Rectangle>
                                 <TextBlock TextAlignment="Center" FontSize="14" TextTrimming="CharacterEllipsis" Text="{Binding Path=uname}"></TextBlock>
                                 <TextBlock FontSize="12" TextAlignment="Center" Foreground="Gray" TextTrimming="CharacterEllipsis" Text="{Binding Path=area_v2_name}"></TextBlock>
                             </StackPanel>
@@ -128,11 +129,11 @@
                         <HyperlinkButton Command="{Binding OpenLiveRoomCommand}" CommandParameter="{Binding roomid}" Grid.Column="2" Foreground="{ThemeResource Bili-FontColor}" DataContext="{Binding Path=HourRank.list[2]}" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch" Padding="0" >
                             <StackPanel VerticalAlignment="Bottom" >
                                 <TextBlock FontSize="14"  TextAlignment="Center" Foreground="#FF6C6C6C">No.3</TextBlock>
-                                <Ellipse Margin="0 4"  Width="48" Height="48">
-                                    <Ellipse.Fill>
+                                <Rectangle style8:AvatarShape.Enabled="True" Margin="0 4"  Width="48" Height="48">
+                                    <Rectangle.Fill>
                                         <ImageBrush ImageSource="{Binding Path=face}"/>
-                                    </Ellipse.Fill>
-                                </Ellipse>
+                                    </Rectangle.Fill>
+                                </Rectangle>
                                 <TextBlock TextAlignment="Center" FontSize="14" TextTrimming="CharacterEllipsis" Text="{Binding Path=uname}"></TextBlock>
                                 <TextBlock FontSize="12" TextAlignment="Center" Foreground="Gray" TextTrimming="CharacterEllipsis" Text="{Binding Path=area_v2_name}"></TextBlock>
                             </StackPanel>

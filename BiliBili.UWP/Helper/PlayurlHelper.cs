@@ -786,7 +786,7 @@ namespace BiliBili.UWP.Helper
                 var available = new HashSet<int>();
                 if (data["dash"]?["video"] is JArray tracks)
                     foreach (var t in tracks)
-                        if ((int?)t["codecid"] == 7 || (!down && SettingHelper.Get_DASHUseHEVC() && (int?)t["codecid"] == 12))
+                        if ((int?)t["codecid"] == 7 || (SettingHelper.Get_DASHUseHEVC() && (int?)t["codecid"] == 12))
                             available.Add((int)t["id"]);
                 if (available.Count == 0 && data["durl"] is JArray durl && durl.Count > 0)
                 {
@@ -806,7 +806,7 @@ namespace BiliBili.UWP.Helper
             }
         }
 
-        public static async Task<List<QualityModel>> GetAnimeQualities(PlayerModel model)
+        public static async Task<List<QualityModel>> GetAnimeQualities(PlayerModel model, bool down = false)
         {
             var qualities = new List<QualityModel>();
             try
@@ -827,7 +827,7 @@ namespace BiliBili.UWP.Helper
                 if (available.Count == 0)
                 {
                     if (data["durl"] is JArray durl && durl.Count > 0 && data["quality"] != null) available.Add((int)data["quality"]);
-                    else if (ids != null) foreach (var id in ids) available.Add((int)id);
+                    else if (!down && ids != null) foreach (var id in ids) available.Add((int)id);
                 }
                 foreach (var q in available.OrderBy(x => x))
                 {
@@ -837,13 +837,13 @@ namespace BiliBili.UWP.Helper
                         description = options.ContainsKey(q) ? options[q] : ("清晰度 " + q)
                     });
                 }
-                if (qualities.Count == 0) return GetDefaultQualities();
+                if (qualities.Count == 0) return down ? qualities : GetDefaultQualities();
                 return qualities;
             }
             catch (Exception ex)
             {
                 LogHelper.WriteLog("获取番剧画质失败", LogType.ERROR, ex);
-                return GetDefaultQualities();
+                return down ? qualities : GetDefaultQualities();
             }
         }
         public static List<QualityModel> GetDefaultQualities()
@@ -1230,7 +1230,12 @@ namespace BiliBili.UWP.Helper
     public class QualityModel
     {
         public int qn { get; set; }
-        public string description { get; set; }
+        private string original;
+        public string description
+        {
+            get { return ClientData8.Quality(qn, original, SettingHelper.QualityStyle); }
+            set { original = value; }
+        }
     }
 
 

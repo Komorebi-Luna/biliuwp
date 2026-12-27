@@ -43,6 +43,14 @@ namespace BiliBili.UWP.Pages.Home
             }
         }
 
+        private async void OpenInBrowser(object sender, RoutedEventArgs args)
+        {
+            if (!long.TryParse((sender as FrameworkElement)?.Tag?.ToString(), out long id) || id < 1) return;
+            try { if (await Windows.System.Launcher.LaunchUriAsync(new Uri("https://www.bilibili.com/video/av" + id))) return; }
+            catch (Exception) { }
+            Utils.ShowMessageToast("无法打开浏览器");
+        }
+
         private void List_hot_ItemClick(object sender, ItemClickEventArgs e)
         {
             var data = e.ClickedItem as HotDataItemModel;

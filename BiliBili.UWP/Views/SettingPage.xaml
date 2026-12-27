@@ -46,6 +46,13 @@
                     <StackPanel Margin="10">
                         <StackPanel Margin="0 0 0 10">
                             <TextBlock FontSize="16">外观</TextBlock>
+                            <Grid Margin="0 8">
+                                <TextBlock Foreground="Gray" VerticalAlignment="Center">用户头像</TextBlock>
+                                <ComboBox x:Name="cb_AvatarShape" HorizontalAlignment="Right" SelectionChanged="DisplayStyle_Changed" MinWidth="110" MaxWidth="235">
+                                    <ComboBoxItem Content="圆形" />
+                                    <ComboBoxItem Content="方形" />
+                                </ComboBox>
+                            </Grid>
                             <Grid Margin="0 10 0 0">
                                 <TextBlock Foreground="Gray" VerticalAlignment="Center">主题颜色</TextBlock>
                                 <ComboBox  x:Name="cb_Theme"  Margin="2 0" HorizontalAlignment="Right" SelectionChanged="cb_Theme_SelectionChanged" Grid.Column="0"  Foreground="White" VerticalAlignment="Center" Background="#00424959"  BorderThickness="0" >
@@ -291,6 +298,14 @@
                     <StackPanel Margin="10">
                         <StackPanel Margin="0 0 0 10">
                             <TextBlock FontSize="16">视频</TextBlock>
+                            <Grid Margin="0 8">
+                                <TextBlock Foreground="Gray" VerticalAlignment="Center">画质名称</TextBlock>
+                                <ComboBox x:Name="cb_QualityStyle" HorizontalAlignment="Right" SelectionChanged="DisplayStyle_Changed" MinWidth="110" MaxWidth="235">
+                                    <ComboBoxItem Content="简洁 · 1080P60 / 1080P+" />
+                                    <ComboBoxItem Content="详细 · 高帧率 / 高码率" />
+                                    <ComboBoxItem Content="平台原名" />
+                                </ComboBox>
+                            </Grid>
                             <Grid Margin="0 10 0 0" Visibility="Collapsed">
                                 <TextBlock Foreground="Gray" VerticalAlignment="Center">默认清晰度</TextBlock>
                                 <ComboBox x:Name="cb_PlayQuality" SelectionChanged="cb_PlayQuality_SelectionChanged" Margin="2 0" HorizontalAlignment="Right"  Grid.Column="0"  VerticalAlignment="Center" Background="#00424959"  BorderThickness="0"  >

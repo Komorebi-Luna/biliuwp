@@ -1,6 +1,7 @@
 ﻿<UserControl
     x:Class="BiliBili.UWP.Controls.DynamicControls"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:style8="using:BiliBili.UWP.Helper"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:BiliBili.UWP.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -31,11 +32,11 @@
                     </Grid.ColumnDefinitions>
                     <Grid Grid.RowSpan="2">
                         <HyperlinkButton  Click="btn_User_Click" Padding="0" Margin="0"  >
-                            <Ellipse Width="36" Height="36">
-                                <Ellipse.Fill>
+                            <Rectangle style8:AvatarShape.Enabled="True" Width="36" Height="36">
+                                <Rectangle.Fill>
                                     <ImageBrush Stretch="UniformToFill" ImageSource="{Binding Path=desc.user_profile.info.face}"/>
-                                </Ellipse.Fill>
-                            </Ellipse>
+                                </Rectangle.Fill>
+                            </Rectangle>
                         </HyperlinkButton>
                         <Image Width="16" Height="16" VerticalAlignment="Bottom" HorizontalAlignment="Right" Source="{Binding Path=desc.user_profile.card.verify}"></Image>
                     </Grid>
@@ -63,12 +64,12 @@
                         <StackPanel Orientation="Horizontal">
                             <HyperlinkButton  Click="btn_OpenUser_Click" Tag="{Binding Path=feed.video.owner.mid}">
                                 <StackPanel Orientation="Horizontal">
-                                    <Ellipse Width="24" Height="24">
-                                        <Ellipse.Fill>
+                                    <Rectangle style8:AvatarShape.Enabled="True" Width="24" Height="24">
+                                        <Rectangle.Fill>
                                             <ImageBrush Stretch="UniformToFill" ImageSource="{Binding Path=feed.video.owner.face}"/>
 
-                                        </Ellipse.Fill>
-                                    </Ellipse>
+                                        </Rectangle.Fill>
+                                    </Rectangle>
                                     <TextBlock Margin="4 0" VerticalAlignment="Center" Text="{Binding Path=feed.video.owner.name}"></TextBlock>
                                 </StackPanel>
                             </HyperlinkButton>
@@ -111,12 +112,12 @@
                         <StackPanel Orientation="Horizontal">
                             <HyperlinkButton  Click="btn_OpenUser_Click" Tag="{Binding Path=feed.article.author.mid}">
                                 <StackPanel Orientation="Horizontal">
-                                    <Ellipse Width="24" Height="24">
-                                        <Ellipse.Fill>
+                                    <Rectangle style8:AvatarShape.Enabled="True" Width="24" Height="24">
+                                        <Rectangle.Fill>
                                             <ImageBrush Stretch="UniformToFill" ImageSource="{Binding Path=feed.article.author.face}"/>
 
-                                        </Ellipse.Fill>
-                                    </Ellipse>
+                                        </Rectangle.Fill>
+                                    </Rectangle>
                                     <TextBlock Margin="4 0" VerticalAlignment="Center" Text="{Binding Path=feed.article.author.name}"></TextBlock>
                                 </StackPanel>
                             </HyperlinkButton>
@@ -150,12 +151,12 @@
                                 <StackPanel Orientation="Horizontal">
                                     <HyperlinkButton  Click="btn_OpenUser_Click" Tag="{Binding Path=feed.photo.user.uid}">
                                         <StackPanel Orientation="Horizontal">
-                                            <Ellipse Width="24" Height="24">
-                                                <Ellipse.Fill>
+                                            <Rectangle style8:AvatarShape.Enabled="True" Width="24" Height="24">
+                                                <Rectangle.Fill>
                                                     <ImageBrush Stretch="UniformToFill" ImageSource="{Binding Path=feed.photo.user.head_url}"/>
 
-                                                </Ellipse.Fill>
-                                            </Ellipse>
+                                                </Rectangle.Fill>
+                                            </Rectangle>
                                             <TextBlock Margin="4 0" VerticalAlignment="Center" Text="{Binding Path=feed.photo.user.name}"></TextBlock>
                                         </StackPanel>
                                     </HyperlinkButton>
@@ -194,12 +195,12 @@
                         <StackPanel Orientation="Horizontal">
                             <HyperlinkButton  Click="btn_OpenUser_Click" Tag="{Binding Path=feed.web.user.uid}">
                                 <StackPanel Orientation="Horizontal">
-                                    <Ellipse Width="24" Height="24">
-                                        <Ellipse.Fill>
+                                    <Rectangle style8:AvatarShape.Enabled="True" Width="24" Height="24">
+                                        <Rectangle.Fill>
                                             <ImageBrush Stretch="UniformToFill" ImageSource="{Binding Path=feed.web.user.face}"/>
 
-                                        </Ellipse.Fill>
-                                    </Ellipse>
+                                        </Rectangle.Fill>
+                                    </Rectangle>
                                     <TextBlock Margin="4 0" VerticalAlignment="Center" Text="{Binding Path=feed.web.user.uname}"></TextBlock>
                                 </StackPanel>
                             </HyperlinkButton>
@@ -266,12 +267,12 @@
                         <StackPanel Orientation="Horizontal">
                             <HyperlinkButton  Click="btn_OpenUser_Click" Tag="{Binding Path=feed.music.upId}">
                                 <StackPanel Orientation="Horizontal">
-                                    <Ellipse Width="24" Height="24">
-                                        <Ellipse.Fill>
+                                    <Rectangle style8:AvatarShape.Enabled="True" Width="24" Height="24">
+                                        <Rectangle.Fill>
                                             <ImageBrush Stretch="UniformToFill" ImageSource="{Binding Path=feed.music.upperAvatar}"/>
 
-                                        </Ellipse.Fill>
-                                    </Ellipse>
+                                        </Rectangle.Fill>
+                                    </Rectangle>
                                     <TextBlock Margin="4 0" VerticalAlignment="Center" Text="{Binding Path=feed.music.upper}"></TextBlock>
                                 </StackPanel>
                             </HyperlinkButton>
@@ -308,12 +309,12 @@
                         <StackPanel Orientation="Horizontal">
                             <HyperlinkButton  Click="btn_OpenUser_Click" Tag="{Binding Path=feed.minivideo.user.uid}">
                                 <StackPanel Orientation="Horizontal">
-                                    <Ellipse Width="24" Height="24">
-                                        <Ellipse.Fill>
+                                    <Rectangle style8:AvatarShape.Enabled="True" Width="24" Height="24">
+                                        <Rectangle.Fill>
                                             <ImageBrush Stretch="UniformToFill" ImageSource="{Binding Path=feed.minivideo.user.head_url}"/>
 
-                                        </Ellipse.Fill>
-                                    </Ellipse>
+                                        </Rectangle.Fill>
+                                    </Rectangle>
                                     <TextBlock Margin="4 0" VerticalAlignment="Center" Text="{Binding Path=feed.minivideo.user.name}"></TextBlock>
                                 </StackPanel>
                             </HyperlinkButton>
@@ -414,11 +415,11 @@
                     </Grid.ColumnDefinitions>
                     <Grid Grid.RowSpan="2">
                         <HyperlinkButton  Click="btn_User_Click" Padding="0" Margin="0"  >
-                            <Ellipse Width="36" Height="36">
-                                <Ellipse.Fill>
+                            <Rectangle style8:AvatarShape.Enabled="True" Width="36" Height="36">
+                                <Rectangle.Fill>
                                     <ImageBrush Stretch="UniformToFill" ImageSource="{Binding Path=desc.user_profile.info.face}"/>
-                                </Ellipse.Fill>
-                            </Ellipse>
+                                </Rectangle.Fill>
+                            </Rectangle>
                         </HyperlinkButton>
                         <Image Width="16" Height="16" VerticalAlignment="Bottom" HorizontalAlignment="Right" Source="{Binding Path=desc.user_profile.card.verify}"></Image>
                     </Grid>
@@ -497,11 +498,11 @@
                     </Grid.ColumnDefinitions>
                     <Grid Grid.RowSpan="2">
                         <HyperlinkButton  Click="btn_User_Click" Padding="0" Margin="0"  >
-                            <Ellipse Width="36" Height="36">
-                                <Ellipse.Fill>
+                            <Rectangle style8:AvatarShape.Enabled="True" Width="36" Height="36">
+                                <Rectangle.Fill>
                                     <ImageBrush Stretch="UniformToFill" ImageSource="{Binding Path=desc.user_profile.info.face}"/>
-                                </Ellipse.Fill>
-                            </Ellipse>
+                                </Rectangle.Fill>
+                            </Rectangle>
                         </HyperlinkButton>
                         <Image Width="16" Height="16" VerticalAlignment="Bottom" HorizontalAlignment="Right" Source="{Binding Path=desc.user_profile.card.verify}"></Image>
                     </Grid>
@@ -582,11 +583,11 @@
                     </Grid.ColumnDefinitions>
                     <Grid Grid.RowSpan="2">
                         <HyperlinkButton  Click="btn_User_Click" Padding="0" Margin="0"  >
-                            <Ellipse Width="36" Height="36">
-                                <Ellipse.Fill>
+                            <Rectangle style8:AvatarShape.Enabled="True" Width="36" Height="36">
+                                <Rectangle.Fill>
                                     <ImageBrush Stretch="UniformToFill" ImageSource="{Binding Path=desc.user_profile.info.face}"/>
-                                </Ellipse.Fill>
-                            </Ellipse>
+                                </Rectangle.Fill>
+                            </Rectangle>
                         </HyperlinkButton>
                         <Image Width="16" Height="16" VerticalAlignment="Bottom" HorizontalAlignment="Right" Source="{Binding Path=desc.user_profile.card.verify}"></Image>
                     </Grid>
@@ -737,11 +738,11 @@
                     </Grid.ColumnDefinitions>
                     <Grid Grid.RowSpan="2">
                         <HyperlinkButton  Click="btn_User_Click" Padding="0" Margin="0"  >
-                            <Ellipse Width="36" Height="36">
-                                <Ellipse.Fill>
+                            <Rectangle style8:AvatarShape.Enabled="True" Width="36" Height="36">
+                                <Rectangle.Fill>
                                     <ImageBrush Stretch="UniformToFill" ImageSource="{Binding Path=desc.user_profile.info.face}"/>
-                                </Ellipse.Fill>
-                            </Ellipse>
+                                </Rectangle.Fill>
+                            </Rectangle>
                         </HyperlinkButton>
                         <Image Width="16" Height="16" VerticalAlignment="Bottom" HorizontalAlignment="Right" Source="{Binding Path=desc.user_profile.card.verify}"></Image>
                     </Grid>
@@ -823,11 +824,11 @@
                     </Grid.ColumnDefinitions>
                     <Grid Grid.RowSpan="2">
                         <HyperlinkButton  Click="btn_User_Click" Padding="0" Margin="0"  >
-                            <Ellipse Width="36" Height="36">
-                                <Ellipse.Fill>
+                            <Rectangle style8:AvatarShape.Enabled="True" Width="36" Height="36">
+                                <Rectangle.Fill>
                                     <ImageBrush Stretch="UniformToFill" ImageSource="{Binding Path=desc.user_profile.info.face}"/>
-                                </Ellipse.Fill>
-                            </Ellipse>
+                                </Rectangle.Fill>
+                            </Rectangle>
                         </HyperlinkButton>
                         <Image Width="16" Height="16" VerticalAlignment="Bottom" HorizontalAlignment="Right" Source="{Binding Path=desc.user_profile.card.verify}"></Image>
                     </Grid>
@@ -907,11 +908,11 @@
                     </Grid.ColumnDefinitions>
                     <Grid Grid.RowSpan="2">
                         <HyperlinkButton  Click="btn_User_Click" Padding="0" Margin="0"  >
-                            <Ellipse Width="36" Height="36">
-                                <Ellipse.Fill>
+                            <Rectangle style8:AvatarShape.Enabled="True" Width="36" Height="36">
+                                <Rectangle.Fill>
                                     <ImageBrush Stretch="UniformToFill" ImageSource="{Binding Path=desc.user_profile.info.face}"/>
-                                </Ellipse.Fill>
-                            </Ellipse>
+                                </Rectangle.Fill>
+                            </Rectangle>
                         </HyperlinkButton>
                         <Image Width="16" Height="16" VerticalAlignment="Bottom" HorizontalAlignment="Right" Source="{Binding Path=desc.user_profile.card.verify}"></Image>
                     </Grid>

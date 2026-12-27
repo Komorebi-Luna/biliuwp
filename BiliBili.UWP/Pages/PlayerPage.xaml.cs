@@ -336,7 +336,30 @@ namespace BiliBili.UWP.Pages
 
         private void PlayerPage_KeyDown(CoreWindow sender, KeyEventArgs args)
         {
-
+            if (mediaElement?.MediaPlayer == null || MTC == null || sp_View.IsPaneOpen) return;
+            if (SettingHelper.IsXbox)
+            {
+                var key = args.VirtualKey;
+                if (key != Windows.System.VirtualKey.GamepadX && key != Windows.System.VirtualKey.GamepadLeftShoulder &&
+                    key != Windows.System.VirtualKey.GamepadRightShoulder) return;
+                args.Handled = true;
+                try
+                {
+                    var player = mediaElement.MediaPlayer;
+                    var session = player.PlaybackSession;
+                    if (key == Windows.System.VirtualKey.GamepadX)
+                    {
+                        if (session.PlaybackState == MediaPlaybackState.Playing) player.Pause(); else player.Play();
+                    }
+                    else if (session.CanSeek && session.NaturalDuration.TotalSeconds > 0)
+                    {
+                        var seconds = session.Position.TotalSeconds + (key == Windows.System.VirtualKey.GamepadLeftShoulder ? -10 : 10);
+                        session.Position = TimeSpan.FromSeconds(Math.Max(0, Math.Min(session.NaturalDuration.TotalSeconds, seconds)));
+                    }
+                }
+                catch (Exception) { Utils.ShowMessageToast("当前视频暂不支持此操作"); }
+                return;
+            }
             args.Handled = true;
             if (sp_View.IsPaneOpen)
             {
@@ -372,7 +395,7 @@ namespace BiliBili.UWP.Pages
                     }
                     break;
                 case Windows.System.VirtualKey.Left:
-                    TimeSpan ts = new TimeSpan(0, 0, Convert.ToInt32(mediaElement.MediaPlayer.PlaybackSession.Position.TotalSeconds - 3));
+                    TimeSpan ts = new TimeSpan(0, 0, Math.Max(0, Convert.ToInt32(mediaElement.MediaPlayer.PlaybackSession.Position.TotalSeconds - 3)));
                     mediaElement.MediaPlayer.PlaybackSession.Position = ts;
                     Utils.ShowMessageToast(mediaElement.MediaPlayer.PlaybackSession.Position.Hours.ToString("00") + ":" + mediaElement.MediaPlayer.PlaybackSession.Position.Minutes.ToString("00") + ":" + mediaElement.MediaPlayer.PlaybackSession.Position.Seconds.ToString("00"), 3000);
                     break;

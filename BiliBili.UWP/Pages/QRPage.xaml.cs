@@ -33,37 +33,89 @@ namespace BiliBili.UWP.Pages
             LineStoryboard.Begin();
         }
 
-        protected override async void OnNavigatedTo(NavigationEventArgs e)
+        // MediaCapture must outlive the current frame and may not overlap a closing preview.
+        private static readonly System.Threading.SemaphoreSlim CameraGate = new System.Threading.SemaphoreSlim(1, 1);
+        private int generation;
+        private bool ready, starting;
+        protected override void OnNavigatedTo(NavigationEventArgs e)
         {
             base.OnNavigatedTo(e);
             _navigatedFrom = false;
             _scanned = false;
-            await InitVideoCaptureAsync();
-            if (_navigatedFrom) { await ReleaseCameraAsync(); return; }
-            if (_photoCapture != null)
-            {
-                _timer = new DispatcherTimer();
-                _timer.Interval = TimeSpan.FromMilliseconds(450);
-                _timer.Tick += Timer_Tick;
-                _timer.Start();
-            }
+            Loaded += PageLoaded;
+            if (IsLoaded) PageLoaded(this, null);
         }
+        private async void PageLoaded(object sender, RoutedEventArgs args)
+        {
+            Loaded -= PageLoaded;
+            if (!_navigatedFrom) await StartCameraAsync();
+        }
+        private async void RetryCamera_Click(object sender, RoutedEventArgs e) => await StartCameraAsync();
 
+        private async Task StartCameraAsync()
+        {
+            if (_navigatedFrom || starting) return;
+            starting = true;
+            int token = ++generation;
+            RetryCamera.Visibility = Visibility.Collapsed;
+            StopTimer();
+            await CameraGate.WaitAsync();
+            try
+            {
+                if (_navigatedFrom || token != generation) return;
+                await ReleaseCameraAsync();
+                for (int attempt = 0; attempt < 2; attempt++)
+                {
+                    if (attempt > 0) await Task.Delay(450);
+                    if (_navigatedFrom || token != generation || !IsLoaded) return;
+                    try
+                    {
+                        await InitVideoCaptureAsync();
+                        break;
+                    }
+                    catch (Exception ex)
+                    {
+                        await ReleaseCameraAsync();
+                        if (_navigatedFrom || token != generation) return;
+                        if (ex is UnauthorizedAccessException) { tbkTip.Text = "没有相机权限，请检查系统隐私设置"; break; }
+                        if (attempt == 0) { tbkTip.Text = "正在重新连接相机…"; continue; }
+                        tbkTip.Text = "相机忙或启动中断，请关闭其他占用相机的应用后重试";
+                    }
+                }
+                if (_navigatedFrom || token != generation) { await ReleaseCameraAsync(); return; }
+                if (ready)
+                {
+                    _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
+                    _timer.Tick += Timer_Tick;
+                    _timer.Start();
+                }
+                else RetryCamera.Visibility = Visibility.Visible;
+            }
+            catch (Exception) { if (!_navigatedFrom) RetryCamera.Visibility = Visibility.Visible; }
+            finally { starting = false; CameraGate.Release(); }
+        }
+        private void StopTimer()
+        {
+            if (_timer == null) return;
+            _timer.Stop();
+            _timer.Tick -= Timer_Tick;
+            _timer = null;
+        }
         protected override async void OnNavigatedFrom(NavigationEventArgs e)
         {
+            ++generation;
             _navigatedFrom = true;
-            if (_timer != null)
-            {
-                _timer.Stop();
-                _timer.Tick -= Timer_Tick;
-                _timer = null;
-            }
-            await ReleaseCameraAsync();
+            Loaded -= PageLoaded;
+            StopTimer();
             base.OnNavigatedFrom(e);
+            await CameraGate.WaitAsync();
+            try { await ReleaseCameraAsync(); }
+            finally { CameraGate.Release(); }
         }
 
         private async Task ReleaseCameraAsync()
         {
+            ready = false;
             try
             {
                 if (_photoCapture != null)
@@ -87,8 +139,6 @@ namespace BiliBili.UWP.Pages
 
         private async Task InitVideoCaptureAsync()
         {
-            try
-            {
                 tbkTip.Text = "正在启动摄像头...";
                 var cameraDevice = await FindCameraDeviceByPanelAsync(Windows.Devices.Enumeration.Panel.Back);
                 if (cameraDevice == null)
@@ -156,75 +206,67 @@ namespace BiliBili.UWP.Pages
                     LogHelper.WriteLog("初始化低延迟拍照失败", LogType.ERROR, ex);
                 }
 
-                tbkTip.Text = _photoCapture == null ? "相机可预览，但无法获取识别帧，请更换摄像头重试" : "将二维码图案置于取景框内";
+                ready = true;
+                tbkTip.Text = "将二维码图案置于取景框内";
                 tbkResult.Text = "";
-            }
-            catch (UnauthorizedAccessException)
+        }
+
+        private async Task<string> DecodeAsync()
+        {
+            using (var target = new VideoFrame(BitmapPixelFormat.Bgra8, 640, 480, BitmapAlphaMode.Premultiplied))
             {
-                tbkTip.Text = "无法访问摄像头，请在系统设置中允许应用使用相机";
-                Utils.ShowMessageToast("无法访问摄像头，请检查系统隐私设置");
-            }
-            catch (Exception ex)
-            {
-                LogHelper.WriteLog("初始化摄像头失败", LogType.ERROR, ex);
-                tbkTip.Text = "摄像头启动失败";
-                Utils.ShowMessageToast("摄像头启动失败：" + ex.Message);
+                var captured = await _mediaCapture.GetPreviewFrameAsync(target);
+                var bitmap = captured.SoftwareBitmap;
+                if (bitmap == null) return null;
+                int width = bitmap.PixelWidth, height = bitmap.PixelHeight;
+                byte[] pixels = new byte[checked(width * height * 4)];
+                bitmap.CopyToBuffer(pixels.AsBuffer());
+                return await Task.Run(() => QrFrame.Decode(pixels, width, height));
             }
         }
 
         private async void Timer_Tick(object sender, object e)
         {
-            if (_scanning || _scanned || _navigatedFrom || _photoCapture == null)
-            {
-                return;
-            }
+            if (_scanning || _scanned || _navigatedFrom || !ready || !CameraGate.Wait(0)) return;
+            int token = generation;
             _scanning = true;
+            string result = null;
             try
             {
-                var photo = await _photoCapture.CaptureAsync();
-                if (photo == null || photo.Frame == null)
+                if (_photoCapture == null) result = await DecodeAsync();
+                else
                 {
-                    return;
-                }
-                int width = 0, height = 0;
-                byte[] pixels = null;
-                using (var frame = photo.Frame)
-                {
-                    SoftwareBitmap bitmap = frame.SoftwareBitmap;
-                    if (bitmap == null) return;
-                    SoftwareBitmap converted = null;
-                    try
+                    var photo = await _photoCapture.CaptureAsync();
+                    using (var frame = photo.Frame)
+                    using (var source = frame.SoftwareBitmap)
+                    using (var bitmap = SoftwareBitmap.Convert(source, BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied))
                     {
-                        if (bitmap.BitmapPixelFormat != BitmapPixelFormat.Bgra8 || bitmap.BitmapAlphaMode != BitmapAlphaMode.Premultiplied)
-                        {
-                            converted = SoftwareBitmap.Convert(bitmap, BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied);
-                            bitmap = converted;
-                        }
-                        width = bitmap.PixelWidth;
-                        height = bitmap.PixelHeight;
-                        pixels = new byte[width * height * 4];
+                        int w = bitmap.PixelWidth, h = bitmap.PixelHeight;
+                        var pixels = new byte[checked(w * h * 4)];
                         bitmap.CopyToBuffer(pixels.AsBuffer());
-                    }
-                    finally
-                    {
-                        if (converted != null) converted.Dispose();
+                        result = await Task.Run(() => QrFrame.Decode(pixels, w, h));
                     }
                 }
-                if (pixels == null || width == 0 || height == 0) return;
-                var localPixels = pixels;
-                var w = width;
-                var h = height;
-                var result = await Task.Run(() => QrFrame.Decode(localPixels, w, h));
-                if (!_navigatedFrom && !string.IsNullOrWhiteSpace(result))
-                    await HandleScanResultAsync(result.Trim());
+                if (!_navigatedFrom && token == generation)
+                {
+                    tbkTip.Text = "将二维码图案置于取景框内";
+                    RetryCamera.Visibility = Visibility.Collapsed;
+                }
             }
             catch (Exception)
             {
-                if (!_navigatedFrom) tbkTip.Text = "暂时无法读取图像，正在重试";
+                if (_photoCapture != null)
+                {
+                    try { await _photoCapture.FinishAsync(); } catch (Exception) { }
+                    _photoCapture = null;
+                }
+                if (!_navigatedFrom) { tbkTip.Text = "暂时无法读取图像，正在重试"; RetryCamera.Visibility = Visibility.Visible; }
             }
-            finally
+            finally { _scanning = false; CameraGate.Release(); }
+            if (!_navigatedFrom && token == generation && !string.IsNullOrWhiteSpace(result))
             {
-                _scanning = false;
+                try { await HandleScanResultAsync(result.Trim()); }
+                catch (Exception) { if (!_navigatedFrom) tbkTip.Text = "无法打开该二维码"; }
             }
         }
 

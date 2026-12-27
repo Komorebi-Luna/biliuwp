@@ -156,18 +156,7 @@ namespace BiliBili.UWP
         {
             using (var conn = GetDbConnection())
             {
-                TableQuery<ViewPostHelperClass> t = conn.Table<ViewPostHelperClass>();
-                var q = from s in t.AsParallel<ViewPostHelperClass>()
-                        where s.epId == id
-                        select s;
-                if (q.ToList().Count != 0)
-                {
-                    return q.ToList()[0];
-                }
-                else
-                {
-                    return null;
-                }
+                return conn.Find<ViewPostHelperClass>(id);
             }
         }
         public static bool AddVideoWatchRecord(ViewPostHelperClass mo)

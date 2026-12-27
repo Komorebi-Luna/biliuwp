@@ -155,7 +155,20 @@ namespace BiliBili.UWP.Helper
             query.Add("otype=json");
             query.Add("module=bangumi");
             if (seasonType > 0) query.Add("season_type=" + seasonType);
-            var result = JObject.Parse(await GetStringAsync("pgc/player/web/playurl?" + string.Join("&", query)).ConfigureAwait(false));
+            string args = string.Join("&", query);
+            JObject result = null;
+            if (dash && !string.IsNullOrEmpty(epId))
+            {
+                try
+                {
+                    result = JObject.Parse(await GetStringAsync("pgc/player/web/v2/playurl?" + args).ConfigureAwait(false));
+                    if ((int?)result["code"] == 0 && result["result"]?["video_info"] is JObject info)
+                        return info;
+                }
+                catch (HttpRequestException) { /* Older official API below. */ }
+            }
+            if (result == null || (int?)result["code"] == 0 || (int?)result["code"] == -404)
+                result = JObject.Parse(await GetStringAsync("pgc/player/web/playurl?" + args).ConfigureAwait(false));
             if ((int?)result["code"] != 0)
                 throw new InvalidDataException("哔哩哔哩返回 " + result["code"] + "  " + (result["message"] ?? result["msg"]));
             var data = result["result"] as JObject ?? result["data"] as JObject;
@@ -210,15 +223,10 @@ namespace BiliBili.UWP.Helper
             }
             if (all.Count == 0) return null;
             int want = qn <= 0 ? 127 : qn;
-            // 优先 AVC；先选不高于请求清晰度的最高轨，没有则回退到实际可用的最高轨
-            var avc = all.Where(t => (int?)t["codecid"] == 7).ToList();
-            var pool = avc.Count > 0 ? avc : all;
-            var best = pool.Where(t => (int)t["id"] <= want)
-                .OrderByDescending(t => (int)t["id"]).FirstOrDefault();
-            if (best == null)
-            {
-                best = pool.OrderBy(t => (int)t["id"]).FirstOrDefault();
-            }
+            // Compare quality first. Prefer AVC for equivalent tracks on older machines.
+            var best = all.Where(t => (int)t["id"] <= want)
+                .OrderByDescending(t => (int)t["id"]).ThenBy(t => (int)t["codecid"]).FirstOrDefault();
+            if (best == null) best = all.OrderBy(t => (int)t["id"]).ThenBy(t => (int)t["codecid"]).First();
             return best;
         }
 

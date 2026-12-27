@@ -118,6 +118,18 @@ namespace BiliBili.UWP.Pages.Home
             if (id != null) MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(VideoViewPage), id);
         }
 
+        private async void Browser_Click(object sender, RoutedEventArgs e)
+        {
+            var id = MenuAid(sender);
+            if (id == null) return;
+            try
+            {
+                if (await Windows.System.Launcher.LaunchUriAsync(new Uri("https://www.bilibili.com/video/av" + id))) return;
+            }
+            catch (Exception) { }
+            Utils.ShowMessageToast("无法打开浏览器，请使用复制视频链接");
+        }
+
         private void CopyLink_Click(object sender, RoutedEventArgs e)
         {
             var id = MenuAid(sender);

@@ -1,4 +1,6 @@
-﻿using Newtonsoft.Json;
+﻿using BiliBili.UWP.Helper;
+using Newtonsoft.Json.Linq;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -46,87 +48,45 @@ namespace BiliBili.UWP.Pages
                 list_Coins.ItemsSource = null;
                 pivot.SelectedIndex = 0;
                 LoadWallet();
-                LoadCoins();
+
             }
         }
+        private int balanceVersion;
         private async void LoadWallet()
         {
+            int request = ++balanceVersion;
+            var wallet = new WalletModel { defaultBp = "—", coupon_desc = "正在读取余额…" };
+            var coins = new _UserInfoModel { coins = "—" };
+            DataContext = wallet;
+            grid_coions.DataContext = coins;
+            pr_Load.Visibility = Visibility.Visible;
             try
             {
-                pr_Load.Visibility = Visibility.Visible;
-                string uri = string.Format("https://pay.bilibili.com/user/info/v2");
-                //uri += "&sign=" + ApiHelper.GetSign(uri);
-
-                //string uri = string.Format("https://pay.bilibili.com/wallet/api/v1/info?access_key={0}&appkey={1}&build=433000&mobi_app=android&platform=android&ts={2}000",ApiHelper.access_key,ApiHelper._appKey_Android2,ApiHelper.GetTimeSpan);
-                //uri += "&sign=" + ApiHelper.GetSign_Android2(uri);
-
-                string results = await WebClientClass.GetResults(new Uri(uri));
-                WalletModel model = JsonConvert.DeserializeObject<WalletModel>(results);
-                if (model.code == 0)
+                var response = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/web-interface/nav");
+                if ((int?)response["code"] != 0 || !(response["data"] is JObject data) || (bool?)data["isLogin"] != true)
                 {
-                    this.DataContext = model.data.wallet;
+                    wallet.coupon_desc = (int?)response["code"] == -101 ? "请先登录后查看余额" : "暂时无法读取余额，请稍后重试";
+                    return;
                 }
-                else
-                {
-                    Utils.ShowMessageToast(model.message, 3000);
-                }
+                coins.coins = (string)data["money"] ?? "—";
+                var account = data["wallet"] as JObject;
+                wallet.defaultBp = (string)account?["bcoin_balance"] ?? "—";
+                wallet.coupon_desc = account?["coupon_balance"] != null ? "B 币券余额 " + (string)account["coupon_balance"] : "平台未提供券余额";
             }
-            catch (Exception ex)
-            {
-                if (ex.HResult == -2147012867)
-                {
-                    Utils.ShowMessageToast("检查你的网络连接！", 3000);
-                }
-                else
-                {
-                    Utils.ShowMessageToast("发生错误\r\n" + ex.Message, 3000);
-                }
-            }
+            catch (Exception) { wallet.coupon_desc = "读取余额失败，请检查网络"; }
             finally
             {
-                pr_Load.Visibility = Visibility.Collapsed;
+                if (request == balanceVersion)
+                {
+                    DataContext = null;
+                    grid_coions.DataContext = null;
+                    DataContext = wallet;
+                    grid_coions.DataContext = coins;
+                    pr_Load.Visibility = Visibility.Collapsed;
+                }
             }
         }
-        private async void LoadCoins()
-        {
-            try
-            {
-                pr_Load.Visibility = Visibility.Visible;
-                string uri = string.Format("https://account.bilibili.com/home/userInfo");
 
-
-                //string uri = string.Format("https://pay.bilibili.com/wallet/api/v1/info?access_key={0}&appkey={1}&build=433000&mobi_app=android&platform=android&ts={2}000",ApiHelper.access_key,ApiHelper._appKey_Android2,ApiHelper.GetTimeSpan);
-                //uri += "&sign=" + ApiHelper.GetSign_Android2(uri);
-                //string i = "mid=" + ApiHelper.GetUserId() + "&_=" + ApiHelper.GetTimeSpan_2;
-                string results = await WebClientClass.GetResults(new Uri(uri));
-
-                _UserInfoModel model = JsonConvert.DeserializeObject<_UserInfoModel>(results);
-            
-                if (model.code == 0)
-                {
-                    grid_coions.DataContext = model.data;
-                }
-                else
-                {
-                    Utils.ShowMessageToast(model.message, 3000);
-                }
-            }
-            catch (Exception ex)
-            {
-                if (ex.HResult == -2147012867)
-                {
-                    Utils.ShowMessageToast("检查你的网络连接！", 3000);
-                }
-                else
-                {
-                    Utils.ShowMessageToast("读取硬币发生错误\r\n" + ex.Message, 3000);
-                }
-            }
-            finally
-            {
-                pr_Load.Visibility = Visibility.Collapsed;
-            }
-        }
         private void btn_GoPay_Click(object sender, RoutedEventArgs e)
         {
             this.Frame.Navigate(typeof(WebPage),new object[] { "https://pay.bilibili.com/charge_alipay.html" });
@@ -392,19 +352,10 @@ namespace BiliBili.UWP.Pages
             {
               
                 pr_Load.Visibility = Visibility.Visible;
-                string uri = string.Format("https://account.bilibili.com/log/getMoneyLog?page=1");
-                string results = await WebClientClass.GetResults(new Uri(uri));
-
-                CoinsModel model = JsonConvert.DeserializeObject<CoinsModel>(results);
-
-                if (model.code == 0)
-                {
-                    list_Coins.ItemsSource = model.data.result;
-                }
-                else
-                {
-                    Utils.ShowMessageToast(model.message, 3000);
-                }
+                var response = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/member/web/coin/log");
+                if ((int?)response["code"] == 0 && response["data"]?["list"] is JArray rows)
+                    list_Coins.ItemsSource = rows.ToObject<List<CoinsModel>>();
+                else Utils.ShowMessageToast((int?)response["code"] == -101 ? "请先登录" : "硬币记录暂不可用");
             }
             catch (Exception ex)
             {

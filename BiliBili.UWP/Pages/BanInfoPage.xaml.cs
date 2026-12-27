@@ -108,6 +108,7 @@ namespace BiliBili.UWP.Pages
         protected override void OnNavigatingFrom(NavigatingCancelEventArgs e)
         {
             ++_loadVersion;
+            ++_qualityVersion;
             comment.ClearComment();
             base.OnNavigatingFrom(e);
         }
@@ -115,6 +116,11 @@ namespace BiliBili.UWP.Pages
         private async void GetInfo()
         {
             int version = ++_loadVersion;
+            ++_qualityVersion;
+            cb_H.ItemsSource = null;
+            btn_Cancel_Click(null, null);
+            btn_Ok.IsEnabled = true;
+            gv_Play.Height = 162;
             try
             {
                 pr_Load.Visibility = Visibility.Visible;
@@ -140,41 +146,12 @@ namespace BiliBili.UWP.Pages
                     Utils.ShowMessageToast("返回的番剧与选择不一致，请刷新重试");
                     return;
                 }
-                var model = new BangumiDataModel { result = ClientData7.Season(result).ToObject<BangumiDataModel>() };
+                var model = await Task.Run(() => PrepareSeason(result));
+                if (version != _loadVersion) return;
                 {
-                    if (model.result.new_ep == null && model.result.newest_ep != null)
-                    {
-                        model.result.new_ep = model.result.newest_ep;
-                    }
-
-                    int i = 0;
-                    if (model.result.episodes != null)
-                    {
-                        model.result.episodes.ForEach(x =>
-                        {
-                            x.season_type = (model.result.season_type == 0) ? model.result.type : model.result.season_type;
-                            x.orderindex = i;
-                            i++;
-                            if (x.index == null)
-                            {
-                                x.index = x.title;
-                            }
-                            if (x.index_title == null)
-                            {
-                                x.index_title = x.long_title;
-                            }
-                            if ((x.episode_id == null || x.episode_id == "") && x.id != 0)
-                            {
-                                x.episode_id = x.id.ToString();
-                            }
-                        });
-                        model.result.episodes = model.result.episodes.OrderByDescending(x => x.orderindex).ToList();
-                    }
-
                     this.DataContext = model.result;
                     info.Visibility = Visibility.Visible;
-                    if (model.result.episodes.Count > 0)
-                        _ = LoadQualitiesAsync(model.result.episodes[0], version);
+                    sv.ChangeView(null, 0, null, true);
 
 
                     gv_Play.ItemsSource = model.result.episodes;
@@ -294,7 +271,7 @@ namespace BiliBili.UWP.Pages
                     if (gv_Play.Items.Count != 0)
                     {
                         gvEpisodes.Visibility = Visibility.Visible;
-                        cb_H.SelectedIndex = gv_Play.Items.Count - 1;
+                        if (pivot.SelectedIndex == 1) BindEpisodeComments();
                         gv_Play.SelectedIndex = 0;
                     }
                     else
@@ -323,19 +300,64 @@ namespace BiliBili.UWP.Pages
             }
         }
 
-        private async Task LoadQualitiesAsync(episodesModel episode, int version)
+        private static BangumiDataModel PrepareSeason(JObject result)
         {
+            var season = ClientData7.Season(result).ToObject<BangumiDataModel>();
+            if (season.new_ep == null) season.new_ep = season.newest_ep;
+            var watched = new HashSet<string>();
             try
             {
+                using (var db = SqlHelper.GetDbConnection())
+                    foreach (var row in db.Query<ViewPostHelperClass>("select epId from ViewPostHelperClass"))
+                        watched.Add(row.epId);
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex.Message); }
+            int i = 0;
+            foreach (var ep in season.episodes)
+            {
+                ep.season_type = season.season_type == 0 ? season.type : season.season_type;
+                ep.orderindex = i++;
+                ep.index = ep.index ?? ep.title;
+                ep.index_title = ep.index_title ?? ep.long_title;
+                if (string.IsNullOrEmpty(ep.episode_id) && ep.id != 0) ep.episode_id = ep.id.ToString();
+                ep.Watched = watched.Contains("ep" + ep.episode_id) || watched.Contains(ep.danmaku.ToString());
+            }
+            season.episodes.Reverse();
+            return new BangumiDataModel { result = season };
+        }
+
+        private void BindEpisodeComments()
+        {
+            if (cb_H.ItemsSource != null || !(DataContext is BangumiDataModel data)) return;
+            cb_H.ItemsSource = data.episodes;
+            cb_H.SelectedIndex = data.episodes.Count - 1;
+        }
+
+        private int _qualityVersion;
+        private async Task LoadQualitiesAsync(episodesModel episode)
+        {
+            int request = ++_qualityVersion;
+            var previous = (cb_Qu.SelectedItem as QualityModel)?.qn;
+            cb_Qu.ItemsSource = null;
+            cb_Qu.PlaceholderText = "读取画质中…";
+            if (episode == null) return;
+            try
+            {
+                await Task.Delay(160);
+                if (request != _qualityVersion) return;
                 var data = await PlayurlHelper.GetAnimeQualities(new PlayerModel {
                     Aid = episode.av_id, Mid = episode.danmaku.ToString(),
                     episode_id = episode.episode_id, season_type = episode.season_type
-                });
-                if (version != _loadVersion || data == null || data.Count == 0) return;
-                cb_Qu.ItemsSource = data.OrderByDescending(x => x.qn).ToList();
-                cb_Qu.SelectedIndex = 0;
+                }, true);
+                if (request != _qualityVersion) return;
+                var sorted = data.OrderByDescending(x => x.qn).ToList();
+                cb_Qu.ItemsSource = sorted;
+                cb_Qu.SelectedItem = sorted.FirstOrDefault(x => x.qn == previous) ?? sorted.FirstOrDefault();
+                cb_Qu.PlaceholderText = "本集暂无可用下载画质";
+                if (sorted.Count == 0) Utils.ShowMessageToast("该集暂未返回可用画质，请检查登录状态和观看权限");
+                else if (sorted[0].qn <= 32) Utils.ShowMessageToast("当前仅返回标清轨道，请检查登录状态、片源和会员权限");
             }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex.Message); }
+            catch (Exception) { if (request == _qualityVersion) cb_Qu.PlaceholderText = "画质读取失败，请重选分集"; }
         }
 
         private void Btn_Click1(object sender, RoutedEventArgs e)
@@ -519,6 +541,7 @@ namespace BiliBili.UWP.Pages
                 //    com_bar.Visibility = Visibility.Collapsed;
                 //    break;
                 case 1:
+                    BindEpisodeComments();
                     cb_H.Visibility = Visibility.Visible;
                     cb_Cb.Visibility = Visibility.Collapsed;
                     com_bar.Visibility = Visibility.Collapsed;
@@ -551,7 +574,7 @@ namespace BiliBili.UWP.Pages
 
         private void cb_H_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (cb_H.SelectedItem != null && pr_Load.Visibility == Visibility.Collapsed)
+            if (cb_H.SelectedItem != null && pr_Load.Visibility == Visibility.Collapsed && pivot.SelectedIndex == 1)
             {
                 comment.LoadComment(new LoadCommentInfo()
                 {
@@ -583,6 +606,9 @@ namespace BiliBili.UWP.Pages
 
         private void gv_Play_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            if (Down_ComBar.Visibility != Visibility.Visible || !btn_Ok.IsEnabled) return;
+            var episode = gv_Play.SelectedItems.OfType<episodesModel>().FirstOrDefault();
+            if (episode != null) _ = LoadQualitiesAsync(episode);
 
         }
 
@@ -692,75 +718,49 @@ namespace BiliBili.UWP.Pages
                 Utils.ShowMessageToast("下载清晰度尚不可用，请稍后重试");
                 return;
             }
-            var info = gv_Play.SelectedItem as episodesModel;
-
-            int i = 1;
+            var season = DataContext as BangumiDataModel;
+            var selected = cb_Qu.SelectedItem as QualityModel;
+            var batch = gv_Play.SelectedItems.OfType<episodesModel>().ToList();
+            var version = _loadVersion;
+            int qualityIndex = cb_Qu.SelectedIndex, added = 0;
+            if (season == null || !btn_Ok.IsEnabled) return;
+            btn_Ok.IsEnabled = false;
             pr_Load.Visibility = Visibility.Visible;
-            foreach (episodesModel item in gv_Play.SelectedItems)
+            try
             {
-                if (item.IsDowned == Visibility.Collapsed)
+                foreach (var item in batch)
                 {
-                    var downloadUrl = await download.GetSeasonDownloadUrl(item.av_id.ToString(), item.danmaku.ToString(), _banId.ToInt32(), item.season_type, cb_Qu.SelectedItem as QualityModel, ApiHelper.access_key, ApiHelper.GetUserId());
-                    if (!downloadUrl.success)
+                    if (version != _loadVersion || Down_ComBar.Visibility != Visibility.Visible) return;
+                    if (item.IsDowned != Visibility.Collapsed) continue;
+                    var links = await download.GetSeasonDownloadUrl(item.av_id, item.danmaku.ToString(), item.episode_id, item.season_type, selected);
+                    if (version != _loadVersion || Down_ComBar.Visibility != Visibility.Visible) return;
+                    if (!links.success)
                     {
-                        await new MessageDialog($"{item.index} {item.index_title}下载失败:{downloadUrl.message}").ShowAsync();
-                        continue;
+                        Utils.ShowMessageToast("第 " + item.index + " 集：" + links.message + "，已添加 " + added + " 集", 4500);
+                        return;
                     }
-
-                    await DownloadHelper2.CreateDownload(new DownloadTaskModel()
-                    {
-                        downloadMode = DownloadMode.Anime,
-                        sid = _banId,
-                        cid = item.danmaku.ToString(),
-                        epIndex = item.orderindex,
-                        epid = item.episode_id,
-                        epTitle = item.index + " " + item.index_title,
-                        thumb = (this.DataContext as BangumiDataModel).cover,
-                        quality = cb_Qu.SelectedIndex,
-                        title = (this.DataContext as BangumiDataModel).title
-                    }, downloadUrl.data);
-
-
-
-                    //var vitem = new PlayerModel() { Aid = _banId, Mid = item.danmaku.ToString(), Mode = PlayMode.Video, No = item.index, VideoTitle = item.index_title, Title = (this.DataContext as BangumiInfoModel).title ,episode_id=item.episode_id};
-
-                    //DownloadModel m = new DownloadModel();
-                    //m.folderinfo = new FolderListModel()
-                    //{
-                    //    id = _banId,
-                    //    desc = txt_desc.Text,
-                    //    title = txt_Name.Text,
-                    //    isbangumi = true,
-                    //    thumb = (this.DataContext as BangumiInfoModel).cover
-
-                    //};
-                    //m.videoinfo = new VideoListModel()
-                    //{
-                    //    id = _banId,
-                    //    mid = vitem.Mid,
-                    //    part = i,
-                    //    partTitle = vitem.No + " " + vitem.VideoTitle,
-                    //    videoUrl = await ApiHelper.GetBiliUrl_Ban(vitem, cb_Qu.SelectedIndex + 1),
-                    //    title = txt_Name.Text
-                    //};
-
-                    //DownloadHelper.StartDownload(m);
+                    await DownloadHelper2.CreateDownload(new DownloadTaskModel {
+                        downloadMode = DownloadMode.Anime, sid = _banId, cid = item.danmaku.ToString(),
+                        epIndex = item.orderindex, epid = item.episode_id, epTitle = item.index + " " + item.index_title,
+                        thumb = season.cover, quality = qualityIndex, title = season.title
+                    }, links.data);
+                    added++;
                 }
-
-                i++;
-
+                if (version != _loadVersion) return;
+                Utils.ShowMessageToast(added == 0 ? "所选分集已下载" : "已加入下载：" + added + " 集");
+                btn_Cancel_Click(null, null);
             }
-
-            Utils.ShowMessageToast("任务已加入下载", 3000);
-            gv_Play.SelectionMode = ListViewSelectionMode.None;
-            gv_Play.IsItemClickEnabled = true;
-            Down_ComBar.Visibility = Visibility.Collapsed;
-            com_bar.Visibility = Visibility.Visible;
-            pr_Load.Visibility = Visibility.Collapsed;
+            catch (Exception) { if (version == _loadVersion) Utils.ShowMessageToast("创建下载任务失败，请检查网络与保存位置"); }
+            finally
+            {
+                if (version == _loadVersion) { btn_Ok.IsEnabled = true; pr_Load.Visibility = Visibility.Collapsed; }
+            }
         }
 
         private void btn_Cancel_Click(object sender, RoutedEventArgs e)
         {
+            ++_qualityVersion;
+            Down_ComBar.Visibility = Visibility.Collapsed;
             gv_Play.SelectionMode = ListViewSelectionMode.None;
             gv_Play.IsItemClickEnabled = true;
             Down_ComBar.Visibility = Visibility.Collapsed;
@@ -769,98 +769,29 @@ namespace BiliBili.UWP.Pages
 
         private void btn_Download_Click(object sender, RoutedEventArgs e)
         {
-            if (gv_Play.Items != null)
-            {
-                //if (gv_Play.Items.Count == 1)
-                //{
-                //    var item = gv_Play.Items[0] as episodesModel;
-
-                //    if (item.IsDowned == Visibility.Collapsed)
-                //    {
-
-
-                //        DownloadHelper2.CreateDownload(new DownloadTaskModel()
-                //        {
-                //            downloadMode = DownloadMode.Anime,
-                //            sid = _banId,
-                //            cid = item.danmaku.ToString(),
-                //            epIndex = item.orderindex,
-                //            epid = item.episode_id,
-                //            epTitle = item.index + " " + item.index_title,
-                //            thumb = (this.DataContext as BangumiDataModel).cover,
-                //            quality = cb_Qu.SelectedIndex + 1,
-                //            title = (this.DataContext as BangumiDataModel).title
-                //        });
-
-
-
-
-                //        //var vitem = new PlayerModel() { Aid = _banId, Mid = item.danmaku.ToString(), Mode = PlayMode.Video, No = item.index, VideoTitle = item.index_title, Title = (this.DataContext as BangumiInfoModel).title };
-
-                //        //DownloadModel m = new DownloadModel();
-                //        //m.folderinfo = new FolderListModel()
-                //        //{
-                //        //    id = _banId,
-                //        //    desc = txt_desc.Text,
-                //        //    title = txt_Name.Text,
-                //        //    isbangumi = true,
-                //        //    thumb = (this.DataContext as BangumiInfoModel).cover
-
-                //        //};
-                //        //m.videoinfo = new VideoListModel()
-                //        //{
-                //        //    id = _banId,
-                //        //    mid = vitem.Mid,
-                //        //    part = 1,
-                //        //    partTitle = vitem.No + " " + vitem.VideoTitle,
-                //        //    videoUrl = await ApiHelper.GetBiliUrl_Ban(vitem, cb_Qu.SelectedIndex + 1),
-                //        //    title = txt_Name.Text
-                //        //};
-
-                //        //DownloadHelper.StartDownload(m);
-                //        Utils.ShowMessageToast("任务已加入下载", 3000);
-                //    }
-                //    else
-                //    {
-                //        Utils.ShowMessageToast("此视频已下载", 3000);
-                //    }
-
-                //}
-                //else
-                //{
-                gv_Play.SelectionMode = ListViewSelectionMode.Multiple;
-                gv_Play.IsItemClickEnabled = false;
-                Utils.ShowMessageToast("请选中要下载的分P视频，点击确定", 3000);
-                Down_ComBar.Visibility = Visibility.Visible;
-                com_bar.Visibility = Visibility.Collapsed;
-                //}
-
-
-                //players.LoadPlayer(ls, gv_Play.SelectedIndex);
-            }
-
-
+            if (gv_Play.Items.Count == 0 || !btn_Ok.IsEnabled) return;
+            gv_Play.SelectionMode = ListViewSelectionMode.Multiple;
+            gv_Play.IsItemClickEnabled = false;
+            gv_Play.SelectedItems.Clear();
+            Down_ComBar.Visibility = Visibility.Visible;
+            com_bar.Visibility = Visibility.Collapsed;
+            btn_ShowAll_Click(null, null);
+            _ = LoadQualitiesAsync(gv_Play.Items[0] as episodesModel);
+            Utils.ShowMessageToast("请选中要下载的分集，画质按首个选中分集读取");
         }
 
         private void btn_HideAll_Click(object sender, RoutedEventArgs e)
         {
             btn_HideAll.Visibility = Visibility.Collapsed;
             btn_ShowAll.Visibility = Visibility.Visible;
-            if (_rows > 3)
-            {
-                gv_Play.Height = 54 * 3;
-            }
-            else
-            {
-                gv_Play.Height = double.NaN;
-            }
+            gv_Play.Height = gv_Play.Items.Count > 6 ? 162 : double.NaN;
         }
 
         private void btn_ShowAll_Click(object sender, RoutedEventArgs e)
         {
             btn_HideAll.Visibility = Visibility.Visible;
             btn_ShowAll.Visibility = Visibility.Collapsed;
-            gv_Play.Height = double.NaN;
+            gv_Play.Height = gv_Play.Items.Count > 24 ? Math.Max(270, Math.Min(648, ActualHeight * 0.65)) : double.NaN;
         }
 
         private void btn_OrderByUp_Click(object sender, RoutedEventArgs e)
@@ -868,6 +799,7 @@ namespace BiliBili.UWP.Pages
             btn_OrderByUp.Visibility = Visibility.Collapsed;
             btn_OrderByDown.Visibility = Visibility.Visible;
             var ls = gv_Play.ItemsSource as List<episodesModel>;
+            if (ls == null) return;
             gv_Play.ItemsSource = ls.OrderBy(x => x.orderindex).ToList();
 
         }
@@ -877,6 +809,7 @@ namespace BiliBili.UWP.Pages
             btn_OrderByUp.Visibility = Visibility.Visible;
             btn_OrderByDown.Visibility = Visibility.Collapsed;
             var ls = gv_Play.ItemsSource as List<episodesModel>;
+            if (ls == null) return;
             gv_Play.ItemsSource = ls.OrderByDescending(x => x.orderindex).ToList();
         }
         int _rows = 0;

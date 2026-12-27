@@ -1,6 +1,7 @@
 ﻿<Page
     x:Class="BiliBili.UWP.Pages.User.UserCenterPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:style8="using:BiliBili.UWP.Helper"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:BiliBili.UWP.Pages.User"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -30,11 +31,11 @@
                
                 <Grid Width="64" >
                     <Grid>
-                        <Ellipse Width="64" Height="64" >
-                            <Ellipse.Fill>
+                        <Rectangle style8:AvatarShape.Enabled="True" Width="64" Height="64" >
+                            <Rectangle.Fill>
                                 <ImageBrush ImageSource="{x:Bind Path=userCenterVM.UserCenterDetail.card.face,Converter={StaticResource imageConvert2},ConverterParameter='100w',Mode=OneWay}"/>
-                            </Ellipse.Fill>
-                        </Ellipse>
+                            </Rectangle.Fill>
+                        </Rectangle>
                         <HyperlinkButton x:Name="btn_verify" Click="btn_verify_Click" ToolTipService.ToolTip="{x:Bind Path=userCenterVM.UserCenterDetail.card.official_verify.desc,Mode=OneWay}" Padding="0" Margin="0" VerticalAlignment="Bottom"  HorizontalAlignment="Right">
                             <Image Width="24" Height="24" Source="{x:Bind Path=userCenterVM.UserCenterDetail.card.official_verify.icon,Mode=OneWay}"></Image>
                         </HyperlinkButton>

@@ -43,23 +43,11 @@
                         <GridView.ItemTemplate>
                             <DataTemplate>
                                 <Border Width="{Binding ElementName=bor_Width,Path=Width}" >
-                                    <Grid >
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition/>
-                                            <RowDefinition Height="auto"/>
-                                        </Grid.RowDefinitions>
-                                        <Image   Stretch="UniformToFill" Source="ms-appx:///Assets/Logo/PI900_300.png"></Image>
-                                        <Image  Source="{Binding cover}" Stretch="UniformToFill"></Image>
-
-                                        <Grid Grid.Row="1"   Margin="5">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition/>
-                                                <ColumnDefinition Width="auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding title}"></TextBlock>
-                                        </Grid>
-
-                                    </Grid>
+                                    <StackPanel Padding="14,12" Height="118" ToolTipService.ToolTip="在浏览器打开官方话题详情">
+                                        <TextBlock FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="{Binding title}"/>
+                                        <TextBlock Foreground="Gray" Height="40" TextWrapping="Wrap" MaxLines="2" Margin="0,6,0,4" TextTrimming="CharacterEllipsis" Text="{Binding description}"/>
+                                        <TextBlock FontSize="12" Foreground="{ThemeResource Bili-ForeColor}" Text="{Binding stats}"/>
+                                    </StackPanel>
                                 </Border>
                             </DataTemplate>
                         </GridView.ItemTemplate>

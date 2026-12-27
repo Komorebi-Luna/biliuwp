@@ -43,6 +43,18 @@ namespace BiliBili.UWP
         }
 
         #region  外观和常规
+        public static int QualityStyle
+        {
+            get => ApplicationData.Current.LocalSettings.Values["QualityStyle8"] as int? ?? 0;
+            set => ApplicationData.Current.LocalSettings.Values["QualityStyle8"] = value;
+        }
+        public static bool SquareAvatars
+        {
+            get => ApplicationData.Current.LocalSettings.Values["SquareAvatars8"] as bool? ?? false;
+            set => ApplicationData.Current.LocalSettings.Values["SquareAvatars8"] = value;
+        }
+        public static bool IsXbox => Windows.System.Profile.AnalyticsInfo.VersionInfo.DeviceFamily == "Windows.Xbox";
+
         public static string Get_Theme()
         {
             container = ApplicationData.Current.LocalSettings;

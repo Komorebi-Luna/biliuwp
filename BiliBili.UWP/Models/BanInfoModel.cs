@@ -278,12 +278,12 @@ namespace BiliBili.UWP.Models
                 }
             }
         }
+        public bool Watched { get; set; }
         public SolidColorBrush f
         {
             get
             { 
-                var record = SqlHelper.GetVideoWatchRecord(danmaku.ToString());
-                if (record!=null)
+                if (Watched)
                 {
                     return new SolidColorBrush(Colors.Gray);
                 }

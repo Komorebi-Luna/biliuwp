@@ -1,6 +1,7 @@
 ﻿<Page
     x:Class="BiliBili.UWP.Pages.UserInfoPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:style8="using:BiliBili.UWP.Helper"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:BiliBili.UWP.Pages"
     xmlns:l="using:BiliBili.UWP.Views"
@@ -61,11 +62,11 @@
                             <StackPanel VerticalAlignment="Center">
                                 <Grid Width="72" >
                                     <Grid>
-                                        <Ellipse Width="72" Height="72" >
-                                            <Ellipse.Fill>
+                                        <Rectangle style8:AvatarShape.Enabled="True" Width="72" Height="72" >
+                                            <Rectangle.Fill>
                                                 <ImageBrush Stretch="UniformToFill" ImageSource="{Binding Path=face}"/>
-                                            </Ellipse.Fill>
-                                        </Ellipse>
+                                            </Rectangle.Fill>
+                                        </Rectangle>
                                         <HyperlinkButton x:Name="btn_verify" Click="btn_verify_Click" ToolTipService.ToolTip="{Binding Path=official_verify.desc}" Padding="0" Margin="0" VerticalAlignment="Bottom"  HorizontalAlignment="Right">
                                             <Image Width="24" Height="24" Source="{Binding verify}"></Image>
                                         </HyperlinkButton>
@@ -319,11 +320,11 @@
                                                 <ColumnDefinition Width="auto"/>
                                                 <ColumnDefinition/>
                                             </Grid.ColumnDefinitions>
-                                            <Ellipse  Width="48" Height="48">
-                                                <Ellipse.Fill>
+                                            <Rectangle style8:AvatarShape.Enabled="True"  Width="48" Height="48">
+                                                <Rectangle.Fill>
                                                     <ImageBrush ImageSource="{Binding face}"/>
-                                                </Ellipse.Fill>
-                                            </Ellipse>
+                                                </Rectangle.Fill>
+                                            </Rectangle>
                                             <TextBlock Grid.Column="1" VerticalAlignment="Center" Margin="5" Text="{Binding uname}"/>
                                         </Grid>
                                     </Border>

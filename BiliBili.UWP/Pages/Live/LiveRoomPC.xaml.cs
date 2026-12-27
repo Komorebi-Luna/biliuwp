@@ -1,4 +1,6 @@
-﻿using BiliBili.UWP.Helper;
+﻿using Windows.UI.Xaml.Documents;
+using Windows.UI.Xaml.Media.Imaging;
+using BiliBili.UWP.Helper;
 using BiliBili.UWP.Modules;
 using BiliBili.UWP.Modules.LiveModels;
 using BiliBili.UWP.Pages.User;
@@ -115,6 +117,58 @@ namespace BiliBili.UWP.Pages.Live
         //轮播播放地址
         List<Durl> playUrls;
         private DisplayRequest dispRequest = null;//保持屏幕常亮
+
+        private void ChatLoaded(object sender, RoutedEventArgs args) => RenderMessage(sender as RichTextBlock);
+        private void ChatContextChanged(FrameworkElement sender, DataContextChangedEventArgs args) => RenderMessage(sender as RichTextBlock);
+
+        private static void RenderMessage(RichTextBlock block)
+        {
+            if (block == null || block.Blocks.Count == 0 || !(block.Blocks[0] is Paragraph line)) return;
+            var content = line.Inlines;
+            if (content.Count < 2) return;
+            while (content.Count > 2) content.RemoveAt(content.Count - 1);
+            if (!(block.DataContext is DanmuMsgModel message)) return;
+            string text = message.text ?? "";
+            Action<string> append = part =>
+            {
+                if (part.Length == 0) return;
+                var run = new Run { Text = part };
+                if (message.content_color != null) run.Foreground = message.content_color;
+                content.Add(run);
+            };
+            try
+            {
+                int pos = 0;
+                for (int n = 0; message.emotes?.Count > 0 && n < 24 && pos < text.Length; n++)
+                {
+                    int at = text.Length;
+                    string key = null;
+                    foreach (string name in message.emotes.Keys)
+                    {
+                        int index = text.IndexOf(name, pos, StringComparison.Ordinal);
+                        if (index >= 0 && index < at) { at = index; key = name; }
+                    }
+                    if (key == null) break;
+                    append(text.Substring(pos, at - pos));
+                    var image = new Image { Height = 22, MaxWidth = 58, Stretch = Stretch.Uniform };
+                    var label = new TextBlock { Text = key, FontSize = 13 };
+                    var host = new Grid();
+                    host.Children.Add(label);
+                    host.Children.Add(image);
+                    image.ImageOpened += (o, e) => label.Visibility = Visibility.Collapsed;
+                    ToolTipService.SetToolTip(host, key);
+                    image.Source = new BitmapImage(new Uri(message.emotes[key])) { DecodePixelHeight = 44 };
+                    content.Add(new InlineUIContainer { Child = host });
+                    pos = at + key.Length;
+                }
+                append(text.Substring(pos));
+            }
+            catch (Exception)
+            {
+                while (content.Count > 2) content.RemoveAt(content.Count - 1);
+                append(text);
+            }
+        }
 
         ObservableCollection<DanmuMsgModel> danmu_list;
 
@@ -642,7 +696,7 @@ namespace BiliBili.UWP.Pages.Live
                     if (string.IsNullOrWhiteSpace(text)) continue;
                     danmu_list.Add(new DanmuMsgModel
                     {
-                        username = (string)row["nickname"], text = text, hasUL = Visibility.Collapsed,
+                        username = (string)row["nickname"], text = text, emotes = ClientData8.Emotes(row, text), hasUL = Visibility.Collapsed,
                         uname_color = new SolidColorBrush(Colors.Gray),
                         content_color = new SolidColorBrush(SettingHelper.Get_Theme() == "Dark" ? Colors.White : Colors.Black)
                     });

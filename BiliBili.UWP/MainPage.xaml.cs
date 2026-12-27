@@ -77,6 +77,11 @@ namespace BiliBili.UWP
         public MainPage()
         {
             this.InitializeComponent();
+            if (SettingHelper.IsXbox)
+            {
+                btn_Qr.Visibility = Visibility.Collapsed;
+                UseSystemFocusVisuals = true;
+            }
             MusicHelper.InitializeMusicPlay();
             music.Visibility = Visibility.Collapsed;
             MusicHelper.MediaChanged += MusicHelper_MediaChanged;
@@ -596,7 +601,7 @@ namespace BiliBili.UWP
 
         private void MessageCenter_PlayNavigateToEvent(Type page, params object[] par)
         {
-            if (SettingHelper.Get_NewWindow())
+            if (page != typeof(QRPage) && !SettingHelper.IsXbox && SettingHelper.Get_NewWindow())
             {
                 MessageCenter.OpenNewWindow(page, par);
             }
@@ -669,7 +674,9 @@ namespace BiliBili.UWP
         }
         private void ChangeTitbarColor()
         {
+            if (SettingHelper.IsXbox || !SettingHelper.IsPc()) return;
             var titleBar = Windows.UI.ViewManagement.ApplicationView.GetForCurrentView().TitleBar;
+            if (titleBar == null) return;
             titleBar.BackgroundColor = ((SolidColorBrush)grid_Top.Background).Color;
             titleBar.ForegroundColor = Color.FromArgb(255, 254, 254, 254);//Colors.White纯白用不了。。。
             titleBar.ButtonHoverBackgroundColor = ((SolidColorBrush)sp_View.PaneBackground).Color;
@@ -761,7 +768,7 @@ namespace BiliBili.UWP
                 }
 
             }
-            if ((main_frame.Content as Page).Tag == null)
+            if ((main_frame.Content as Page)?.Tag == null)
             {
                 return;
             }
@@ -818,7 +825,7 @@ namespace BiliBili.UWP
             //{
             //    frame.Background =null;
             //}
-            if ((main_frame.Content as Page).Tag == null)
+            if ((main_frame.Content as Page)?.Tag == null)
             {
                 return;
             }
@@ -862,7 +869,7 @@ namespace BiliBili.UWP
         bool _InBangumi = false;
         private void main_frame_Navigated(object sender, NavigationEventArgs e)
         {
-            if ((main_frame.Content as Page).Tag == null)
+            if ((main_frame.Content as Page)?.Tag == null)
             {
                 return;
             }
@@ -1088,7 +1095,8 @@ namespace BiliBili.UWP
 
         private void btn_Qr_Click(object sender, RoutedEventArgs e)
         {
-            play_frame.Navigate(typeof(QRPage));
+            if (!(play_frame.Content is QRPage))
+                MessageCenter.SendNavigateTo(NavigateMode.Play, typeof(QRPage));
         }
 
         private void btn_Down_Click(object sender, RoutedEventArgs e)

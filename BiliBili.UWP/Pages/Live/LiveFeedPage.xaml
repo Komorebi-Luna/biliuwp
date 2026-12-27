@@ -1,6 +1,7 @@
 ﻿<Page
     x:Class="BiliBili.UWP.Pages.LiveFeedPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:style8="using:BiliBili.UWP.Helper"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:BiliBili.UWP.Pages"
         xmlns:my="using:BiliBili.UWP"
@@ -56,12 +57,12 @@
                                         <RowDefinition ></RowDefinition>
                                         <RowDefinition ></RowDefinition>
                                     </Grid.RowDefinitions>
-                                    <Ellipse Width="56" Height="56" Grid.RowSpan="2">
-                                        <Ellipse.Fill>
+                                    <Rectangle style8:AvatarShape.Enabled="True" Width="56" Height="56" Grid.RowSpan="2">
+                                        <Rectangle.Fill>
                                             <ImageBrush Stretch="Fill" ImageSource="{Binding face}"/>
-                                        </Ellipse.Fill>
+                                        </Rectangle.Fill>
 
-                                    </Ellipse>
+                                    </Rectangle>
                                     <StackPanel  Margin="10,0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding uname}"  FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" MaxLines="2"></TextBlock>
                                         <Grid Background="#FFDF85A0" Padding="5 2" Margin="5 0" >
@@ -107,12 +108,12 @@
                                         <RowDefinition ></RowDefinition>
                                         <RowDefinition ></RowDefinition>
                                     </Grid.RowDefinitions>
-                                    <Ellipse Width="56" Height="56" Grid.RowSpan="2">
-                                        <Ellipse.Fill>
+                                    <Rectangle style8:AvatarShape.Enabled="True" Width="56" Height="56" Grid.RowSpan="2">
+                                        <Rectangle.Fill>
                                             <ImageBrush Stretch="Fill" ImageSource="{Binding face}"/>
-                                        </Ellipse.Fill>
+                                        </Rectangle.Fill>
 
-                                    </Ellipse>
+                                    </Rectangle>
                                     <StackPanel  Margin="10,0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding uname}"  FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" MaxLines="2"></TextBlock>
    

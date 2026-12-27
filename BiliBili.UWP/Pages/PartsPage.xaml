@@ -286,7 +286,7 @@
 
             <ScrollViewer x:Name="sv"  VerticalScrollBarVisibility="Auto" >
                 <StackPanel>
-                    <Grid >
+                    <Grid Visibility="Collapsed">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition x:Name="grid_c_left" Width="{Binding Path=grid_c_left,Mode=TwoWay}"/>
                             <ColumnDefinition x:Name="grid_c_center" Width="{Binding Path=grid_c_center,Mode=TwoWay}" />
@@ -375,7 +375,7 @@
 
                     <GridView x:Name="GridView_DT" ItemsSource="{Binding DTs}" HorizontalAlignment="Center" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollMode="Disabled" HorizontalContentAlignment="Center" ItemClick="GridView_DT_ItemClick" ItemTemplate="{StaticResource HomeItemTemplate}" IsItemClickEnabled="True"   SelectionMode="None" ItemContainerStyle="{StaticResource GridViewItemStyle}" >
                     </GridView>
-                    <!--</ScrollViewer>-->
+                    <Button Margin="8,12" HorizontalAlignment="Center" Click="btn_LoadMore_Click" Content="加载更多"/>
                 </StackPanel>
             </ScrollViewer>
 

@@ -77,23 +77,20 @@ namespace BiliBili.UWP.Pages
 
         protected async override void OnNavigatedTo(NavigationEventArgs e)
         {
-            await Task.Delay(200);
-            if (e.NavigationMode == NavigationMode.New)
+            if (e.NavigationMode != NavigationMode.New) return;
+            pivot.ItemsSource = null;
+            GetSetting();
+            pr_Laod.Visibility = Visibility.Visible;
+            try
             {
-                pivot.ItemsSource = null;
-                GetSetting();
-                pr_Laod.Visibility = Visibility.Visible;
-                if ((e.Parameter as object[])[0] is Parts)
-                {
-                    await LoadPart((Parts)(e.Parameter as object[])[0]);
-                }
-                else
-                {
-                    await LoadPart((RegionModel)(e.Parameter as object[])[0]);
-                }
-                pr_Laod.Visibility = Visibility.Collapsed;
+                var value = (e.Parameter as object[])?.FirstOrDefault();
+                if (value is Parts part) await LoadPart(part);
+                else if (value is RegionModel region) await LoadPart(region);
             }
+            catch (Exception) { Utils.ShowMessageToast("分区暂时不可用，请刷新重试"); }
+            finally { pr_Laod.Visibility = Visibility.Collapsed; }
         }
+
         private void GetSetting()
         {
             defu_Order = "senddate";
@@ -127,7 +124,7 @@ namespace BiliBili.UWP.Pages
                             grid_c_center = new GridLength(0, GridUnitType.Auto)
                         };
 
-                        if (p0.Banner.Count != 0)
+                        if (p0.Banner.Count >= 2)
                         {
                             p0.homeBanner = p0.Banner[0];
                             p0.leftBanner = p0.Banner[p0.Banner.Count - 1];
@@ -228,7 +225,7 @@ namespace BiliBili.UWP.Pages
                             grid_c_center = new GridLength(0, GridUnitType.Auto)
                         };
 
-                        if (p0.Banner.Count != 0)
+                        if (p0.Banner.Count >= 2)
                         {
                             p0.homeBanner = p0.Banner[0];
                             p0.leftBanner = p0.Banner[p0.Banner.Count - 1];
@@ -329,7 +326,7 @@ namespace BiliBili.UWP.Pages
                             grid_c_center = new GridLength(0, GridUnitType.Auto)
                         };
 
-                        if (p0.Banner.Count != 0)
+                        if (p0.Banner.Count >= 2)
                         {
                             p0.homeBanner = p0.Banner[0];
                             p0.leftBanner = p0.Banner[p0.Banner.Count - 1];
@@ -479,7 +476,7 @@ namespace BiliBili.UWP.Pages
                             grid_c_right = new GridLength(1, GridUnitType.Star),
                             grid_c_center = new GridLength(0, GridUnitType.Auto)
                         };
-                        if (p0.Banner.Count != 0)
+                        if (p0.Banner.Count >= 2)
                         {
                             p0.homeBanner = p0.Banner[0];
                             p0.leftBanner = p0.Banner[p0.Banner.Count - 1];
@@ -560,7 +557,7 @@ namespace BiliBili.UWP.Pages
                             grid_c_right = new GridLength(1, GridUnitType.Star),
                             grid_c_center = new GridLength(0, GridUnitType.Auto)
                         };
-                        if (p0.Banner.Count != 0)
+                        if (p0.Banner.Count >= 2)
                         {
                             p0.homeBanner = p0.Banner[0];
                             p0.leftBanner = p0.Banner[p0.Banner.Count - 1];
@@ -671,7 +668,7 @@ namespace BiliBili.UWP.Pages
                             grid_c_right = new GridLength(1, GridUnitType.Star),
                             grid_c_center = new GridLength(0, GridUnitType.Auto)
                         };
-                        if (p0.Banner.Count != 0)
+                        if (p0.Banner.Count >= 2)
                         {
                             p0.homeBanner = p0.Banner[0];
                             p0.leftBanner = p0.Banner[p0.Banner.Count - 1];
@@ -820,7 +817,7 @@ namespace BiliBili.UWP.Pages
                             grid_c_right = new GridLength(1, GridUnitType.Star),
                             grid_c_center = new GridLength(0, GridUnitType.Auto)
                         };
-                        if (p0.Banner.Count != 0)
+                        if (p0.Banner.Count >= 2)
                         {
                             p0.homeBanner = p0.Banner[0];
                             p0.leftBanner = p0.Banner[p0.Banner.Count - 1];
@@ -969,7 +966,7 @@ namespace BiliBili.UWP.Pages
                             grid_c_right = new GridLength(1, GridUnitType.Star),
                             grid_c_center = new GridLength(0, GridUnitType.Auto)
                         };
-                        if (p0.Banner.Count != 0)
+                        if (p0.Banner.Count >= 2)
                         {
                             p0.homeBanner = p0.Banner[0];
                             p0.leftBanner = p0.Banner[p0.Banner.Count - 1];
@@ -1067,7 +1064,7 @@ namespace BiliBili.UWP.Pages
                             grid_c_right = new GridLength(1, GridUnitType.Star),
                             grid_c_center = new GridLength(0, GridUnitType.Auto)
                         };
-                        if (p0.Banner.Count != 0)
+                        if (p0.Banner.Count >= 2)
                         {
                             p0.homeBanner = p0.Banner[0];
                             p0.leftBanner = p0.Banner[p0.Banner.Count - 1];
@@ -1165,7 +1162,7 @@ namespace BiliBili.UWP.Pages
                             grid_c_right = new GridLength(1, GridUnitType.Star),
                             grid_c_center = new GridLength(0, GridUnitType.Auto)
                         };
-                        if (p0.Banner.Count != 0)
+                        if (p0.Banner.Count >= 2)
                         {
                             p0.homeBanner = p0.Banner[0];
                             p0.leftBanner = p0.Banner[p0.Banner.Count - 1];
@@ -1247,7 +1244,7 @@ namespace BiliBili.UWP.Pages
                             grid_c_right = new GridLength(1, GridUnitType.Star),
                             grid_c_center = new GridLength(0, GridUnitType.Auto)
                         };
-                        if (p0.Banner.Count != 0)
+                        if (p0.Banner.Count >= 2)
                         {
                             try
                             {
@@ -1388,7 +1385,7 @@ namespace BiliBili.UWP.Pages
                             grid_c_right = new GridLength(1, GridUnitType.Star),
                             grid_c_center = new GridLength(0, GridUnitType.Auto)
                         };
-                        if (p0.Banner.Count != 0)
+                        if (p0.Banner.Count >= 2)
                         {
                             p0.homeBanner = p0.Banner[0];
                             p0.leftBanner = p0.Banner[p0.Banner.Count - 1];
@@ -1487,7 +1484,7 @@ namespace BiliBili.UWP.Pages
                             grid_c_right = new GridLength(1, GridUnitType.Star),
                             grid_c_center = new GridLength(0, GridUnitType.Auto)
                         };
-                        if (p0.Banner.Count != 0)
+                        if (p0.Banner.Count >= 2)
                         {
                             p0.homeBanner = p0.Banner[0];
                             p0.leftBanner = p0.Banner[p0.Banner.Count - 1];
@@ -1536,7 +1533,7 @@ namespace BiliBili.UWP.Pages
                             grid_c_center = new GridLength(0, GridUnitType.Auto)
                         };
 
-                        if (p0.Banner.Count != 0)
+                        if (p0.Banner.Count >= 2)
                         {
                             p0.homeBanner = p0.Banner[0];
                             p0.leftBanner = p0.Banner[p0.Banner.Count - 1];
@@ -1666,7 +1663,7 @@ namespace BiliBili.UWP.Pages
                 grid_c_center = new GridLength(0, GridUnitType.Auto)
             };
 
-            if (p0.Banner.Count != 0)
+            if (p0.Banner.Count >= 2)
             {
                 p0.homeBanner = p0.Banner[0];
                 p0.leftBanner = p0.Banner[p0.Banner.Count - 1];
@@ -1676,28 +1673,18 @@ namespace BiliBili.UWP.Pages
             l.Add(p0);
 
 
+            if (parts.children != null)
             foreach (var item in parts.children)
             {
-                PartModel p1 = new PartModel()
-                {
-                    fontWeight = FontWeights.Normal,
-                    HanderText = item.name,
-                    isHome = false,
-                    orderBy = PartOrderBy.senddate,
-                    PartId = item.tid,
-                    PageNum = 1,
-                    ShowTags = Visibility.Collapsed,
-                    TagsList = await GetTags(item.tid),
-                    VideoList = await GetVideos(item.tid, defu_Order, 1, "")
-                };
-                if (p1.TagsList!=null&&p1.TagsList.Count != 0)
-                {
-                    p1.SelectTag = p1.TagsList[0];
-                }
-                l.Add(p1);
-
+                var all = new TagsModel { tag_name = "全部" };
+                l.Add(new PartModel {
+                    fontWeight = FontWeights.Normal, HanderText = item.name,
+                    isHome = false, orderBy = PartOrderBy.senddate, PartId = item.tid,
+                    PageNum = 0, ShowTags = Visibility.Collapsed, SelectTag = all,
+                    TagsList = new ObservableCollection<TagsModel> { all },
+                    VideoList = new ObservableCollection<DHModel>()
+                });
             }
-
             pivot.ItemsSource = l;
             UpdateBannerState();
 
@@ -1750,14 +1737,14 @@ namespace BiliBili.UWP.Pages
                     case "senddate": order = "pubdate"; break;
                     default: order = "pubdate"; break;
                 }
-                var url = "https://api.bilibili.com/x/web-interface/newlist?rid=" + id + "&ps=20&pn=" + Num + "&order=" + order;
+                var url = "https://api.bilibili.com/x/web-interface/newlist?rid=" + id + "&ps=50&pn=" + Num + "&order=" + order;
                 var obj = await WebAuth.GetJsonAsync(url, false);
                 if ((int?)obj["code"] != 0)
                 {
                     // 部分排序参数不被支持时退回最新投稿
                     if (order != "pubdate")
                     {
-                        obj = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/web-interface/newlist?rid=" + id + "&ps=20&pn=" + Num + "&order=pubdate", false);
+                        obj = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/web-interface/newlist?rid=" + id + "&ps=50&pn=" + Num + "&order=pubdate", false);
                     }
                 }
                 if ((int?)obj["code"] == 0)
@@ -1775,7 +1762,7 @@ namespace BiliBili.UWP.Pages
                         {
                             aid = ((string)item["aid"]) ?? "",
                             title = (string)item["title"] ?? "",
-                            pic = pic,
+                            pic = ClientData7.ImageUrl(pic),
                             author = (string)owner?["name"] ?? "",
                             play = (((long?)stat?["view"] ?? 0)).ToString(),
                             video_review = (((long?)stat?["danmaku"] ?? 0)).ToString()
@@ -1799,7 +1786,7 @@ namespace BiliBili.UWP.Pages
                             {
                                 aid = ((string)item["aid"]) ?? "",
                                 title = (string)item["title"] ?? "",
-                                pic = pic,
+                                pic = ClientData7.ImageUrl(pic),
                                 author = (string)item["author"] ?? "",
                                 play = ((long?)item["play"] ?? 0).ToString(),
                                 video_review = ((long?)item["video_review"] ?? 0).ToString()
@@ -1828,7 +1815,7 @@ namespace BiliBili.UWP.Pages
         {
             try
             {
-                return (await GetVideos(Id, defu_Order, 1, "")).Take(4).ToList();
+                return (await GetVideos(Id, defu_Order, 1, "")).Where(x => !string.IsNullOrEmpty(x.aid)).GroupBy(x => x.aid).Select(g => g.First()).ToList();
             }
             catch (Exception)
             {
@@ -1869,7 +1856,7 @@ namespace BiliBili.UWP.Pages
            
 
 
-            if (pivot.Items.Count == 0)
+            if (pivot.Items.Count == 0 || !(pivot.SelectedItem is PartModel))
             {
                 return;
             }
@@ -1896,7 +1883,7 @@ namespace BiliBili.UWP.Pages
         }
         private void UpdateBannerState()
         {
-            if (pivot.Items.Count == 0)
+            if (pivot.Items.Count == 0 || !(pivot.SelectedItem is PartModel))
             {
                 return;
             }
@@ -1928,45 +1915,70 @@ namespace BiliBili.UWP.Pages
            // MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(VideoViewPage), ((DHModel)e.ClickedItem).aid);
         }
         bool isLoading = false;
+        private async Task MoreAsync(PartModel m, bool reset = false)
+        {
+            if (m == null || m.Busy || (m.End && !reset)) return;
+            m.Busy = true;
+            try
+            {
+                if (reset) { m.PageNum = 0; m.End = false; m.Pending.Clear(); }
+                if (m.Pending.Count == 0)
+                {
+                    int next = Math.Max(1, m.PageNum + 1);
+                    var response = await GetVideos(m.isHome ? Part_Id : m.PartId,
+                        m.isHome ? defu_Order : m.orderBy.ToString(), next, m.SelectTag?.tag_name ?? "");
+                    if (response.Count == 0)
+                    {
+                        Utils.ShowMessageToast(next == 1 ? "分区暂无内容，请稍后重试" : "暂无更多内容，可稍后重试");
+                        return;
+                    }
+                    if (reset) { if (m.isHome) m.DTs = new List<DHModel>(); else m.VideoList.Clear(); }
+                    IEnumerable<DHModel> old = m.isHome ? (IEnumerable<DHModel>)m.DTs : m.VideoList;
+                    var known = new HashSet<string>(old.Select(x => x.aid));
+                    m.Pending.AddRange(response.Where(x => !string.IsNullOrEmpty(x.aid) && known.Add(x.aid)));
+                    m.PageNum = next;
+                    if (m.Pending.Count == 0)
+                    {
+                        m.End = true;
+                        Utils.ShowMessageToast("已显示本分区当前返回的全部视频");
+                        return;
+                    }
+                }
+                var batch = m.Pending.Take(20).ToList();
+                m.Pending.RemoveRange(0, batch.Count);
+                if (m.isHome) m.DTs = m.DTs.Concat(batch).ToList();
+                else foreach (var item in batch) m.VideoList.Add(item);
+            }
+            catch (Exception) { Utils.ShowMessageToast("读取分区失败，请重试"); }
+            finally { m.Busy = false; }
+        }
+
         private async void sv_LZ_ViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
         {
-            if ((sender as ScrollViewer).VerticalOffset == (sender as ScrollViewer).ScrollableHeight)
-            {
-                if (!isLoading)
-                {
-                    isLoading = true;
-                    var m = (sender as ScrollViewer).DataContext as PartModel;
-                    m.PageNum++;
-                    foreach (var item in await GetVideos(m.PartId, m.orderBy.ToString(), m.PageNum, m.SelectTag.tag_name))
-                    {
-                        m.VideoList.Add(item);
-                    }
-
-                    isLoading = false;
-                }
-
-            }
-
+            if (sender is ScrollViewer sv && !e.IsIntermediate && sv.ScrollableHeight > 0 && sv.VerticalOffset >= sv.ScrollableHeight - 1)
+                await MoreAsync(sv.DataContext as PartModel);
         }
 
         private async void grid_tag_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            if (!(sender is GridView grid) || !(grid.DataContext is PartModel m) || m.Busy ||
+                !(grid.SelectedItem is TagsModel tag) || tag == m.SelectTag) return;
+            m.SelectTag = tag;
+            await MoreAsync(m, true);
+        }
 
-            (pivot.SelectedItem as PartModel).PageNum = 1;
-            if ((pivot.SelectedItem as PartModel).VideoList!=null)
-            {
-                (pivot.SelectedItem as PartModel).VideoList.Clear();
-            }
-           
-            var m = pivot.SelectedItem as PartModel;
-            m.SelectTag = (sender as GridView).SelectedItem as TagsModel;
-            m.VideoList = await GetVideos(m.PartId, m.orderBy.ToString(), m.PageNum, ((sender as GridView).SelectedItem as TagsModel).tag_name);
-
+        private async Task OpenPartAsync(PartModel m)
+        {
+            if (m.PageNum > 0 || m.Busy) return;
+            var tags = GetTags(m.PartId);
+            await MoreAsync(m, true);
+            var result = await tags;
+            if (result.Count > 1) { m.SelectTag = result[0]; m.TagsList = result; }
         }
 
         private void pivot_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (pivot.Items.Count == 0)
+            if (pivot.Items.Count == 0 || !(pivot.SelectedItem is PartModel))
             {
 
                 return;
@@ -1978,6 +1990,7 @@ namespace BiliBili.UWP.Pages
             else
             {
                 com_bar.Visibility = Visibility.Visible;
+                _ = OpenPartAsync((PartModel)pivot.SelectedItem);
             }
             btn_Type.IsChecked = false;
             
@@ -2021,10 +2034,7 @@ namespace BiliBili.UWP.Pages
 
         private async void btn_Refresh_Click(object sender, RoutedEventArgs e)
         {
-            (pivot.SelectedItem as PartModel).PageNum = 1;
-            (pivot.SelectedItem as PartModel).VideoList.Clear();
-            var m = pivot.SelectedItem as PartModel;
-            m.VideoList = await GetVideos(m.PartId, m.orderBy.ToString(), m.PageNum, m.SelectTag.tag_name);
+            await MoreAsync(pivot.SelectedItem as PartModel, true);
         }
 
         private void btn_New_Click(object sender, RoutedEventArgs e)
@@ -2118,16 +2128,11 @@ namespace BiliBili.UWP.Pages
 
         private async void PullToRefreshBox_RefreshInvoked(DependencyObject sender, object args)
         {
-            var m = (pivot.ItemsSource as List<PartModel>)[0];
-            m.Banner = await GetBanner(Part_Id);
-            m.DTs = await GetTuiJianDT(Part_Id);
-
+            await MoreAsync(pivot.SelectedItem as PartModel, true);
         }
-
         private async void btn_Refresh_DT_Click(object sender, RoutedEventArgs e)
         {
-            var m = (pivot.ItemsSource as List<PartModel>)[0];
-            m.DTs = await GetTuiJianDT(Part_Id);
+            await MoreAsync(pivot.SelectedItem as PartModel, true);
         }
 
         private void GridView_DT_ItemClick(object sender, ItemClickEventArgs e)
@@ -2138,19 +2143,9 @@ namespace BiliBili.UWP.Pages
 
         private async void btn_LoadMore_Click(object sender, RoutedEventArgs e)
         {
-            if (!isLoading)
-            {
-                isLoading = true;
-                var m = (sender as Button).DataContext as PartModel;
-                m.PageNum++;
-                foreach (var item in await GetVideos(m.PartId, m.orderBy.ToString(), m.PageNum, m.SelectTag.tag_name))
-                {
-                    m.VideoList.Add(item);
-                }
-
-                isLoading = false;
-            }
-
+            var model = (sender as FrameworkElement)?.DataContext as PartModel;
+            if (model?.End == true) { Utils.ShowMessageToast("暂无更多视频，可刷新分区"); return; }
+            await MoreAsync(model);
         }
     }
     public static class TestClass
@@ -2198,11 +2193,23 @@ namespace BiliBili.UWP.Pages
             get { return _Banner; }
             set { _Banner = value;RaisePropertyChanged("Banner"); }
         }
+        public bool Busy, End;
+        public List<DHModel> Pending = new List<DHModel>();
         private List<DHModel> _DTs;
         public List<DHModel> DTs
         {
             get { return _DTs; }
-            set { _DTs = value; RaisePropertyChanged("DTs"); }
+            set
+            {
+                if (PageNum == 0 && value != null && value.Count > 0)
+                {
+                    PageNum = 1;
+                    Pending.AddRange(value.Skip(20));
+                    value = value.Take(20).ToList();
+                }
+                _DTs = value ?? new List<DHModel>();
+                RaisePropertyChanged("DTs");
+            }
         }
         private DHModel _homeBanner;
         public DHModel homeBanner

@@ -1,4 +1,6 @@
-﻿using System;
+﻿using BiliBili.UWP.Helper;
+using Newtonsoft.Json.Linq;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -52,123 +54,91 @@ namespace BiliBili.UWP.Pages
             }
         }
 
-        bool IsLoading = true;
-        int page = 1;
+        bool IsLoading, hasMore = true;
+        int offset;
+        readonly HashSet<long> shown = new HashSet<long>();
         private async void GetTopic()
         {
+            if (IsLoading || !hasMore) return;
+            IsLoading = true;
+            pr_Load.Visibility = Visibility.Visible;
+            btn_More_Video.IsEnabled = false;
+            btn_More_Video.Content = "正在读取…";
             try
             {
-                IsLoading = true;
-                btn_More_Video.Visibility = Visibility.Collapsed;
-                pr_Load.Visibility = Visibility.Visible;
-                string url = string.Format("http://api.bilibili.com/topic/getlist?access_key={0}&appkey={1}&build=424000&mobi_app=android&page={2}&pagesize=20&platform=android&ts={3}", ApiHelper.access_key, ApiHelper.AndroidKey.Appkey, page, ApiHelper.GetTimeSpan);
-                url += "&sign=" + ApiHelper.GetSign(url);
-                string results = await WebClientClass.GetResults(new Uri(url));
-                TopicModel m = Newtonsoft.Json.JsonConvert.DeserializeObject<TopicModel>(results);
-
-                m.list.ForEach(x =>
+                var response = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/topic/pub/search?keywords=&page_size=20&page_num=" +
+                    (offset / 20 + 1) + "&offset=" + offset);
+                if ((int?)response["code"] != 0 || !(response["data"] is JObject data) || !(data["topic_items"] is JArray rows))
                 {
-                    if (x.link.Length != 0)
-                    {
-                        if (!x.cover.Contains("http:"))
-                        {
-                            x.cover = "http:" + x.cover;
-                        }
-                        grid_View.Items.Add(x);
-                    }
+                    btn_More_Video.Content = "读取话题失败，点击重试";
+                    return;
                 }
-                );
-                page++;
-                //grid_View.ItemsSource = m.list;
+                int before = shown.Count;
+                foreach (var row in rows.OfType<JObject>())
+                {
+                    long id = ClientData7.Number(row["id"]);
+                    string title = (string)row["name"];
+                    if (id <= 0 || string.IsNullOrWhiteSpace(title) || !shown.Add(id)) continue;
+                    grid_View.Items.Add(new TopicModel {
+                        title = "#" + title + "#", description = (string)row["description"],
+                        stats = (string)row["stat_desc"], link = "https://www.bilibili.com/v/topic/detail/?topic_id=" + id
+                    });
+                }
+                int next = (int?)data["page_info"]?["offset"] ?? offset + rows.Count;
+                hasMore = next > offset && shown.Count > before && ((bool?)data["page_info"]?["has_more"] ?? rows.Count >= 20);
+                offset = next;
+                btn_More_Video.Content = hasMore ? "加载更多" : shown.Count == 0 ? "暂无话题，点击刷新" : "已加载全部话题";
             }
-            catch (Exception)
-            {
-                Utils.ShowMessageToast("读取失败了", 2000);
-                //throw;
-            }
+            catch (Exception) { btn_More_Video.Content = "网络异常，点击重试"; }
             finally
             {
                 IsLoading = false;
-                btn_More_Video.Visibility = Visibility.Visible;
+                btn_More_Video.IsEnabled = hasMore || shown.Count == 0;
                 pr_Load.Visibility = Visibility.Collapsed;
             }
         }
 
         private void btn_More_Video_Click(object sender, RoutedEventArgs e)
         {
-            if (!IsLoading)
-            {
-                GetTopic();
-            }
+            if (shown.Count == 0) hasMore = true;
+            GetTopic();
         }
 
-        private void list_Topic_ItemClick(object sender, ItemClickEventArgs e)
+        private async void list_Topic_ItemClick(object sender, ItemClickEventArgs e)
         {
-            if (Regex.IsMatch(((TopicModel)e.ClickedItem).link, "/video/av(.*)?[/|+](.*)?"))
-            {
-                string a = Regex.Match(((TopicModel)e.ClickedItem).link, "/video/av(.*)?[/|+](.*)?").Groups[1].Value;
-                MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(VideoViewPage), a);
-            }
-            else
-            {
-                if (Regex.IsMatch(((TopicModel)e.ClickedItem).link, @"live.bilibili.com/(.*?)"))
-                {
-                    string a = Regex.Match(((TopicModel)e.ClickedItem).link + "a", "live.bilibili.com/(.*?)a").Groups[1].Value;
-                    // livePlayVideo(a);
-                }
-                else
-                {
-                    this.Frame.Navigate(typeof(WebPage), new object[] { ((TopicModel)e.ClickedItem).link});
-                }
-            }
+            if (!(e.ClickedItem is TopicModel item)) return;
+            try { if (await Windows.System.Launcher.LaunchUriAsync(new Uri(item.link))) return; }
+            catch (Exception) { }
+            Utils.ShowMessageToast("无法打开话题详情，请检查默认浏览器");
         }
 
         private void Page_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            int i = Convert.ToInt32(this.ActualWidth / 400);
-            bor_Width.Width = this.ActualWidth / i - 12;
+            int i = Math.Max(1, (int)(ActualWidth / 360));
+            bor_Width.Width = Math.Max(1, ActualWidth / i - 18);
         }
 
         private void sv_ViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
         {
-            if (sv.VerticalOffset == sv.ScrollableHeight)
-            {
-                if (!IsLoading)
-                {
-                    GetTopic();
-                }
-            }
+            if (!e.IsIntermediate && sv.ScrollableHeight > 0 && sv.VerticalOffset >= sv.ScrollableHeight - 1) GetTopic();
         }
 
         private void b_btn_Refresh_Click(object sender, RoutedEventArgs e)
         {
-            page = 1;
+            if (IsLoading) return;
+            grid_View.Items.Clear();
+            shown.Clear();
+            offset = 0;
+            hasMore = true;
             GetTopic();
         }
     }
 
     public class TopicModel
     {
-        public int code { get; set; }
-        public List<TopicModel> list { get; set; }
         public string title { get; set; }
-        private string _cover;
-        public string cover {
-            get {
-                if (_cover.Length==0)
-                {
-                    return "ms-appx:///Assets/Logo/PI900_300.png";
-                }
-                else
-                {
-                    return _cover;
-                }
-            }
-            set { _cover = value; } }
+        public string description { get; set; }
+        public string stats { get; set; }
         public string link { get; set; }
-
-
-
     }
-
 }

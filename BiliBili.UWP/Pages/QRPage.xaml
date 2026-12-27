@@ -34,7 +34,7 @@
                 <!--Tips-->
                 <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="36">
                     <TextBlock x:Name="tbkTip" Foreground="White" HorizontalAlignment="Center" Text="将二维码图案置于取景框内"/>
-                    <TextBlock  Foreground="White"  Text="支持视频、番剧、直播、名片扫描及网页、TV端登录" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+                    <TextBlock  Foreground="White"  Text="支持哔哩哔哩内容链接。登录二维码请使用手机客户端扫描。" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
 
                 </StackPanel>
                 
@@ -66,6 +66,8 @@
                     </Rectangle>
                 </Grid>
             </Grid>
+            <Button x:Name="RetryCamera" Content="重新启动相机" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                    Margin="0,0,0,115" Click="RetryCamera_Click" Visibility="Collapsed"/>
             <!--扫描结果-->
             <TextBlock x:Name="tbkResult" Grid.Row="1" Foreground="White" VerticalAlignment="Top" TextWrapping="Wrap"  Margin="12,18" FontSize="25" />
             <StackPanel  x:Name="pr_Laod" Visibility="Collapsed" Grid.Row="1" VerticalAlignment="Center">

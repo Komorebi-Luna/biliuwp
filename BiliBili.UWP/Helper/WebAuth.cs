@@ -365,7 +365,7 @@ namespace BiliBili.UWP.Helper
             string target = wbi ? await SignWbiAsync(url) : url;
             using (var client = CreateClient(target))
             {
-                var text = await client.GetStringAsync(target);
+                var text = await client.GetStringAsync(target).ConfigureAwait(false);
                 return JObject.Parse(text);
             }
         }

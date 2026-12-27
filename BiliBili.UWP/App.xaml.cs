@@ -35,6 +35,7 @@ namespace BiliBili.UWP
         /// </summary>
         public App()
         {
+            if (SettingHelper.IsXbox) RequiresPointerMode = ApplicationRequiresPointerMode.WhenRequested;
             this.InitializeComponent();
 
 

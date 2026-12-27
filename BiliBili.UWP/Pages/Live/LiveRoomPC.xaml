@@ -1,6 +1,7 @@
 ﻿<Page
     x:Class="BiliBili.UWP.Pages.Live.LiveRoomPC"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:style8="using:BiliBili.UWP.Helper"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:BiliBili.UWP.Pages.Live"
     xmlns:vlc="using:VLC"
@@ -11,7 +12,7 @@
     >
     <Page.Resources>
         <DataTemplate x:Key="chat" x:Name="chat">
-            <RichTextBlock TextWrapping="Wrap" Margin="4 0" LineHeight="24">
+            <RichTextBlock TextWrapping="Wrap" Margin="4 0" LineHeight="26" DataContextChanged="ChatContextChanged" Loaded="ChatLoaded">
                 <Paragraph>
                     <InlineUIContainer >
                         <StackPanel  Orientation="Horizontal" VerticalAlignment="Center" Padding="0 0 0 -4">
@@ -46,7 +47,7 @@
                         </StackPanel>
                     </InlineUIContainer>
                     <Run Foreground="{Binding uname_color}" Text="{Binding username}"></Run>
-                    <Run Foreground="{Binding content_color}" Text="{Binding text}"></Run>
+
                 </Paragraph>
             </RichTextBlock>
         </DataTemplate>
@@ -244,11 +245,11 @@
                 <HyperlinkButton Padding="0" x:Name="btn_ShowUserData" Click="btn_ShowUserData_Click">
                     <Grid>
 
-                        <Ellipse Width="48" Height="48" >
-                            <Ellipse.Fill>
+                        <Rectangle style8:AvatarShape.Enabled="True" Width="48" Height="48" >
+                            <Rectangle.Fill>
                                 <ImageBrush Stretch="UniformToFill" ImageSource="{Binding Path=UserInfo.face}"/>
-                            </Ellipse.Fill>
-                        </Ellipse>
+                            </Rectangle.Fill>
+                        </Rectangle>
                         <Image Width="56"  Height="56" Source="{Binding Path=new_pendants.mobile_frame.value}"></Image>
                     </Grid>
 
@@ -336,11 +337,11 @@
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>
                             <Grid HorizontalAlignment="Center">
-                                <Ellipse Width="56" Height="56" >
-                                    <Ellipse.Fill>
+                                <Rectangle style8:AvatarShape.Enabled="True" Width="56" Height="56" >
+                                    <Rectangle.Fill>
                                         <ImageBrush Stretch="UniformToFill" ImageSource="{Binding Path=UserInfo.face}"/>
-                                    </Ellipse.Fill>
-                                </Ellipse>
+                                    </Rectangle.Fill>
+                                </Rectangle>
                                 <Image Width="24" Height="24" HorizontalAlignment="Right" VerticalAlignment="Bottom" Source="{Binding Path=UserInfo.verify}"></Image>
                             </Grid>
 
