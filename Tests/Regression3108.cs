@@ -43,6 +43,13 @@ class Regression3108 {
         Check(ClientData8.LiveLines(live,80,lines,offered)==80 && lines.Count==1 && lines[0]=="https://low.test/a","manual live quality");
         lines.Clear(); offered.Clear();
         Check(ClientData8.LiveLines(live,400,lines,offered)==10000 && !offered.ContainsKey(400),"no false quality");
+        Check(ClientData8.ActivityStatus(20,10,30)=="进行中" && ClientData8.ActivityStatus(10,10,30)=="进行中","activity start");
+        Check(ClientData8.ActivityStatus(30,10,30)=="已结束" && ClientData8.ActivityStatus(9,10,30)=="未开始","activity boundaries");
+        Check(ClientData8.ActivityStatus(20,0,0)=="","missing dates");
+        var article = ClientData8.ArticleBlocks("<script>window.__INITIAL_STATE__={detail:{basic:{title:'专栏'},modules:[{module_content:null},{module_content:{paragraphs:[{text:{nodes:[{word:{words:'文字'}},{rich:{text:'链接'}}]}},{pic:{pics:[{url:'http://i0.hdslb.com/a.png'},{url:'https://i0.hdslb.com.fake.org/a.png'}]}}]}}]}};other();</script>");
+        Check(article.Count==3 && (string)article[1]["text"]=="文字链接","opus text order");
+        Check((string)article[2]["image"]=="https://i0.hdslb.com/a.png","opus image safety");
+        Check(ClientData8.ArticleBlocks("empty")==null && ClientData8.ArticleBlocks("window.__INITIAL_STATE__={detail:{modules:[]}}")==null,"unavailable article");
         var fields=new JArray();
         for(int i=0;i<16;i++)fields.Add(0);
         fields[15]=new JObject{["extra"]="{emots:{'[委屈]':{url:'//i0.hdslb.com/a.png'},'[坏]':{url:'https://i0.hdslb.com.fake.org/b'}}}"};

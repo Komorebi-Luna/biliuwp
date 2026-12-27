@@ -36,7 +36,7 @@
             <Grid Grid.Row="1">
                 <ScrollViewer x:Name="sv" ViewChanged="sv_ViewChanged"  VerticalScrollMode="Auto" VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <Viewbox MaxWidth="640"  Grid.Column="1" >
+                        <Viewbox x:Name="bannerHost" Visibility="Collapsed" MaxWidth="640"  Grid.Column="1" >
                             <FlipView x:Name="ls_Banner"  Height="200" Width="640" Grid.Column="1"   VerticalAlignment="Top" >
                                 <FlipView.ItemTemplate>
                                     <DataTemplate>
@@ -140,7 +140,7 @@
                                             <TextBlock FontSize="14" Foreground="Gray" VerticalAlignment="Center" Margin="4 0" Text="{Binding Path=author.name}"></TextBlock>
                                         </StackPanel>
                                         <TextBlock TextWrapping="Wrap" Margin="0 4" Text="{Binding title}"></TextBlock>
-                                        <c:ImageEx  Source="{Binding bannerImage}"  Height="120" PlaceholderSource="ms-appx:///Assets/Logo/PI900_300.png" Stretch="UniformToFill"/>
+                                        <Image Visibility="{Binding HasBanner}" Source="{Binding bannerImage}"  Height="120" Stretch="UniformToFill"/>
                                         <TextBlock Margin="0 4" FontSize="14" TextTrimming="CharacterEllipsis" Foreground="Gray" MaxLines="2" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding summary}"></TextBlock>
                                         <Grid>
                                             <TextBlock  FontSize="14" Foreground="Gray"><Run Text="{Binding Path=category.name}"></Run> · <Run Text="{Binding Path=stats.view}"/>阅读</TextBlock>

@@ -73,6 +73,7 @@ namespace BiliBili.UWP.Pages.FindMore
                 ArticleModel m = Newtonsoft.Json.JsonConvert.DeserializeObject<ArticleModel>(results);
                 if (m.code == 0)
                 {
+                    bannerHost.Visibility = m.data.banners?.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
                     ls_Banner.ItemsSource = m.data.banners;
                     ls_article.ItemsSource = m.data.articles;
                     _page++;
@@ -188,6 +189,9 @@ namespace BiliBili.UWP.Pages.FindMore
         public string title { get; set; }
         public string summary { get; set; }
         public string banner_url { get; set; }
+        public List<string> image_urls { get; set; }
+        public List<string> origin_image_urls { get; set; }
+        public Visibility HasBanner => string.IsNullOrEmpty(bannerImage) ? Visibility.Collapsed : Visibility.Visible;
         public string logo
         {
             get
@@ -199,7 +203,8 @@ namespace BiliBili.UWP.Pages.FindMore
         {
             get
             {
-                return banner_url + "@500w.jpg";
+                var image = string.IsNullOrWhiteSpace(banner_url) ? image_urls?.FirstOrDefault() ?? origin_image_urls?.FirstOrDefault() : banner_url;
+                return Helper.ClientData7.ImageUrl(image);
             }
         }
 

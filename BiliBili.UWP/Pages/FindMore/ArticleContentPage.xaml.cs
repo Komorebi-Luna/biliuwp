@@ -1,22 +1,13 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
+﻿using BiliBili.UWP.Helper;
+using Newtonsoft.Json.Linq;
+using System;
 using System.Linq;
-using System.Runtime.InteropServices.WindowsRuntime;
+using System.Net.Http;
 using System.Text.RegularExpressions;
-using Windows.Foundation;
-using Windows.Foundation.Collections;
-using Windows.UI;
-using Windows.UI.Popups;
+using System.Threading.Tasks;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
-using Windows.UI.Xaml.Controls.Primitives;
-using Windows.UI.Xaml.Data;
-using Windows.UI.Xaml.Input;
-using Windows.UI.Xaml.Media;
 using Windows.UI.Xaml.Navigation;
-
-// https://go.microsoft.com/fwlink/?LinkId=234238 上介绍了“空白页”项模板
 
 namespace BiliBili.UWP.Pages.FindMore
 {
@@ -31,14 +22,82 @@ namespace BiliBili.UWP.Pages.FindMore
             this.NavigationCacheMode = NavigationCacheMode.Required;
         }
       
-        private Uri articleUri;
-        protected override void OnNavigatedTo(NavigationEventArgs e)
+        public sealed class ArticlePart
         {
+            public string Text { get; set; }
+            public string Picture { get; set; }
+            public double Size { get; set; }
+            public Visibility ShowText => Picture == null ? Visibility.Visible : Visibility.Collapsed;
+            public Visibility ShowImage => Picture != null ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private Uri articleUri;
+        private int request;
+        private static readonly HttpClient articles = new HttpClient(new HttpClientHandler { UseCookies = false })
+        {
+            Timeout = TimeSpan.FromSeconds(10)
+        };
+
+        private static async Task<JArray> ReadArticle(Uri uri)
+        {
+            using (var message = new HttpRequestMessage(HttpMethod.Get, uri))
+            {
+                message.Headers.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36");
+                message.Headers.Referrer = new Uri("https://www.bilibili.com/");
+                using (var response = await articles.SendAsync(message).ConfigureAwait(false))
+                {
+                    response.EnsureSuccessStatusCode();
+                    var html = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    return ClientData8.ArticleBlocks(html);
+                }
+            }
+        }
+
+        protected override async void OnNavigatedTo(NavigationEventArgs e)
+        {
+            base.OnNavigatedTo(e);
+            var current = ++request;
             var value = e.Parameter is object[] args ? args.FirstOrDefault() : e.Parameter;
             var id = Regex.Match(Convert.ToString(value) ?? "", @"(?:^(?:cv)?|read/(?:cv|app|mobile)/?)(\d+)", RegexOptions.IgnoreCase).Groups[1].Value;
             articleUri = string.IsNullOrEmpty(id) ? null : new Uri("https://www.bilibili.com/read/cv" + id);
-            if (articleUri != null) web.Navigate(articleUri);
-            else Utils.ShowMessageToast("专栏地址无效");
+            reader.ItemsSource = null;
+            txt_Header.Text = "专栏";
+            openOriginal.Visibility = Visibility.Collapsed;
+            pr_Load.Visibility = Visibility.Visible;
+            try
+            {
+                if (articleUri == null) throw new FormatException();
+                var parts = await ReadArticle(articleUri);
+                if (current != request) return;
+                if (parts == null)
+                    parts = await ReadArticle(new Uri(articleUri.AbsoluteUri + "/"));
+                if (current != request) return;
+                if (parts == null) throw new FormatException();
+                reader.ItemsSource = parts.Select(p => new ArticlePart {
+                    Text = (string)p["title"] ?? (string)p["text"],
+                    Size = p["title"] != null ? 23 : 16,
+                    Picture = (string)p["image"]
+                }).ToList();
+            }
+            catch (Exception)
+            {
+                if (current == request)
+                    txt_Header.Text = articleUri == null ? "专栏地址无效" : "无法读取正文，请在浏览器中查看";
+            }
+            finally
+            {
+                if (current == request)
+                {
+                    pr_Load.Visibility = Visibility.Collapsed;
+                    openOriginal.Visibility = articleUri == null ? Visibility.Collapsed : Visibility.Visible;
+                }
+            }
+        }
+
+        protected override void OnNavigatedFrom(NavigationEventArgs e)
+        {
+            request++;
+            base.OnNavigatedFrom(e);
         }
 
         private async void OpenArticle_Click(object sender, RoutedEventArgs e)
@@ -59,55 +118,6 @@ namespace BiliBili.UWP.Pages.FindMore
             }
         }
 
-        private async void web_NavigationCompleted(WebView sender, WebViewNavigationCompletedEventArgs args)
-        {
-            txt_Header.Text = args.IsSuccess ? web.DocumentTitle : "专栏加载失败，请在浏览器打开";
-            pr_Load.Visibility = Visibility.Collapsed;
-            try
-            {
-                if (web.Source.AbsoluteUri.Contains("read/cv"))
-                {
-                    var forecolor = (txt_color.Foreground as SolidColorBrush).Color;
-
-                    //var color = (grid_bg.Background as SolidColorBrush).Color;
-                    //string bgcolor = "#" + color.R.ToString("X") + color.G.ToString("X") + color.B.ToString("X");
-                    //string focolor = "#" + forecolor.R.ToString("X") + forecolor.G.ToString("X") + forecolor.B.ToString("X");
-
-                    string js = "document.getElementsByClassName('h5-download-bar')[0].style.display='none';document.getElementsByClassName('bili-nav-bar')[0].style.display='none';document.getElementsByClassName('top-holder')[0].style.display='none';";
-
-                    //js += "$('.page-container').css('background-color','" + bgcolor + "');";
-                    //js += "$('.article-holder').css('color','" + focolor + "');";
-                    //js += "$('.title').css('color','" + focolor + "');";
-                    //js += "$('.title').css('color','" + focolor + "');";
-                    //js += "$('.comment-text').css('color','" + focolor + "')";
-                    await web.InvokeScriptAsync("eval", new string[] { js });
-                }
-                
-            }
-            catch (Exception)
-            {
-
-                //throw;
-            }
-
-        }
-
-        private async void web_NavigationStarting(WebView sender, WebViewNavigationStartingEventArgs args)
-        {
-            if (!args.Uri.AbsoluteUri.Contains("read/"))
-            {
-                var content=await MessageCenter.HandelUrl(args.Uri.AbsoluteUri);
-                if (content)
-                {
-                    args.Cancel = true;
-                }
-                return;
-            }
-
-            txt_Header.Text = "专栏";
-            pr_Load.Visibility = Visibility.Visible;
-        }
-
         private void btn_Share_Click(object sender, RoutedEventArgs e)
         {
             if (articleUri == null) return;
@@ -119,124 +129,6 @@ namespace BiliBili.UWP.Pages.FindMore
             Utils.ShowMessageToast("已将地址复制到剪切板", 3000);
 
         }
-
-        private  async void web_NewWindowRequested(WebView sender, WebViewNewWindowRequestedEventArgs args)
-        {
-
-            var re = await MessageCenter.HandelUrl(args.Uri.AbsoluteUri);
-            args.Handled = true;
-            if (!re)
-            {
-                
-                var md = new MessageDialog("是否调用外部浏览器打开此链接？");
-                md.Commands.Add(new UICommand("确定", new UICommandInvokedHandler(async (e) => { await Windows.System.Launcher.LaunchUriAsync(args.Uri); })));
-                md.Commands.Add(new UICommand("取消", new UICommandInvokedHandler((e) => { })));
-                await md.ShowAsync();
-
-            }
-
-            //string ban = Regex.Match(args.Uri.AbsoluteUri, @"^http://bangumi.bilibili.com/anime/(.*?)$").Groups[1].Value;
-            //if (ban.Length != 0)
-            //{
-            //    args.Handled = true;
-            //    MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(BanInfoPage), ban.Replace("/", ""));
-            //    // this.Frame.Navigate(typeof(BanInfoPage), ban.Replace("/", ""));
-            //    return;
-            //}
-            //string ban2 = Regex.Match(args.Uri.AbsoluteUri, @"^http://www.bilibili.com/bangumi/i/(.*?)$").Groups[1].Value;
-            //if (ban2.Length != 0)
-            //{
-            //    args.Handled = true;
-            //    MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(BanInfoPage), ban2.Replace("/", ""));
-            //    //this.Frame.Navigate(typeof(BanInfoPage), ban2.Replace("/", ""));
-            //    return;
-            //}
-            //string ban3 = Regex.Match(args.Uri.AbsoluteUri, @"^bilibili://?av=(.*?)$").Groups[1].Value;
-            //if (ban3.Length != 0)
-            //{
-            //    args.Handled = true;
-            //    MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(VideoViewPage), ban3.Replace("/", ""));
-            //    //this.Frame.Navigate(typeof(VideoViewPage), ban3.Replace("/", ""));
-            //    return;
-            //}
-
-            //string ban4 = Regex.Match(args.Uri.AbsoluteUri, @"^bilibili.com/anime/(.*?)$").Groups[1].Value;
-            //if (ban4.Length != 0)
-            //{
-            //    //args.Handled = true;
-            //    MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(BanInfoPage), ban4.Replace("/", ""));
-            //    // this.Frame.Navigate(typeof(BanInfoPage), ban2.Replace("/", ""));
-            //    return;
-            //}
-            //string live = Regex.Match(args.Uri.AbsoluteUri, @"^bilibili://live/(.*?)$").Groups[1].Value;
-            //if (live.Length != 0)
-            //{
-            //    args.Handled = true;
-            //    MessageCenter.SendNavigateTo(NavigateMode.Play, typeof(LiveRoomPage), live);
-
-            //    return;
-            //}
-
-
-            ////乱写一通的正则
-            ////正则真的真的真的不会啊- -
-            //if (Regex.IsMatch(args.Uri.AbsoluteUri, "/video/av(.*)?[/|+](.*)?"))
-            //{
-            //    args.Handled = true;
-
-            //    string a = Regex.Match(args.Uri.AbsoluteUri, "/video/av(.*)?[/|+](.*)?").Groups[1].Value;
-            //    MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(VideoViewPage), a);
-            //    //this.Frame.Navigate(typeof(VideoViewPage), a);
-            //}
-            //else
-            //{
-            //    if (Regex.IsMatch(args.Uri.AbsoluteUri + "+", "/video/av(.*)[/|+]"))
-            //    {
-            //        args.Handled = true;
-            //        string a = Regex.Match(args.Uri.AbsoluteUri + "+", "/video/av(.*)[/|+]").Groups[1].Value;
-            //        //this.Frame.Navigate(typeof(VideoViewPage), a);
-            //        MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(VideoViewPage), a);
-            //    }
-            //    else
-            //    {
-            //        if (Regex.IsMatch(args.Uri.AbsoluteUri, @"live.bilibili.com/(.*?)"))
-            //        {
-            //            args.Handled = true;
-            //            string a = Regex.Match(args.Uri.AbsoluteUri + "a", "live.bilibili.com/(.*?)a").Groups[1].Value;
-            //            // livePlayVideo(a);
-            //            MessageCenter.SendNavigateTo(NavigateMode.Play, typeof(LiveRoomPage), a.Replace("h5/", ""));
-            //        }
-            //        else
-            //        {
-            //            args.Handled = true;
-
-            //            var md = new MessageDialog("是否调用外部浏览器打开此链接？");
-            //            md.Commands.Add(new UICommand("确定", new UICommandInvokedHandler(async (e) => { await Windows.System.Launcher.LaunchUriAsync(args.Uri); })));
-            //            md.Commands.Add(new UICommand("取消", new UICommandInvokedHandler((e) => { })));
-            //            await md.ShowAsync();
-
-            //            //Utils.ShowMessageToast("已禁止跳转：" + args.Uri.AbsoluteUri + "\r\n请点击右上角使用浏览器打开", 3000);
-            //            //text.Text = "已禁止跳转：" + args.Uri.AbsoluteUri;
-            //        }
-            //    }
-            //}
-        }
-
-        private async void web_UnsupportedUriSchemeIdentified(WebView sender, WebViewUnsupportedUriSchemeIdentifiedEventArgs args)
-        {
-            if (args.Uri.AbsoluteUri.Contains("bilibili://")&& !args.Uri.AbsoluteUri.Contains("article"))
-            {
-                args.Handled = true;
-                var re = await MessageCenter.HandelUrl(args.Uri.AbsoluteUri);
-                if (!re)
-                {
-                    Utils.ShowMessageToast("不支持打开的链接"+ args.Uri.AbsoluteUri);
-                }
-            }
-            args.Handled = true;
-
-        }
-
 
     }
 }

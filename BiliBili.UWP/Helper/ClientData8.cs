@@ -7,6 +7,54 @@ namespace BiliBili.UWP.Helper
 {
     internal static class ClientData8
     {
+        internal static string ActivityStatus(long now, long start, long end)
+        {
+            if (start > now) return "未开始";
+            if (end > 0 && end <= now) return "已结束";
+            return start > 0 || end > 0 ? "进行中" : "";
+        }
+
+        internal static JArray ArticleBlocks(string html)
+        {
+            const string marker = "window.__INITIAL_STATE__=";
+            int start = html.IndexOf(marker, StringComparison.Ordinal);
+            if (start < 0) return null;
+            var parts = new JArray();
+            using (var reader = new Newtonsoft.Json.JsonTextReader(new System.IO.StringReader(html.Substring(start + marker.Length))))
+            {
+                var detail = JObject.Load(reader)["detail"] as JObject;
+                if (detail == null) return null;
+                var title = (string)detail.SelectToken("basic.title");
+                if (!string.IsNullOrWhiteSpace(title)) parts.Add(new JObject { ["title"] = title });
+                int headers = parts.Count;
+                foreach (var module in (detail["modules"] as JArray ?? new JArray()).OfType<JObject>())
+                {
+                    var content = module["module_content"] as JObject;
+                    if (!(content?["paragraphs"] is JArray paragraphs)) continue;
+                    foreach (var para in paragraphs.OfType<JObject>())
+                    {
+                        var nodes = (para["text"] as JObject ?? para["heading"] as JObject)?["nodes"] as JArray;
+                        if (nodes != null)
+                        {
+                            var text = string.Concat(nodes.OfType<JObject>().Select(n =>
+                                (string)(n["word"] as JObject)?["words"] ?? (string)(n["rich"] as JObject)?["text"] ?? (string)n["text"]));
+                            if (!string.IsNullOrWhiteSpace(text)) parts.Add(new JObject { ["text"] = text });
+                        }
+                        var pics = (para["pic"] as JObject)?["pics"] as JArray;
+                        if (pics == null) continue;
+                        foreach (var pic in pics.OfType<JObject>())
+                        {
+                            var url = ClientData7.ImageUrl((string)pic["url"]);
+                            if (Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == "https"
+                                && uri.Host.EndsWith(".hdslb.com", StringComparison.OrdinalIgnoreCase))
+                                parts.Add(new JObject { ["image"] = url });
+                        }
+                    }
+                }
+                return parts.Count > headers ? parts : null;
+            }
+        }
+
         internal static string RankFace(JObject row)
         {
             var user = row["userInfo"] as JObject ?? row["user_info"] as JObject;

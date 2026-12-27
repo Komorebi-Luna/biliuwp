@@ -38,7 +38,26 @@
                 </AppBarButton>
             </Grid>
             <Grid Grid.Row="1">
-                <WebView x:Name="web" NavigationStarting="web_NavigationStarting" NewWindowRequested="web_NewWindowRequested" UnsupportedUriSchemeIdentified="web_UnsupportedUriSchemeIdentified" NavigationCompleted="web_NavigationCompleted"></WebView>
+                <ListView x:Name="reader" SelectionMode="None" MaxWidth="820" HorizontalAlignment="Stretch" Padding="12">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="Padding" Value="0"/>
+                            <Setter Property="MinHeight" Value="0"/>
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="6 6 6 8">
+                                <TextBlock Text="{Binding Text}" FontSize="{Binding Size}" Visibility="{Binding ShowText}" IsTextSelectionEnabled="True" TextWrapping="Wrap"/>
+                                <Image Source="{Binding Picture}" Visibility="{Binding ShowImage}" Stretch="Uniform" HorizontalAlignment="Stretch"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                    <ListView.Footer>
+                        <Button x:Name="openOriginal" Click="OpenArticle_Click" HorizontalAlignment="Center" Margin="0 16 0 32">在浏览器查看完整专栏</Button>
+                    </ListView.Footer>
+                </ListView>
             </Grid>
         </Grid>
 

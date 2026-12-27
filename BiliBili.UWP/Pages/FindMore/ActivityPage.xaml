@@ -58,8 +58,7 @@
                                                 <ColumnDefinition Width="auto"/>
                                             </Grid.ColumnDefinitions>
                                             <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding title}"></TextBlock>
-                                            <TextBlock Grid.Column="1" Foreground="{ThemeResource Bili-ForeColor}" Visibility="{Binding state_0}">进行中</TextBlock>
-                                            <TextBlock Grid.Column="1" Foreground="Gray" Visibility="{Binding state_1}">已结束</TextBlock>
+                                            <TextBlock Grid.Column="1" Foreground="{ThemeResource Bili-ForeColor}" Text="{Binding status}"/>
                                         </Grid>
 
                                     </Grid>

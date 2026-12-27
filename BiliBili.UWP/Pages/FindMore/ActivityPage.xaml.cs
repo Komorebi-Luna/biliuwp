@@ -53,10 +53,11 @@ namespace BiliBili.UWP.Pages
             }
         }
 
-        bool IsLoading = true;
+        bool IsLoading, finished;
         int page = 1;
         private async void GetTopic()
         {
+            if (IsLoading || finished) return;
             try
             {
                 IsLoading = true;
@@ -66,6 +67,8 @@ namespace BiliBili.UWP.Pages
                 var root = await WebAuth.GetJsonAsync(url, false);
                 if ((int?)root["code"] != 0) throw new InvalidOperationException((string)root["message"] ?? "活动接口返回失败");
                 var list = root["data"]?["list"] as JArray ?? new JArray();
+                if (page == 1) grid_View.Items.Clear();
+                long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 foreach (var row in list.OfType<JObject>())
                 {
                     var link = ClientData7.ImageUrl((string)row["pc_url"]);
@@ -76,9 +79,10 @@ namespace BiliBili.UWP.Pages
                         title = (string)row["name"] ?? (string)row["page_name"] ?? "活动",
                         cover = (string)row["pc_cover"] ?? (string)row["h5_cover"] ?? "",
                         link = link,
-                        state = (int?)row["state"] ?? 0
+                        status = ClientData8.ActivityStatus(now, (long?)row["stime"] ?? 0, (long?)row["etime"] ?? 0)
                     });
                 }
+                finished = list.Count < 20 || page * 20 >= ((int?)root["data"]?["total"] ?? int.MaxValue);
                 page++;
             }
             catch (Exception ex)
@@ -89,7 +93,7 @@ namespace BiliBili.UWP.Pages
             finally
             {
                 IsLoading = false;
-                btn_More_Video.Visibility = Visibility.Visible;
+                btn_More_Video.Visibility = finished ? Visibility.Collapsed : Visibility.Visible;
                 pr_Load.Visibility = Visibility.Collapsed;
             }
         }
@@ -133,6 +137,8 @@ namespace BiliBili.UWP.Pages
 
         private void b_btn_Refresh_Click(object sender, RoutedEventArgs e)
         {
+            if (IsLoading) return;
+            finished = false;
             page = 1;
             GetTopic();
         }
@@ -145,34 +151,6 @@ namespace BiliBili.UWP.Pages
         public string title { get; set; }
         public string cover { get; set; }
         public string link { get; set; }
-        public int state { get; set; }
-        public Visibility state_0
-        {
-            get
-            {
-                if (state == 0)
-                {
-                    return Visibility.Visible;
-                }
-                else
-                {
-                    return Visibility.Collapsed;
-                }
-            }
-        }
-        public Visibility state_1
-        {
-            get
-            {
-                if (state == 1)
-                {
-                    return Visibility.Visible;
-                }
-                else
-                {
-                    return Visibility.Collapsed;
-                }
-            }
-        }
+        public string status { get; set; }
     }
 }
