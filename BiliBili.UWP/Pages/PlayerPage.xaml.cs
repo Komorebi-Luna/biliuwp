@@ -1595,7 +1595,7 @@ namespace BiliBili.UWP.Pages
         {
             AddLog("开始读取本地视频...");
             StorageFolder f = await StorageFolder.GetFolderFromPathAsync(playNow.Path);
-            var ls = await f.GetFilesAsync();
+            var ls = await DownloadHelper2.LocalFiles(f);
             var danmakuFile = ls.FirstOrDefault(x => x.FileType == ".xml");
             if (danmakuFile != null)
             {
@@ -1604,11 +1604,11 @@ namespace BiliBili.UWP.Pages
                 try { DanMuPool = await danmakuParse.ParseBiliBili(danmakuFile); }
                 catch (Exception) { DanMuPool = null; AddLog("本地弹幕读取失败"); }
             }
-            var video = ls.FirstOrDefault(x => x.Name == "video.m4s");
+            var video = ls.FirstOrDefault(x => x.Name.Equals("video.m4s", StringComparison.OrdinalIgnoreCase));
             if (video != null)
             {
 
-                var audio = ls.FirstOrDefault(x => x.Name == "audio.m4s");
+                var audio = ls.FirstOrDefault(x => x.Name.Equals("audio.m4s", StringComparison.OrdinalIgnoreCase));
                 if (audio == null) throw new InvalidOperationException("缓存缺少音轨，请重新下载");
                 if (mediaPlayer_audio == null)
                 {
@@ -1621,7 +1621,7 @@ namespace BiliBili.UWP.Pages
             }
             else
             {
-                var paths = ls.Where(x => x.FileType == ".mp4" || x.FileType == ".flv").OrderBy(x => x.Name).Select(x => x.Path).ToList();
+                var paths = ls.Where(x => x.FileType.Equals(".mp4", StringComparison.OrdinalIgnoreCase) || x.FileType.Equals(".flv", StringComparison.OrdinalIgnoreCase)).OrderBy(x => x.Name).Select(x => x.Path).ToList();
                 if (paths.Count == 0) throw new InvalidOperationException("未找到完整缓存");
                 if (paths.Count == 1)
                 {

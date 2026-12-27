@@ -20,6 +20,8 @@ namespace BiliBili.UWP.Helper
     {
         public string Id { get; set; }
         public string Type { get; set; }
+        public Uri ActivityUri { get; set; }
+        public Visibility ShowActivity => ActivityUri == null ? Visibility.Collapsed : Visibility.Visible;
         public string AuthorMid { get; set; }
         public string AuthorName { get; set; }
         public string AuthorFace { get; set; }
@@ -208,6 +210,13 @@ namespace BiliBili.UWP.Helper
                 ForwardCountText = CountText(stat?["forward"]?["count"])
             };
             FillContent(item, moduleDynamic);
+            var major = moduleDynamic?["major"] as JObject;
+            var extra = moduleDynamic?["additional"] as JObject;
+            if (ulong.TryParse(item.Id, out var dynamicId) && dynamicId > 0 &&
+                (major?["common"] is JObject || major?["activity"] is JObject ||
+                 extra?["common"] is JObject || extra?["upower_lottery"] is JObject ||
+                 item.Description?.Contains("[UPOWER_") == true))
+                item.ActivityUri = new Uri("https://t.bilibili.com/" + dynamicId);
             var orig = it["orig"] as JObject;
             if (orig != null)
             {

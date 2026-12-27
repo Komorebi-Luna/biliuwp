@@ -39,6 +39,7 @@ namespace BiliBili.UWP.Pages.User
         protected async override void OnNavigatedTo(NavigationEventArgs e)
         {
             base.OnNavigatedTo(e);
+            ApplySpaceLayout();
             if (e.NavigationMode == NavigationMode.New|| e.NavigationMode == NavigationMode.Back)
             {
                 if (e.Parameter == null)
@@ -135,10 +136,19 @@ namespace BiliBili.UWP.Pages.User
             else await userCenterVM.SubmitVideos.RefreshAsync();
         }
 
+        private void ApplySpaceLayout()
+        {
+            spaceBackdrop.Visibility = SettingHelper.SpaceBackground && !new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast
+                ? Visibility.Visible : Visibility.Collapsed;
+            ls_dynamic.MaxWidth = SettingHelper.DynamicWide ? 1600 : 800;
+            ls_dynamic.SetWide(SettingHelper.DynamicWide);
+        }
+
         private void pivot_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (pivot.SelectedIndex == 1)
             {
+                ApplySpaceLayout();
                 if (ls_dynamic.Count() == 0)
                 {
                     GetDynamic();

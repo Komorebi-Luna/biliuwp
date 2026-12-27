@@ -5,6 +5,72 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
+    <UserControl.Resources>
+        <DataTemplate x:Key="FeedCard">
+            <Border Background="{ThemeResource Bili-List-Background}" Margin="4 4 8 4" Padding="12" CornerRadius="4">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Image Width="40" Height="40" Source="{Binding AuthorFace}" Stretch="UniformToFill"/>
+                        <StackPanel Grid.Column="1" Margin="8 0 0 0">
+                            <HyperlinkButton Content="{Binding AuthorName}" Tag="{Binding AuthorMid}" Click="Author_Click" Padding="0" FontWeight="Bold"/>
+                            <TextBlock Text="{Binding PubTimeText}" FontSize="12" Foreground="Gray"/>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Text="{Binding Description}" IsTextSelectionEnabled="True" TextWrapping="Wrap" Margin="0 8 0 0" Visibility="{Binding ShowText}"/>
+                    <GridView ItemsSource="{Binding Pics}" Visibility="{Binding ShowImages}" Margin="0 8 0 0" SelectionMode="None" IsItemClickEnabled="False" ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.HorizontalScrollMode="Disabled">
+                        <GridView.ItemContainerStyle>
+                            <Style TargetType="GridViewItem">
+                                <Setter Property="Margin" Value="0 0 6 6"/>
+                                <Setter Property="Padding" Value="0"/>
+                                <Setter Property="MinWidth" Value="0"/>
+                                <Setter Property="MinHeight" Value="0"/>
+                            </Style>
+                        </GridView.ItemContainerStyle>
+                        <GridView.ItemTemplate>
+                            <DataTemplate>
+                                <Image Source="{Binding}" Width="140" Height="100" Stretch="UniformToFill"/>
+                            </DataTemplate>
+                        </GridView.ItemTemplate>
+                        <GridView.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <ItemsWrapGrid MaximumRowsOrColumns="3" Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </GridView.ItemsPanel>
+                    </GridView>
+                    <Button Visibility="{Binding ShowVideo}" Click="VideoCard_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="0" Margin="0 8 0 0" Background="Transparent" BorderThickness="0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="140"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Image Width="140" Height="88" Source="{Binding VideoCover}" Stretch="UniformToFill"/>
+                            <StackPanel Grid.Column="1" Margin="8 0 0 0">
+                                <TextBlock Text="{Binding VideoTitle}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding VideoMeta}" FontSize="12" Foreground="Gray" Margin="0 4 0 0" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </Grid>
+                    </Button>
+                    <Border Visibility="{Binding ShowForward}" Margin="0 8 0 0" Padding="8" Background="{ThemeResource Bili-List-Background}" BorderBrush="#22808080" BorderThickness="1" CornerRadius="2">
+                        <StackPanel>
+                            <TextBlock Text="{Binding ForwardHeader}" FontSize="12" Foreground="Gray"/>
+                            <TextBlock Text="{Binding ForwardText}" IsTextSelectionEnabled="True" TextWrapping="Wrap" Margin="0 4 0 0"/>
+                            <Image Source="{Binding ForwardImage}" Visibility="{Binding ShowForwardImage}" MaxHeight="200" Stretch="Uniform" HorizontalAlignment="Left" Margin="0 4 0 0"/>
+                        </StackPanel>
+                    </Border>
+                    <HyperlinkButton NavigateUri="{Binding ActivityUri}" Visibility="{Binding ShowActivity}" Padding="0" Margin="0 8 0 0" Content="在浏览器查看活动动态"/>
+                    <StackPanel Orientation="Horizontal" Margin="0 8 0 0" Spacing="24">
+                        <TextBlock Visibility="{Binding ShowForwardCount}" FontSize="12" Foreground="Gray" Text="{Binding ForwardCountText}"/>
+                        <TextBlock Visibility="{Binding ShowComment}" FontSize="12" Foreground="Gray" Text="{Binding CommentText}"/>
+                        <TextBlock Visibility="{Binding ShowLike}" FontSize="12" Foreground="Gray" Text="{Binding LikeText}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
@@ -21,67 +87,14 @@
             </ListView.ItemContainerStyle>
             <ListView.ItemTemplate>
                 <DataTemplate>
-                    <Border Background="{ThemeResource Bili-List-Background}" Margin="4 4 8 4" Padding="12" CornerRadius="4">
-                        <StackPanel>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <Image Width="40" Height="40" Source="{Binding AuthorFace}" Stretch="UniformToFill"/>
-                                <StackPanel Grid.Column="1" Margin="8 0 0 0">
-                                    <HyperlinkButton Content="{Binding AuthorName}" Tag="{Binding AuthorMid}" Click="Author_Click" Padding="0" FontWeight="Bold"/>
-                                    <TextBlock Text="{Binding PubTimeText}" FontSize="12" Foreground="Gray"/>
-                                </StackPanel>
-                            </Grid>
-                            <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Margin="0 8 0 0" Visibility="{Binding ShowText}"/>
-                            <GridView ItemsSource="{Binding Pics}" Visibility="{Binding ShowImages}" Margin="0 8 0 0" SelectionMode="None" IsItemClickEnabled="False" ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.HorizontalScrollMode="Disabled">
-                                <GridView.ItemContainerStyle>
-                                    <Style TargetType="GridViewItem">
-                                        <Setter Property="Margin" Value="0 0 6 6"/>
-                                        <Setter Property="Padding" Value="0"/>
-                                        <Setter Property="MinWidth" Value="0"/>
-                                        <Setter Property="MinHeight" Value="0"/>
-                                    </Style>
-                                </GridView.ItemContainerStyle>
-                                <GridView.ItemTemplate>
-                                    <DataTemplate>
-                                        <Image Source="{Binding}" Width="140" Height="100" Stretch="UniformToFill"/>
-                                    </DataTemplate>
-                                </GridView.ItemTemplate>
-                                <GridView.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <ItemsWrapGrid MaximumRowsOrColumns="3" Orientation="Horizontal"/>
-                                    </ItemsPanelTemplate>
-                                </GridView.ItemsPanel>
-                            </GridView>
-                            <Button Visibility="{Binding ShowVideo}" Click="VideoCard_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="0" Margin="0 8 0 0" Background="Transparent" BorderThickness="0">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="140"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Image Width="140" Height="88" Source="{Binding VideoCover}" Stretch="UniformToFill"/>
-                                    <StackPanel Grid.Column="1" Margin="8 0 0 0">
-                                        <TextBlock Text="{Binding VideoTitle}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Text="{Binding VideoMeta}" FontSize="12" Foreground="Gray" Margin="0 4 0 0" TextTrimming="CharacterEllipsis"/>
-                                    </StackPanel>
-                                </Grid>
-                            </Button>
-                            <Border Visibility="{Binding ShowForward}" Margin="0 8 0 0" Padding="8" Background="{ThemeResource Bili-List-Background}" BorderBrush="#22808080" BorderThickness="1" CornerRadius="2">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding ForwardHeader}" FontSize="12" Foreground="Gray"/>
-                                    <TextBlock Text="{Binding ForwardText}" TextWrapping="Wrap" Margin="0 4 0 0"/>
-                                    <Image Source="{Binding ForwardImage}" Visibility="{Binding ShowForwardImage}" MaxHeight="200" Stretch="Uniform" HorizontalAlignment="Left" Margin="0 4 0 0"/>
-                                </StackPanel>
-                            </Border>
-                            <StackPanel Orientation="Horizontal" Margin="0 8 0 0" Spacing="24">
-                                <TextBlock Visibility="{Binding ShowForwardCount}" FontSize="12" Foreground="Gray" Text="{Binding ForwardCountText}"/>
-                                <TextBlock Visibility="{Binding ShowComment}" FontSize="12" Foreground="Gray" Text="{Binding CommentText}"/>
-                                <TextBlock Visibility="{Binding ShowLike}" FontSize="12" Foreground="Gray" Text="{Binding LikeText}"/>
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="{Binding SecondWidth}"/>
+                        </Grid.ColumnDefinitions>
+                        <ContentPresenter Content="{Binding First}" ContentTemplate="{StaticResource FeedCard}" HorizontalContentAlignment="Stretch" VerticalAlignment="Top"/>
+                        <ContentPresenter Grid.Column="1" Content="{Binding Second}" ContentTemplate="{StaticResource FeedCard}" HorizontalContentAlignment="Stretch" VerticalAlignment="Top" Visibility="{Binding ShowSecond}"/>
+                    </Grid>
                 </DataTemplate>
             </ListView.ItemTemplate>
         </ListView>

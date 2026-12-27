@@ -55,6 +55,14 @@ namespace BiliBili.UWP.Views
             SettingHelper.QualityStyle = cb_QualityStyle.SelectedIndex;
             global::BiliBili.UWP.Helper.AvatarShape.Refresh();
         }
+        private void sw_DynamicWide_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (!loadsetting) SettingHelper.DynamicWide = sw_DynamicWide.IsOn;
+        }
+        private void sw_SpaceBackground_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (!loadsetting) SettingHelper.SpaceBackground = sw_SpaceBackground.IsOn;
+        }
 
         bool get_ing = true;
         bool loadsetting = true;
@@ -76,6 +84,8 @@ namespace BiliBili.UWP.Views
                 CustomBg.Visibility = Visibility.Visible;
                 cb_AvatarShape.SelectedIndex = SettingHelper.SquareAvatars ? 1 : 0;
                 cb_QualityStyle.SelectedIndex = SettingHelper.QualityStyle;
+                sw_DynamicWide.IsOn = SettingHelper.DynamicWide;
+                sw_SpaceBackground.IsOn = SettingHelper.SpaceBackground;
                 sw_HideStatus.IsOn = SettingHelper.Get_HideStatus();
 
 

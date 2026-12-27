@@ -178,6 +178,8 @@
                     <TextBlock FontSize="18"  >动态</TextBlock>
                 </PivotItem.Header>
                 <Grid>
+                    <Image x:Name="spaceBackdrop" Stretch="UniformToFill" IsHitTestVisible="False"
+                           Source="{x:Bind Path=userCenterVM.top_image,Converter={StaticResource imageConvert2},ConverterParameter='240h',Mode=OneWay}" Opacity="0.11"/>
                     <controls:ModernDynamicControl x:Name="ls_dynamic" MaxWidth="800" LoadMore="ls_dynamic_LoadMore" Refresh="ls_dynamic_Refresh"/>
                     <ProgressRing x:Name="pr_Load" IsActive="True"  VerticalAlignment="Center" HorizontalAlignment="Center" ></ProgressRing>
                 </Grid>

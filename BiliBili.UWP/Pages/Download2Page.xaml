@@ -260,6 +260,7 @@
                         </ItemsControl>
 
                     </ScrollViewer>
+                    <TextBlock x:Name="downloadStatus" Visibility="Collapsed" Foreground="Gray" Margin="16" TextWrapping="Wrap" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                     <StackPanel  x:Name="loading" VerticalAlignment="Center" HorizontalAlignment="Center">
                         <ProgressBar IsIndeterminate="True" Width="120"></ProgressBar>
                         <TextBlock Margin="0 4" Foreground="Gray" HorizontalAlignment="Center">正在读取视频</TextBlock>

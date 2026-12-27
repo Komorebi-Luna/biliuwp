@@ -739,11 +739,11 @@ namespace BiliBili.UWP.Pages
                         Utils.ShowMessageToast("第 " + item.index + " 集：" + links.message + "，已添加 " + added + " 集", 4500);
                         return;
                     }
-                    await DownloadHelper2.CreateDownload(new DownloadTaskModel {
+                    if (!await DownloadHelper2.CreateDownload(new DownloadTaskModel {
                         downloadMode = DownloadMode.Anime, sid = _banId, cid = item.danmaku.ToString(),
                         epIndex = item.orderindex, epid = item.episode_id, epTitle = item.index + " " + item.index_title,
                         thumb = season.cover, quality = qualityIndex, title = season.title
-                    }, links.data);
+                    }, links.data)) return;
                     added++;
                 }
                 if (version != _loadVersion) return;

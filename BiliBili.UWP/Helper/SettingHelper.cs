@@ -45,8 +45,18 @@ namespace BiliBili.UWP
         #region  外观和常规
         public static int QualityStyle
         {
-            get => ApplicationData.Current.LocalSettings.Values["QualityStyle8"] as int? ?? 0;
-            set => ApplicationData.Current.LocalSettings.Values["QualityStyle8"] = value;
+            get => ApplicationData.Current.LocalSettings.Values["QualityStyle9"] as int? ?? 0;
+            set => ApplicationData.Current.LocalSettings.Values["QualityStyle9"] = value;
+        }
+        public static bool DynamicWide
+        {
+            get => ApplicationData.Current.LocalSettings.Values["DynamicWide9"] as bool? ?? false;
+            set => ApplicationData.Current.LocalSettings.Values["DynamicWide9"] = value;
+        }
+        public static bool SpaceBackground
+        {
+            get => ApplicationData.Current.LocalSettings.Values["SpaceBackground9"] as bool? ?? true;
+            set => ApplicationData.Current.LocalSettings.Values["SpaceBackground9"] = value;
         }
         public static bool SquareAvatars
         {

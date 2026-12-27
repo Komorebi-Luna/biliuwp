@@ -47,14 +47,16 @@ namespace BiliBili.UWP.Pages
         protected async override void OnNavigatedTo(NavigationEventArgs e)
         {
             base.OnNavigatedTo(e);
+            DownloadHelper2.Completed += OnPartComplete;
             DownloadHelper2.Retrying += ReloadTransfers;
             GetDowned();
-            await LoadDowning();
+            ReloadTransfers();
             
             //await Task.Delay(200);
         }
         protected override void OnNavigatedFrom(NavigationEventArgs e)
         {
+            DownloadHelper2.Completed -= OnPartComplete;
             DownloadHelper2.Retrying -= ReloadTransfers;
             base.OnNavigatedFrom(e);
         }
@@ -173,120 +175,37 @@ namespace BiliBili.UWP.Pages
             }
 
         }
+        private async void OnPartComplete()
+        {
+            try { await Dispatcher.RunAsync(Windows.UI.Core.CoreDispatcherPriority.Normal, GetDowned); }
+            catch (Exception ex) { LogHelper.WriteLog("刷新离线页失败", LogType.ERROR, ex); }
+        }
+
+        private bool scanning, rescan;
         private async void GetDowned()
         {
+            if (scanning) { rescan = true; return; }
+            scanning = true;
             loading.Visibility = Visibility.Visible;
-            Dictionary<string, string> valuePairs = new Dictionary<string, string>();
-            var folder = await DownloadHelper2.GetDownloadFolder();
-            List<VideoDiaplayModel> list = new List<VideoDiaplayModel>();
+            downloadStatus.Visibility = Visibility.Collapsed;
             try
             {
-
-                foreach (var item in await folder.GetFoldersAsync())
+                do
                 {
-                  
-                    if (await DownloadHelper2.ExistsFile(item.Path + @"\info.json"))
-                    {
-
-                        var file = await item.GetFileAsync("info.json");
-                        var data = await FileIO.ReadTextAsync(file);
-                        DownloadVideonInfoModel downloadVideonInfoModel = Newtonsoft.Json.JsonConvert.DeserializeObject<DownloadVideonInfoModel>(data);
-                        var video = new VideoDiaplayModel()
-                        {
-                            id = downloadVideonInfoModel.id,
-                            mode = downloadVideonInfoModel.type,
-                            title = downloadVideonInfoModel.title,
-                            videolist = new List<PartDiaplayModel>()
-                        };
-                        if (await DownloadHelper2.ExistsFile(item.Path + @"\thumb.jpg"))
-                        {
-                            video.thumb = item.Path + @"\thumb.jpg";
-                            var thumbFile =await StorageFile.GetFileFromPathAsync(video.thumb);
-                            var thumb=await thumbFile.GetThumbnailAsync(Windows.Storage.FileProperties.ThumbnailMode.VideosView);
-                            BitmapImage bitmapImage = new BitmapImage();
-                            bitmapImage.SetSource(thumb);
-                            video.thumb_img = bitmapImage;
-                        }
-                        else
-                        {
-                            video.thumb = downloadVideonInfoModel.thumb;
-                            video.thumb_img = new BitmapImage();
-                        }
-                        foreach (var item1 in await item.GetFoldersAsync())
-                        {
-                            if (await DownloadHelper2.ExistsFile(item1.Path + @"\info.json"))
-                            {
-                                var flag = false;
-                                var files = (await item1.GetFilesAsync()).Where(x => x.FileType == ".mp4" || x.FileType == ".flv" || x.FileType == ".m4s");
-                                if (DownloadHelper2.HasMediaTracks(files))
-                                {
-                                    //DownloadHelper2.GetFileSize(x.Path).Result
-                                    foreach (var subfile in files)
-                                    {
-                                        if (await DownloadHelper2.GetFileSize(subfile.Path)==0)
-                                        {
-                                            flag = true;
-                                            break;
-                                        }
-                                    }
-                                    if (flag)
-                                    {
-                                        continue;
-                                    }
-                                    var file1 = await item1.GetFileAsync("info.json");
-                                    var data1 = await FileIO.ReadTextAsync(file1);
-                                    DownloadPartnInfoModel downloadPartnInfoModel = Newtonsoft.Json.JsonConvert.DeserializeObject<DownloadPartnInfoModel>(data1);
-                                    var part = new PartDiaplayModel()
-                                    {
-                                        cid = downloadPartnInfoModel.cid,
-                                        eptitle = downloadPartnInfoModel.title,
-                                        path = item1.Path,
-                                        index = downloadPartnInfoModel.index,
-                                        id = video.id,
-                                        mode = video.mode,
-                                        title = video.title,
-                                        is_dash= downloadPartnInfoModel.is_dash
-                                    };
-                                    if (!valuePairs.ContainsKey(downloadPartnInfoModel.cid))
-                                    {
-
-                                        valuePairs.Add(downloadPartnInfoModel.cid, item1.Path);
-                                    }
-                                    video.videolist.Add(part);
-                                }
-                                //foreach (var item2 in files)
-                                //{
-                                //    if (item2.FileType == ".mp4" || item2.FileType == ".flv")
-
-                                //        check.Add(await DownloadHelper2.GetFileSize(item2.Path) == 0);
-  
-                                //    }
-                                //}
-                                //if (!check.Contains(false))
-                                //{
-                                    
-                               // }
-
-                            }
-                        }
-
-                        if (video.videolist.Count != 0)
-                        {
-                            video.videolist = video.videolist.OrderBy(x => x.index).ToList();
-                            list.Add(video);
-                        }
-                    }
-                }
-                DownloadHelper2.downloadeds = valuePairs;
+                    rescan = false;
+                    var list = await DownloadHelper2.ScanAsync(true);
+                    list_Downed.ItemsSource = list;
+                    downloadStatus.Text = "当前目录暂无完整视频，请检查下载进度和保存位置";
+                    downloadStatus.Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+                } while (rescan);
             }
             catch (Exception ex)
             {
-                await new MessageDialog("无法读取已经下载完成的视频").ShowAsync();
+                LogHelper.WriteLog("扫描下载目录失败", LogType.ERROR, ex);
+                Utils.ShowMessageToast("无法读取下载目录，请检查保存位置后刷新");
             }
-            list_Downed.ItemsSource = list;
-            loading.Visibility = Visibility.Collapsed;
+            finally { scanning = false; loading.Visibility = Visibility.Collapsed; }
         }
-
 
         private double GetProgress(ulong s, ulong e)
         {
@@ -549,6 +468,9 @@ namespace BiliBili.UWP.Pages
 
             var data = e.ClickedItem as PartDiaplayModel;
           
+            if (data == null || l == null) return;
+            try
+            {
             StorageFolder storageFolder = await StorageFolder.GetFolderFromPathAsync(data.path);
             if ((await storageFolder.GetFilesAsync()).Count(x => x.FileType == ".flv")>1)
             {
@@ -575,12 +497,18 @@ namespace BiliBili.UWP.Pages
             foreach (var item in l)
             {
 
-                ls.Add(new PlayerModel() { Aid = item.id, is_dash= data.is_dash, Mid = item.cid, Mode = PlayMode.Local, No = "", VideoTitle = item.eptitle, Path = item.path, Title = item.title, episode_id = item.epid });
+                ls.Add(new PlayerModel() { Aid = item.id, is_dash= item.is_dash, Mid = item.cid, Mode = PlayMode.Local, No = "", VideoTitle = item.eptitle, Path = item.path, Title = item.title, episode_id = item.epid });
                 i++;
             }
 
 
             MessageCenter.SendNavigateTo(NavigateMode.Play, typeof(PlayerPage), new object[] { ls, l.IndexOf(data) });
+            }
+            catch (Exception ex)
+            {
+                LogHelper.WriteLog("本地视频无法打开", LogType.ERROR, ex);
+                Utils.ShowMessageToast("请检查视频文件是否存在或重新选择下载目录");
+            }
 
 
         }

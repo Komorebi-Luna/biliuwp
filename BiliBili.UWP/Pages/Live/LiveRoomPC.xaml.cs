@@ -125,9 +125,11 @@ namespace BiliBili.UWP.Pages.Live
         {
             if (block == null || block.Blocks.Count == 0 || !(block.Blocks[0] is Paragraph line)) return;
             var content = line.Inlines;
-            if (content.Count < 2) return;
-            while (content.Count > 2) content.RemoveAt(content.Count - 1);
+            if (content.Count == 0) return;
+            while (content.Count > 1) content.RemoveAt(content.Count - 1);
             if (!(block.DataContext is DanmuMsgModel message)) return;
+            // Rebuild the sender on recycling too. XAML whitespace is not a stable inline index.
+            content.Add(new Run { Text = message.username ?? "", Foreground = message.uname_color ?? new SolidColorBrush(Colors.Gray) });
             string text = message.text ?? "";
             Action<string> append = part =>
             {
@@ -690,13 +692,22 @@ namespace BiliBili.UWP.Pages.Live
                 var result = await WebAuth.GetJsonAsync($"https://api.live.bilibili.com/xlive/web-room/v1/dM/gethistory?roomid={roomId}&room_type=0");
                 if (current != _biliLiveDanmu || danmu_list.Count != 0 || (int?)result["code"] != 0) return;
                 if (!(result["data"]?["room"] is Newtonsoft.Json.Linq.JArray rows)) return;
-                foreach (var row in rows.Take(20))
+                var seen = new HashSet<string>();
+                foreach (var row in rows.OfType<Newtonsoft.Json.Linq.JObject>().Take(20))
                 {
+                    var id = row["id_str"]?.ToString() ?? row["id"]?.ToString();
+                    if (!string.IsNullOrWhiteSpace(id) && id != "0" && !seen.Add(id)) continue;
                     var text = (string)row["text"];
                     if (string.IsNullOrWhiteSpace(text)) continue;
+                    var medal = row["medal"] as Newtonsoft.Json.Linq.JArray;
+                    bool hasMedal = medal != null && medal.Count > 1 && !string.IsNullOrWhiteSpace((string)medal[1]);
                     danmu_list.Add(new DanmuMsgModel
                     {
-                        username = (string)row["nickname"], text = text, emotes = ClientData8.Emotes(row, text), hasUL = Visibility.Collapsed,
+                        hasMedal = hasMedal ? Visibility.Visible : Visibility.Collapsed,
+                        medal_name = hasMedal ? (string)medal[1] : null,
+                        medal_lv = hasMedal ? (string)medal[0] : null,
+                        medal_color = new SolidColorBrush(Colors.SteelBlue),
+                        username = ClientData8.SenderName(row), text = text, emotes = ClientData8.Emotes(row, text), hasUL = Visibility.Collapsed,
                         uname_color = new SolidColorBrush(Colors.Gray),
                         content_color = new SolidColorBrush(SettingHelper.Get_Theme() == "Dark" ? Colors.White : Colors.Black)
                     });

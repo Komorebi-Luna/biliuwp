@@ -172,7 +172,9 @@ namespace BiliBili.UWP.Helper
             {
                 var info = obj["info"] as JArray;
                 if (info == null || info.Count < 3 || !(info[2] is JArray user) || user.Count < 2) return;
-                var m = new DanmuMsgModel { username = (string)user[1] + "：", text = (string)info[1], emotes = ClientData8.Emotes(info[0], (string)info[1]), hasUL = Visibility.Collapsed };
+                var fields = info[0] as JArray;
+                var sender = fields != null && fields.Count > 15 ? fields[15] as JObject : null;
+                var m = new DanmuMsgModel { username = ClientData8.SenderName(sender, (string)user[1]), text = (string)info[1], emotes = ClientData8.Emotes(info[0], (string)info[1]), hasUL = Visibility.Collapsed };
                 if (user.Count > 2 && (int?)user[2] == 1) m.isAdmin = Visibility.Visible;
                 if (user.Count > 3 && (int?)user[3] == 1) m.isVip = Visibility.Visible;
                 if (user.Count > 4 && (int?)user[4] == 1) m.isBigVip = Visibility.Visible;

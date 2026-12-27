@@ -1,4 +1,4 @@
-using BiliBili.UWP.Helper;
+﻿using BiliBili.UWP.Helper;
 using System;
 using Newtonsoft.Json.Linq;
 class Regression3108 {
@@ -7,9 +7,21 @@ class Regression3108 {
         Console.WriteLine("PASS "+label);
     }
     static void Main() {
-        Check(ClientData8.Quality(112,null,0)=="1080P+" && ClientData8.Quality(116,null,0)=="1080P60","compact");
-        Check(ClientData8.Quality(112,null,1).Contains("高码率") && ClientData8.Quality(116,null,1).Contains("60"),"details");
-        Check(ClientData8.Quality(112,"custom",2)=="custom","original");
+        foreach (int q in new[] {112,116}) {
+            Check(ClientData8.Quality(q,"custom",0)=="1080P60","60 alias "+q);
+            Check(ClientData8.Quality(q,"custom",1)=="1080P+","plus alias "+q);
+        }
+        Check(ClientData8.Quality(80,null,1)=="1080P","standard 1080p");
+        Check(ClientData8.SenderName(JObject.Parse("{user:{base:{name:'小明'}}}"))=="小明：","history user");
+        Check(ClientData8.SenderName(JObject.Parse("{nickname:'小红'}"))=="小红：","legacy nickname");
+        Check(ClientData8.SenderName(JObject.Parse("{uinfo:{base:{name:'主播'}}}"))=="主播：","live sender");
+        Check(ClientData8.SenderName(null,"甲")=="甲：" && ClientData8.SenderName(null)=="观众：","missing name");
+        var dash = new[]{"video.m4s","audio.m4s"};
+        Check(ClientData8.MediaNames(new[]{"VIDEO.M4S","audio.m4s"},null).Length==2,"legacy dash");
+        Check(ClientData8.MediaNames(new[]{"video.m4s"},null).Length==0,"missing audio");
+        Check(ClientData8.MediaNames(new[]{"audio.m4s","000.mp4"},dash).Length==0,"missing video with stale mp4");
+        Check(ClientData8.MediaNames(new[]{"000.flv"},new[]{"000.flv","001.flv"}).Length==0,"missing segment");
+        Check(ClientData8.MediaNames(new[]{"000.MP4","thumb.jpg"},null).Length==1,"MP4 and cover");
         var fields=new JArray();
         for(int i=0;i<16;i++)fields.Add(0);
         fields[15]=new JObject{["extra"]="{emots:{'[委屈]':{url:'//i0.hdslb.com/a.png'},'[坏]':{url:'https://i0.hdslb.com.fake.org/b'}}}"};

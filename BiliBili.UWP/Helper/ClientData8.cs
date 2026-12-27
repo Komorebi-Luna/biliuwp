@@ -9,24 +9,50 @@ namespace BiliBili.UWP.Helper
     {
         internal static string Quality(int qn, string original, int mode)
         {
-            if (mode == 2 && !string.IsNullOrWhiteSpace(original)) return original;
-            bool detail = mode == 1;
             switch (qn)
             {
                 case 6: return "240P";
                 case 16: return "360P";
                 case 32: return "480P";
                 case 64: return "720P";
-                case 74: return detail ? "720P · 60 帧" : "720P60";
+                case 74: return "720P60";
                 case 80: return "1080P";
-                case 112: return detail ? "1080P · 高码率" : "1080P+";
-                case 116: return detail ? "1080P · 60 帧" : "1080P60";
-                case 120: return detail ? "4K · 2160P" : "4K";
+                case 112:
+                case 116: return mode == 1 ? "1080P+" : "1080P60";
+                case 120: return "4K";
                 case 125: return "HDR";
                 case 126: return "杜比视界";
-                case 127: return detail ? "8K · 4320P" : "8K";
+                case 127: return "8K";
                 default: return original ?? "清晰度 " + qn;
             }
+        }
+
+        // Prefer current sender data. The platform may omit or mask the name.
+        internal static string SenderName(JToken row, string fallback = null)
+        {
+            var obj = row as JObject;
+            foreach (var path in new[] { "user.base.name", "uinfo.base.name", "user_info.uname", "nickname", "uname", "username" })
+            {
+                var field = obj?.SelectToken(path);
+                if (field?.Type == JTokenType.String && !string.IsNullOrWhiteSpace((string)field))
+                    return ((string)field).Trim() + "：";
+            }
+            return (string.IsNullOrWhiteSpace(fallback) ? "观众" : fallback.Trim()) + "：";
+        }
+
+        // Older season downloads often have is_dash=false even when both files are present.
+        internal static string[] MediaNames(IEnumerable<string> found, string[] expected)
+        {
+            var names = new HashSet<string>(found, StringComparer.OrdinalIgnoreCase);
+            if (expected != null && expected.Length > 0)
+            {
+                if (!expected.All(names.Contains)) return new string[0];
+                names.IntersectWith(expected);
+            }
+            if (names.Contains("video.m4s") && names.Contains("audio.m4s"))
+                return new[] { "video.m4s", "audio.m4s" };
+            return names.Where(x => x.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase) ||
+                x.EndsWith(".flv", StringComparison.OrdinalIgnoreCase)).OrderBy(x => x).ToArray();
         }
 
         // Live packets contain either one picture or a dictionary of inline emotes.

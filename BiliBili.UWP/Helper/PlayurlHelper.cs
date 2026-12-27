@@ -796,6 +796,7 @@ namespace BiliBili.UWP.Helper
                 if (available.Count == 0) return GetDefaultQualities();
                 return available.OrderBy(x => x).Select(q => new QualityModel
                 {
+                    bothEnhanced = available.Contains(112) && available.Contains(116),
                     qn = q, description = options.ContainsKey(q) ? options[q] : "清晰度 " + q
                 }).ToList();
             }
@@ -833,6 +834,7 @@ namespace BiliBili.UWP.Helper
                 {
                     qualities.Add(new QualityModel()
                     {
+                        bothEnhanced = available.Contains(112) && available.Contains(116),
                         qn = q,
                         description = options.ContainsKey(q) ? options[q] : ("清晰度 " + q)
                     });
@@ -1230,10 +1232,17 @@ namespace BiliBili.UWP.Helper
     public class QualityModel
     {
         public int qn { get; set; }
+        internal bool bothEnhanced;
         private string original;
         public string description
         {
-            get { return ClientData8.Quality(qn, original, SettingHelper.QualityStyle); }
+            get
+            {
+                string label = ClientData8.Quality(qn, original, SettingHelper.QualityStyle);
+                if (bothEnhanced && qn == 112) return label + " · 高码率";
+                if (bothEnhanced && qn == 116) return label + " · 高帧率";
+                return label;
+            }
             set { original = value; }
         }
     }
