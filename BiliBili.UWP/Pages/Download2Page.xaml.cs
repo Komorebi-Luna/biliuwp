@@ -47,10 +47,21 @@ namespace BiliBili.UWP.Pages
         protected async override void OnNavigatedTo(NavigationEventArgs e)
         {
             base.OnNavigatedTo(e);
+            DownloadHelper2.Retrying += ReloadTransfers;
             GetDowned();
             await LoadDowning();
             
             //await Task.Delay(200);
+        }
+        protected override void OnNavigatedFrom(NavigationEventArgs e)
+        {
+            DownloadHelper2.Retrying -= ReloadTransfers;
+            base.OnNavigatedFrom(e);
+        }
+        private async void ReloadTransfers()
+        {
+            try { await LoadDowning(); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex.Message); }
         }
         private IDictionary<string, CancellationTokenSource> cts;
         List<DownloadOperation> downloadOperations;
@@ -78,6 +89,7 @@ namespace BiliBili.UWP.Pages
                 CancellationTokenSource cancellationTokenSource = null;
 
                 var data = SqlHelper.GetDownload(item.Guid.ToString());
+                if (data == null) continue;
                 if (cts.ContainsKey(data.cid))
                 {
                     cancellationTokenSource = cts[data.cid];
@@ -206,7 +218,7 @@ namespace BiliBili.UWP.Pages
                             {
                                 var flag = false;
                                 var files = (await item1.GetFilesAsync()).Where(x => x.FileType == ".mp4" || x.FileType == ".flv" || x.FileType == ".m4s");
-                                if (files.Count()!=0)
+                                if (DownloadHelper2.HasMediaTracks(files))
                                 {
                                     //DownloadHelper2.GetFileSize(x.Path).Result
                                     foreach (var subfile in files)
@@ -322,11 +334,7 @@ namespace BiliBili.UWP.Pages
             catch (Exception ex)
             {
 
-                if (ex.Message.Contains("0x80072EF1") || ex.Message.Contains("0x80070002")||ex.Message.Contains("0x80004004"))
-                {
-                    return;
-                }
-                await new MessageDialog(ex.Message).ShowAsync();
+                System.Diagnostics.Debug.WriteLine(ex.Message);
             }
             finally
             {

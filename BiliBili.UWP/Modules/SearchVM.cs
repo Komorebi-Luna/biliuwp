@@ -813,7 +813,7 @@ namespace BiliBili.UWP.Modules
             public string pic
             {
                 get { return _pic; }
-                set { _pic = "https:" + value; }
+                set { _pic = global::BiliBili.UWP.Helper.NativeVideo.Secure(value); }
             }
 
         }
@@ -844,7 +844,7 @@ namespace BiliBili.UWP.Modules
             public string cover
             {
                 get { return _pic; }
-                set { _pic = "https:" + value; }
+                set { _pic = global::BiliBili.UWP.Helper.NativeVideo.Secure(value); }
             }
 
             public string angle_title { get; set; }
@@ -865,7 +865,7 @@ namespace BiliBili.UWP.Modules
             public string upic
             {
                 get { return _pic; }
-                set { _pic = "https:" + value; }
+                set { _pic = global::BiliBili.UWP.Helper.NativeVideo.Secure(value); }
             }
 
             public int level { get; set; }
@@ -1028,7 +1028,7 @@ namespace BiliBili.UWP.Modules
             public string cover
             {
                 get { return _pic; }
-                set { _pic = "https:" + value; }
+                set { _pic = global::BiliBili.UWP.Helper.NativeVideo.Secure(value); }
             }
 
 

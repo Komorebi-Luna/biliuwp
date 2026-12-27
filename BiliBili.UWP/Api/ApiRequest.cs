@@ -31,7 +31,6 @@ namespace BiliBili.UWP.Api
             try
             {
                 HttpBaseProtocolFilter fiter = new HttpBaseProtocolFilter();
-                fiter.IgnorableServerCertificateErrors.Add(Windows.Security.Cryptography.Certificates.ChainValidationResult.Expired);
                 using (var client = new HttpClient(fiter))
                 {
                     if (headers != null)
@@ -42,6 +41,11 @@ namespace BiliBili.UWP.Api
                         }
                     }
 
+                    if (url.StartsWith("https://api.bilibili.com/x/web-interface/", StringComparison.OrdinalIgnoreCase))
+                    {
+                        client.DefaultRequestHeaders.Referer = new Uri(NativeVideo.Origin);
+                        client.DefaultRequestHeaders.UserAgent.ParseAdd(NativeVideo.Agent);
+                    }
                     var response = await client.GetAsync(new Uri(url));
                     if (!response.IsSuccessStatusCode)
                     {
@@ -69,7 +73,7 @@ namespace BiliBili.UWP.Api
 
             catch (Exception ex)
             {
-                LogHelper.WriteLog("GET请求失败" + url, LogType.ERROR, ex);
+                LogHelper.WriteLog("GET请求失败" + new Uri(url).AbsolutePath, LogType.ERROR, ex);
                 return new HttpResults()
                 {
                     code = ex.HResult,

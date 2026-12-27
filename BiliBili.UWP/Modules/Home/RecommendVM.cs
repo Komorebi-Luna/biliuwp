@@ -56,39 +56,11 @@ namespace BiliBili.UWP.Modules.Home
             try
             {
                 Loading = true;
-                var result = await recommendAPI.Recommend("0").Request();
-                if (result.status)
-                {
-                    var obj = await result.GetData<JObject>();
-                    if (obj.code == 0)
-                    {
-                        var items = JsonConvert.DeserializeObject<List<RecommendItemModel>>(obj.data["items"].ToString());
-                        var banner = items.FirstOrDefault(x => x.card_goto == "banner");
-                        if (banner != null)
-                        {
-                            if (Banner == null || Banner.Count == 0)
-                            {
-                                Banner = banner.banner_item;
-                            }
-                            items.Remove(banner);
-                        }
-                        for (int i = items.Count - 1; i >= 0; i--)
-                        {
-                            if (items[i].card_goto.Contains("ad_web"))
-                                items.Remove(items[i]);
-                        }
-
-                        Items = new IncrementalLoadingCollection<RecommendItemSource, RecommendItemModel>(new RecommendItemSource(items));
-                    }
-                    else
-                    {
-                        Utils.ShowMessageToast(obj.message);
-                    }
-                }
-                else
-                {
-                    Utils.ShowMessageToast(result.message);
-                }
+                var cards = await NativeVideo.FeedAsync(false, 1);
+                var items = cards.Select(c => c.ToObject<RecommendItemModel>()).ToList();
+                Banner = new ObservableCollection<RecommendBannerItemModel>(items.Take(3).Select(x =>
+                    new RecommendBannerItemModel { image = x.cover, title = x.title, uri = x.uri }));
+                Items = new IncrementalLoadingCollection<RecommendItemSource, RecommendItemModel>(new RecommendItemSource(items));
             }
             catch (Exception ex)
             {
@@ -103,7 +75,7 @@ namespace BiliBili.UWP.Modules.Home
         }
         public async void LoadMore()
         {
-            await Items.LoadMoreItemsAsync(20);
+            if (Items != null) await Items.LoadMoreItemsAsync(20);
         }
         public async void Refresh()
         {
@@ -161,56 +133,12 @@ namespace BiliBili.UWP.Modules.Home
 
     public class RecommendItemSource :  IIncrementalSource<RecommendItemModel>
     {
-        readonly Api.Home.RecommendAPI recommendAPI;
+        readonly List<RecommendItemModel> recommends;
+        readonly HashSet<string> seen;
         public RecommendItemSource(List<RecommendItemModel> items)
         {
-            recommendAPI = new Api.Home.RecommendAPI();
-            last_idx = items.LastOrDefault().idx ?? "0";
-            this.recommends = items;
-        }
-        string last_idx = "0";
-        List<RecommendItemModel> recommends;
-        public async Task<List<RecommendItemModel>> GetRecommend()
-        {
-            try
-            {
-                
-                var result = await recommendAPI.Recommend(last_idx).Request();
-                if (result.status)
-                {
-                    var obj =await result.GetData<JObject>();
-
-                    if (obj.code == 0)
-                    {
-                        var items = JsonConvert.DeserializeObject<List<RecommendItemModel>>(obj.data["items"].ToString());
-                      
-                        for (int i = items.Count - 1; i >= 0; i--)
-                        {
-                            if (items[i].card_goto.Contains("ad_web")|| items[i].card_goto.Contains("banner"))
-                                items.Remove(items[i]);
-                        }
-                        last_idx = items.LastOrDefault()?.idx??"0";
-                        return items;
-                    }
-                    else
-                    {
-                        Utils.ShowMessageToast(obj.message);
-                        return new List<RecommendItemModel>();
-                    }
-                }
-                else
-                {
-                    Utils.ShowMessageToast(result.message);
-                    return new List<RecommendItemModel>();
-                }
-            }
-            catch (Exception ex)
-            {
-                LogHelper.WriteLog("加载首页推荐信息失败", LogType.ERROR, ex);
-                Utils.ShowMessageToast("加载首页推荐信息失败");
-                return new List<RecommendItemModel>();
-            }
-            
+            recommends = items;
+            seen = new HashSet<string>(items.Select(x => x.param));
         }
         public async Task<IEnumerable<RecommendItemModel>> GetPagedItemsAsync(int pageIndex, int pageSize, CancellationToken cancellationToken = default)
         {
@@ -218,7 +146,17 @@ namespace BiliBili.UWP.Modules.Home
             {
                 return recommends;
             }
-            return await GetRecommend();
+            try
+            {
+                var cards = await NativeVideo.FeedAsync(false, pageIndex + 1);
+                cancellationToken.ThrowIfCancellationRequested();
+                return cards.Select(c => c.ToObject<RecommendItemModel>()).Where(x => seen.Add(x.param)).ToList();
+            }
+            catch (Exception ex)
+            {
+                LogHelper.WriteLog("推荐加载失败", LogType.ERROR, ex);
+                return new List<RecommendItemModel>();
+            }
         }
     }
 
@@ -430,7 +368,7 @@ namespace BiliBili.UWP.Modules.Home
             public int tid { get; set; }
             public string tname { get; set; }
             public string rname { get; set; }
-            public int aid { get; set; }
+            public long aid { get; set; }
 
         }
         public class RecommendRcmdReasonStyleModel

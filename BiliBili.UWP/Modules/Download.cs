@@ -554,185 +554,56 @@ namespace BiliBili.UWP.Modules
         public async Task<ReturnModel<List<DownloadUrlInfo>>> GetVideoDownloadUrl(string aid, string cid, QualityModel quality, string access_key = "", string mid = "")
         {
 
-            var andorid_api = await GetVideoDownloadUrlWebApi(aid, cid, quality);
-            if (andorid_api != null)
+            if (quality == null) return new ReturnModel<List<DownloadUrlInfo>> { message = "请选择画质" };
+            try
             {
-                return new ReturnModel<List<DownloadUrlInfo>>()
+                var headers = new Dictionary<string, string>
                 {
-                    success = true,
-                    message = "",
-                    data = andorid_api
+                    { "Referer", NativeVideo.Origin }, { "User-Agent", NativeVideo.Agent }
                 };
-            }
-
-
-            return new ReturnModel<List<DownloadUrlInfo>>()
-            {
-                success = false,
-                message = "无法读取下载地址"
-            };
-        }
-        private async Task<List<DownloadUrlInfo>> GetVideoDownloadUrlAndroidApi(string aid, string cid, QualityModel quality, string access_key = "", string mid = "")
-        {
-            try
-            {
-                string url = ApiHelper.GetSignWithUrl($"https://app.bilibili.com/x/playurl?npcybs=1&mobi_app=android&fnval=0&fnver=0&platform=android&fourk=1&build={ ApiHelper.build }&actionkey=appkey&appkey={ApiHelper.AndroidVideoKey.Appkey }&otype=json&qn={quality.qn}&device=android&aid={aid}&cid={cid}&force_host=0&ts={ApiHelper.GetTimeSpan_2}{ ((access_key == "") ? "" : $"&access_key={access_key}&mid={mid}")}", ApiHelper.AndroidVideoKey);
-                var results = await WebClientClass.GetResults(new Uri(url));
-                var model = JsonConvert.DeserializeObject<VideoUrlInfo>(results);
-                if (model.code == 0)
-                {
-                    Dictionary<string, string> headers = new Dictionary<string, string>();
-                    headers.Add("User-Agent", "Bilibili Freedoooooom/MarkII");
-                    List<DownloadUrlInfo> downloadUrls = new List<DownloadUrlInfo>();
-                    foreach (var item in model.data.durl)
-                    {
-                        downloadUrls.Add(new DownloadUrlInfo()
-                        {
-                            Aid = aid,
-                            Cid = cid,
-                            Codecid = model.data.video_codecid,
-                            Format = model.data.format,
-                            From = "bilibili_season",
-                            Headers = headers,
-                            Length = item.length,
-                            Order = item.order,
-                            QualityInfo = new QualityInfo() { 
-                                Description=quality.description,
-                                Qn=quality.qn
-                            },
-                            Size = item.size,
-                            Url = item.url
-                        });
-                    }
-                    return downloadUrls;
-                }
-                else
-                {
-                    return null;
-                }
-
-            }
-            catch (Exception ex)
-            {
-                return null;
-            }
-        }
-        private async Task<List<DownloadUrlInfo>> GetVideoDownloadUrlWebApi(string aid, string cid, QualityModel quality)
-        {
-            try
-            {
-
-                string url = $"https://api.bilibili.com/x/player/playurl?avid={aid}&cid={cid}&qn={quality.qn}&type=&otype=json&appkey={ ApiHelper.WebVideoKey.Appkey}";
-                if (ApiHelper.IsLogin())
-                {
-                    url += $"&access_key={ApiHelper.access_key}&mid={ApiHelper.GetUserId()}";
-                }
+                var urls = new List<DownloadUrlInfo>();
                 if (!SettingHelper.Get_DownFLV())
                 {
-                    url += "&fourk=1&fnver=0&fnval=16";
-                }
-
-                url = ApiHelper.GetSignWithUrl(url, ApiHelper.WebVideoKey);
-
-                var results = await WebClientClass.GetResults(new Uri(url));
-                var jobj =JObject.Parse(results);
-                if (jobj["code"].ToInt32() == 0)
-                {
-                    Dictionary<string, string> headers = new Dictionary<string, string>();
-                    headers.Add("Referer", "https://www.bilibili.com");
-                    headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/69.0.3497.100 Safari/537.36");
-                    List<DownloadUrlInfo> downloadUrls = new List<DownloadUrlInfo>();
-
-                    if (jobj["data"]["durl"]!=null)
+                    var data = await NativeVideo.PlayAsync(aid, cid, quality.qn, true);
+                    var video = NativeVideo.Video(data, quality.qn, false);
+                    var audio = NativeVideo.Audio(data);
+                    if (video != null && audio != null)
                     {
-                        var data = JsonConvert.DeserializeObject<SeasonUrlInfo>(jobj["data"].ToString());
-                        foreach (var item in data.durl)
-                        {
-                            downloadUrls.Add(new DownloadUrlInfo()
+                        foreach (var track in new[] { video, audio })
+                            urls.Add(new DownloadUrlInfo
                             {
-                                Aid = aid,
-                                Cid = cid,
-                                Codecid = data.video_codecid,
-                                Format = data.format,
-                                From = "bilibili_web_api",
-                                Headers = headers,
-                                Length = item.length,
-                                Order = item.order,
-                                QualityInfo = new QualityInfo()
-                                {
-                                    Description = quality.description,
-                                    Qn = quality.qn
-                                },
-                                Size = item.size,
-                                Url = item.url
+                                Aid = aid, Cid = cid, Format = "dash", From = "bilibili", Headers = headers,
+                                QualityInfo = new QualityInfo { Qn = (int)video["id"], Description = quality.description },
+                                DashFileType = track == video ? "video" : "audio",
+                                Backups = track["sources"].Values<string>().Skip(1).ToList(),
+                                Url = (string)track["baseUrl"], Length = (long?)data["timelength"] ?? 0
                             });
-                        }
                     }
-                    else
-                    {
-                        var length = jobj["data"]["dash"]["duration"].ToInt32();
-                        var videos = Newtonsoft.Json.JsonConvert.DeserializeObject<List<DashItem>>(jobj["data"]["dash"]["video"].ToString());
-                        var audios = Newtonsoft.Json.JsonConvert.DeserializeObject<List<DashItem>>(jobj["data"]["dash"]["audio"].ToString());
-                        var video = videos.FirstOrDefault(x => x.id == quality.qn && x.codecid == 7);
-                        if (video == null)
-                        {
-                            video = videos.OrderByDescending(x => x.id).FirstOrDefault(x => x.codecid == 7);
-                        }
-                        var audio = audios.Where(x => x.mimeType == "audio/mp4").FirstOrDefault();
-
-                        downloadUrls.Add(new DownloadUrlInfo()
-                        {
-                            Aid = aid,
-                            Cid = cid,
-                            Codecid =7,
-                            Format = "dash",
-                            From = "bilibili_web_api",
-                            Headers = headers,
-                            Length = length,
-                            Order = 0,
-                            QualityInfo = new QualityInfo()
-                            {
-                                Description = quality.description,
-                                Qn = quality.qn
-                            },
-                            DashFileType="video",
-                            Size = 0,
-                            Url = video.baseUrl
-                        });
-                        downloadUrls.Add(new DownloadUrlInfo()
-                        {
-                            Aid = aid,
-                            Cid = cid,
-                            Codecid = 7,
-                            Format = "dash",
-                            From = "bilibili_web_api",
-                            Headers = headers,
-                            Length = length,
-                            Order = 0,
-                            QualityInfo = new QualityInfo()
-                            {
-                                Description = quality.description,
-                                Qn = quality.qn
-                            },
-                            Size = 0,
-                            DashFileType = "audio",
-                            Url = audio.baseUrl
-                        });
-
-
-                    }
-                   
-                    return downloadUrls;
                 }
-                else
+                if (urls.Count == 0)
                 {
-                    return null;
+                    var data = await NativeVideo.PlayAsync(aid, cid, quality.qn, false);
+                    foreach (var part in data["durl"] as JArray ?? new JArray())
+                    {
+                        var urlsForPart = NativeVideo.Sources(part);
+                        var url = urlsForPart.FirstOrDefault();
+                        if (url == null) throw new InvalidOperationException("下载地址无效");
+                        urls.Add(new DownloadUrlInfo
+                        {
+                            Aid = aid, Cid = cid, Format = (string)data["format"] ?? "mp4", Headers = headers,
+                            From = "bilibili", QualityInfo = new QualityInfo { Qn = (int?)data["quality"] ?? quality.qn, Description = quality.description },
+                            Backups = urlsForPart.Skip(1).ToList(),
+                            Url = url, Size = (long?)part["size"] ?? 0, Length = (long?)part["length"] ?? 0,
+                            Order = (int?)part["order"] ?? urls.Count + 1
+                        });
+                    }
                 }
-
+                return new ReturnModel<List<DownloadUrlInfo>> { success = urls.Count != 0, data = urls,
+                    message = urls.Count == 0 ? "该视频没有可用的下载地址" : "" };
             }
             catch (Exception ex)
             {
-                return null;
+                return new ReturnModel<List<DownloadUrlInfo>> { success = false, message = ex.Message };
             }
         }
     }
@@ -755,6 +626,7 @@ namespace BiliBili.UWP.Modules
         public int Codecid { get; set; }
         public string Format { get; set; }
         public string From { get; set; }
+        public List<string> Backups { get; set; }
         public string DashFileType { get; set; }
         public IDictionary<string, string> Headers { get; set; }
     }

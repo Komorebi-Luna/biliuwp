@@ -129,6 +129,8 @@ namespace BiliBili.UWP
         /// <param name="par"></param>
         public async static Task<bool> HandelUrl(string url)
         {
+            if (string.IsNullOrWhiteSpace(url)) return false;
+            url = BiliLinks.Resolve(url) ?? url;
             /*
              * 视频
              * https://www.bilibili.com/video/av3905642

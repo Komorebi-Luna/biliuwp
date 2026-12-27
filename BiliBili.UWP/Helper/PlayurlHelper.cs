@@ -641,11 +641,7 @@ namespace BiliBili.UWP.Helper
                 {
                     return biliv1;
                 }
-                var biliplus = await GetBiliPlusUrl(cid, qn, "https://www.bilibili.com/video/av" + aid + "/", 0);
-                if (biliplus != null)
-                {
-                    return biliplus;
-                }
+                if (!SettingHelper.Get_UseDASH()) return await GetVideoUrlDASH(aid, cid, qn);
                 return null;
 
             }
@@ -659,60 +655,22 @@ namespace BiliBili.UWP.Helper
         {
             try
             {
-                List<string> urls = new List<string>();
-                //string url = $"https://api.bilibili.com/x/player/playurl?appkey={ApiHelper.AndroidKey.Appkey}&avid={ aid}&cid={cid}&qn={qn}&type=&otype=json&fnver=0&fnval=16";
-
-                string url = $"https://api.bilibili.com/x/player/playurl?avid={aid}&cid={cid}&qn={qn}&type=&otype=json&fourk=1&fnver=0&fnval=16&appkey={ ApiHelper.WebVideoKey.Appkey}";
-                //url += "&sign=" + ApiHelper.GetSign(url, ApiHelper.WebVideoKey);
-                if (ApiHelper.IsLogin())
+                var data = await NativeVideo.PlayAsync(aid, cid, qn, true);
+                var video = NativeVideo.Video(data, qn, SettingHelper.Get_DASHUseHEVC())?.ToObject<DashItem>();
+                var audio = NativeVideo.Audio(data)?.ToObject<DashItem>();
+                if (video?.SegmentBase == null || audio?.SegmentBase == null) return null;
+                var source = await CreateAdaptiveMediaSource(video, audio);
+                if (source == null) return null;
+                return new ReturnPlayModel
                 {
-                    url += $"&access_key={ApiHelper.access_key}&mid={ApiHelper.GetUserId()}";
-                }
-                url = ApiHelper.GetSignWithUrl(url, ApiHelper.WebVideoKey);
-                string re = await WebClientClass.GetResults(new Uri(url));
-                JObject obj = JObject.Parse(re);
-                if (obj["code"].ToInt32() == 0)
-                {
-                    if (obj["data"]["dash"] != null)
-                    {
-                        int codecid = 7;
-                        if (SettingHelper.Get_DASHUseHEVC())
-                        {
-                            codecid = 12;
-                        }
-                        var videos = Newtonsoft.Json.JsonConvert.DeserializeObject<List<DashItem>>(obj["data"]["dash"]["video"].ToString());
-                        var audios = Newtonsoft.Json.JsonConvert.DeserializeObject<List<DashItem>>(obj["data"]["dash"]["audio"].ToString());
-                        var video = videos.FirstOrDefault(x => x.id == qn && x.codecid == codecid);
-                        if (video == null && codecid == 12)
-                        {
-                            codecid = 7;
-                            video = videos.FirstOrDefault(x => x.id == qn && x.codecid == codecid);
-                        }
-                        if (video == null)
-                        {
-                            video = videos.OrderByDescending(x => x.id).FirstOrDefault(x => x.codecid == 7);
-                        }
-                        var audio = audios.Where(x => x.mimeType == "audio/mp4").FirstOrDefault();
-
-                        return new ReturnPlayModel()
-                        {
-                            usePlayMode = UsePlayMode.Dash,
-                            mediaSource = await CreateAdaptiveMediaSource(video, audio),
-                            from = "bilibili_dash_" + codecid
-                        };
-                    }
-                    else
-                    {
-                        return null;
-                    }
-                }
-                else
-                {
-                    return null;
-                }
+                    usePlayMode = UsePlayMode.Dash,
+                    mediaSource = source,
+                    from = "bilibili_dash_" + video.codecid
+                };
             }
             catch (Exception ex)
             {
+                LogHelper.WriteLog("DASH 加载失败", LogType.ERROR, ex);
                 return null;
             }
         }
@@ -721,42 +679,31 @@ namespace BiliBili.UWP.Helper
         {
             try
             {
-                List<string> urls = new List<string>();
-                string url = $"https://api.bilibili.com/x/player/playurl?avid={aid}&cid={cid}&qn={qn}&type=&otype=json&appkey={ApiHelper.WebVideoKey.Appkey}";
-                url += "&sign=" + ApiHelper.GetSign(url, ApiHelper.WebVideoKey);
-                string re = await WebClientClass.GetResults(new Uri(url));
-                FlvPlyaerUrlModel m = JsonConvert.DeserializeObject<FlvPlyaerUrlModel>(re);
-                if (m.code == 0)
+                var data = await NativeVideo.PlayAsync(aid, cid, qn, false);
+                var segments = data["durl"] as JArray;
+                if (segments == null || segments.Count == 0) return null;
+                var urls = new List<string>();
+                var playList = new SYEngine.Playlist(SYEngine.PlaylistTypes.NetworkHttp);
+                foreach (var segment in segments)
                 {
-                    var playList = new SYEngine.Playlist(SYEngine.PlaylistTypes.NetworkHttp);
-                    foreach (var item in m.data.durl)
-                    {
-                        urls.Add(item.url);
-                        playList.Append(item.url, 0, item.length / 1000);
-                    }
-                    playList.NetworkConfigs = CreatePlaylistNetworkConfigs("https://www.bilibili.com/video/av" + aid + "/");
-
-                    return new ReturnPlayModel()
-                    {
-                        usePlayMode = UsePlayMode.SYEngine,
-                        playlist = playList,
-                        urls = urls,
-                        from = "bilibili"
-                    };
+                    var url = NativeVideo.Secure((string)segment["url"]);
+                    if (url == null) return null;
+                    urls.Add(url);
+                    playList.Append(url, 0, ((long?)segment["length"] ?? 0) / 1000);
                 }
-                else
+                playList.NetworkConfigs = CreatePlaylistNetworkConfigs(NativeVideo.Origin + "video/av" + aid + "/");
+                return new ReturnPlayModel
                 {
-                    return null;
-                }
+                    usePlayMode = UsePlayMode.SYEngine, playlist = playList,
+                    urls = urls, from = "bilibili"
+                };
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                LogHelper.WriteLog("MP4 加载失败", LogType.ERROR, ex);
                 return null;
             }
-
-
         }
-
 
         /// <summary>
         /// 读取搜狐源的播放地址
@@ -886,61 +833,34 @@ namespace BiliBili.UWP.Helper
 
         public static async Task<List<QualityModel>> GetVideoQualities(PlayerModel model, bool down = false)
         {
-            List<QualityModel> qualities = new List<QualityModel>();
             try
             {
-                var qn = 64;
-
-                string url = $"https://api.bilibili.com/x/player/playurl?avid={model.Aid}&cid={model.Mid}&qn={qn}&type=&otype=json&appkey={ ApiHelper.WebVideoKey.Appkey}";
-                if ((!down && SettingHelper.Get_UseDASH()) || (down && !SettingHelper.Get_DownFLV()))
+                bool dash = down ? !SettingHelper.Get_DownFLV() : SettingHelper.Get_UseDASH();
+                var data = await NativeVideo.PlayAsync(model.Aid, model.Mid, 80, dash);
+                var options = new Dictionary<int, string>();
+                var ids = data["accept_quality"] as JArray;
+                var labels = data["accept_description"] as JArray;
+                if (ids != null && labels != null)
+                    for (int i = 0; i < Math.Min(ids.Count, labels.Count); i++)
+                        options[(int)ids[i]] = (string)labels[i];
+                var available = new HashSet<int>();
+                if (data["dash"]?["video"] is JArray tracks)
+                    foreach (var t in tracks)
+                        if ((int?)t["codecid"] == 7 || (!down && SettingHelper.Get_DASHUseHEVC() && (int?)t["codecid"] == 12))
+                            available.Add((int)t["id"]);
+                if (available.Count == 0 && data["quality"] != null) available.Add((int)data["quality"]);
+                if (available.Count == 0) return GetDefaultQualities();
+                return available.OrderBy(x => x).Select(q => new QualityModel
                 {
-                    url += "&fourk=1&fnver=0&fnval=16";
-                }
-                if (ApiHelper.IsLogin())
-                {
-                    url += $"&access_key={ApiHelper.access_key}&mid={ApiHelper.GetUserId()}";
-                }
-                url += "&sign=" + ApiHelper.GetSign(url, ApiHelper.WebVideoKey);
-                string re = await WebClientClass.GetResults(new Uri(url));
-
-                //var mc = Regex.FlvPlyaerUrlModel(re, @"<length>(.*?)</length>.*?<size>(.*?)</size>.*?<url><!\[CDATA\[(.*?)\]\]></url>", RegexOptions.Singleline);
-                FlvPlyaerUrlModel m = JsonConvert.DeserializeObject<FlvPlyaerUrlModel>(re);
-
-                foreach (var item in m.data.accept_description)
-                {
-                    qualities.Add(new QualityModel()
-                    {
-                        description = item,
-                        qn = m.data.accept_quality[m.data.accept_description.IndexOf(item)]
-                    });
-                }
-                qualities = qualities.OrderBy(x => x.qn).ToList();
-                if (!ApiHelper.IsLogin())
-                {
-                    qualities = qualities.Where(x => x.qn <= 32).ToList();
-                    foreach (var item in qualities)
-                    {
-                        item.description += "(登录享受更多清晰度)";
-                    }
-                }
-                else
-                {
-                    if (!SettingHelper.Get_UserIsVip())
-                    {
-                        qualities = qualities.Where(x => x.qn != 74 && x.qn <= 80).ToList();
-                    }
-                }
-                return qualities;
+                    qn = q, description = options.ContainsKey(q) ? options[q] : "清晰度 " + q
+                }).ToList();
             }
             catch (Exception ex)
             {
-
+                LogHelper.WriteLog("获取画质失败", LogType.ERROR, ex);
                 return GetDefaultQualities();
             }
-
-
         }
-
 
         public static async Task<List<QualityModel>> GetAnimeQualities(PlayerModel model)
         {
@@ -1094,7 +1014,7 @@ namespace BiliBili.UWP.Helper
             {
                 HttpClient httpClient = new HttpClient();
                 httpClient.DefaultRequestHeaders.Referer = new Uri("https://www.bilibili.com");
-                httpClient.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/69.0.3497.100 Safari/537.36");
+                httpClient.DefaultRequestHeaders.UserAgent.ParseAdd(NativeVideo.Agent);
                 var mpdStr = $@"<MPD xmlns=""urn:mpeg:DASH:schema:MPD:2011""  profiles=""urn:mpeg:dash:profile:isoff-on-demand:2011"" type=""static"">
   <Period  start=""PT0S"">
     <AdaptationSet>
@@ -1119,9 +1039,13 @@ namespace BiliBili.UWP.Helper
 </MPD>
 ";
 
-                var stream = new MemoryStream(Encoding.UTF8.GetBytes(mpdStr)).AsInputStream();
+                var manifest = System.Xml.Linq.XDocument.Parse(mpdStr);
+                var bases = manifest.Descendants().Where(n => n.Name.LocalName == "BaseURL").ToList();
+                bases[0].Value = video.baseUrl;
+                bases[1].Value = audio.baseUrl;
+                var stream = new MemoryStream(Encoding.UTF8.GetBytes(manifest.ToString())).AsInputStream();
                 var soure = await AdaptiveMediaSource.CreateFromStreamAsync(stream, new Uri(video.baseUrl), "application/dash+xml", httpClient);
-                var s = soure.Status;
+                if (soure.Status != AdaptiveMediaSourceCreationStatus.Success || soure.MediaSource == null) return null;
                 soure.MediaSource.DownloadRequested += (sender, args) =>
                 {
                     if (args.ResourceContentType == "audio/mp4")

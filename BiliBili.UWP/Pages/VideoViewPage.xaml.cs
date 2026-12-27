@@ -78,7 +78,7 @@ namespace BiliBili.UWP.Pages
 
             error.Visibility = Visibility.Collapsed;
             var _id = (e.Parameter as object[])[0].ToString();
-            if (int.TryParse(_id, out var aid))
+            if (long.TryParse(_id, out var aid))
             {
                 txt_Header.Text = $"AV{_id}";
                 _aid = _id;
@@ -86,7 +86,7 @@ namespace BiliBili.UWP.Pages
             }
             else
             {
-                if (_id.Substring(0, 2).ToUpper() != "BV")
+                if (!_id.StartsWith("BV", StringComparison.OrdinalIgnoreCase))
                 {
                     _id = "BV" + _id;
                 }
@@ -110,6 +110,17 @@ namespace BiliBili.UWP.Pages
 
 
 
+        private async Task LoadRelatedAsync(VideoInfoModels model)
+        {
+            try
+            {
+                var related = await NativeVideo.RelatedAsync(model.aid);
+                if (ReferenceEquals(DataContext, model))
+                    list_About.ItemsSource = related.ToObject<List<relatesModel>>();
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex.Message); }
+        }
+
         private async Task LoadVideo()
         {
             try
@@ -119,24 +130,10 @@ namespace BiliBili.UWP.Pages
                 isMovie = false;
                 tag.Children.Clear();
                 pr_Load.Visibility = Visibility.Visible;
-                string uri = $"https://app.bilibili.com/x/v2/view?access_key={ ApiHelper.access_key }&{(isBVID ? $"bvid={_bvid}" : $"aid={_aid}") }&appkey={ApiHelper.AndroidKey.Appkey}&build={ApiHelper.build}&mobi_app=android&plat=0&platform=android&ts={ApiHelper.GetTimeSpan}";
-                uri += "&sign=" + ApiHelper.GetSign(uri);
-                string results = await WebClientClass.GetResults(new Uri(uri));
-
-                VideoInfoModels m = JsonConvert.DeserializeObject<VideoInfoModels>(results);
-
-                if (m.code == -404 || m.code == -403)
-                {
-                    string re2 = await WebClientClass.GetResults(new Uri("https://www.biliplus.com/api/view?id=" + _aid + "&access_key=" + ApiHelper.access_key));
-
-                    JObject obj = JObject.Parse(re2);
-                    if (obj["code"] == null)
-                    {
-                        m.code = 0;
-                        m.data = JsonConvert.DeserializeObject<VideoInfoModels>(obj["v2_app_api"].ToString());
-                    }
-                }
-
+                var detail = await NativeVideo.DetailAsync(_aid, isBVID ? _bvid : null);
+                var m = new VideoInfoModels { data = detail.ToObject<VideoInfoModels>() };
+                if (m.data == null || m.data.pages == null || m.data.pages.Count == 0)
+                    throw new InvalidOperationException("视频没有可播放的分集");
 
                 if (m.code == 0)
                 {
@@ -195,7 +192,7 @@ namespace BiliBili.UWP.Pages
                     }
                     //m.data.pages
                     gv_Play.SelectedIndex = 0;
-                    if (m.data.req_user != null && m.data.req_user.attention != 1)
+                    if (m.data.req_user?.attention != 1)
                     {
                         btn_AttUp.Visibility = Visibility.Visible;
                         btn_CancelAttUp.Visibility = Visibility.Collapsed;
@@ -251,6 +248,7 @@ namespace BiliBili.UWP.Pages
                     {
                         list_About.ItemsSource = m.data.relates;
                     }
+                    else _ = LoadRelatedAsync(m.data);
 
                     if (m.data.tag != null)
                     {
@@ -279,7 +277,7 @@ namespace BiliBili.UWP.Pages
                         {
                             Aid = _aid,
                             Mid = m.data.pages[0].cid.ToString()
-                        });
+                        }, true);
                         cb_Qu.ItemsSource = qualitys.OrderByDescending(x => x.qn).ToList();
                         if (qualitys.Count != 0)
                         {
@@ -361,7 +359,8 @@ namespace BiliBili.UWP.Pages
                 else
                 {
                     LogHelper.WriteLog($"加载视频失败{_aid}", LogType.FATAL, ex);
-                    Utils.ShowMessageToast("加载视频失败", 3000);
+                    error.Visibility = Visibility.Visible;
+                    txt_error.Text = "加载视频失败，请重试。 " + ex.Message;
                 }
 
             }
@@ -740,6 +739,11 @@ namespace BiliBili.UWP.Pages
                 Utils.ShowMessageToast("互动视频不支持下载");
                 return;
             }
+            if ((DataContext as VideoInfoModels)?.rights?.download == 0)
+            {
+                Utils.ShowMessageToast("该视频未开放离线下载");
+                return;
+            }
             if (cb_Qu.Items.Count == 0)
             {
                 Utils.ShowMessageToast("视频无法下载");
@@ -781,9 +785,9 @@ namespace BiliBili.UWP.Pages
             }
             var info = gv_Play.SelectedItem as pagesModel;
 
-            int i = 1;
+            int queued = 0;
             pr_Load.Visibility = Visibility.Visible;
-            foreach (pagesModel item in gv_Play.SelectedItems)
+            foreach (pagesModel item in gv_Play.SelectedItems.Cast<pagesModel>().ToList())
             {
                 if (item.IsDowned == Visibility.Collapsed)
                 {
@@ -794,7 +798,7 @@ namespace BiliBili.UWP.Pages
                         await new MessageDialog($"{m.page} {m.part}读取下载地址失败,已跳过").ShowAsync();
                         continue;
                     }
-                    await DownloadHelper2.CreateDownload(new DownloadTaskModel()
+                    if (await DownloadHelper2.CreateDownload(new DownloadTaskModel()
                     {
                         downloadMode = DownloadMode.Video,
                         avid = _aid,
@@ -805,13 +809,12 @@ namespace BiliBili.UWP.Pages
                         quality = cb_Qu.SelectedIndex + 1,
                         title = (this.DataContext as VideoInfoModels).title,
                         is_dash = downloadUrl.data[0].Format == "dash"
-                    }, downloadUrl.data);
+                    }, downloadUrl.data)) queued++;
                 }
-                i++;
 
             }
 
-            Utils.ShowMessageToast("已经将任务添加到下载列表", 3000);
+            Utils.ShowMessageToast(queued > 0 ? $"已将 {queued} 个任务添加到下载列表" : "未添加新任务", 3000);
             gv_Play.SelectionMode = ListViewSelectionMode.None;
             gv_Play.IsItemClickEnabled = true;
             Down_ComBar.Visibility = Visibility.Collapsed;

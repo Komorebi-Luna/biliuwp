@@ -689,6 +689,7 @@ namespace BiliBili.UWP.Pages
                 // mediaElement.Source = null;
 
                 mediaPlayer = null;
+                mediaPlayer_audio?.Dispose();
                 mediaPlayer_audio = null;
                 //danmu.ClearAll();
                 DisplayInformation.AutoRotationPreferences = DisplayOrientations.None;
@@ -1093,6 +1094,7 @@ namespace BiliBili.UWP.Pages
                 MTC.ShowDanmakuBtn = Visibility.Visible;
                 //btn_Open_CloseDanmu.Visibility = Visibility.Visible;
                 cb_Quity.Visibility = Visibility.Visible;
+                mediaPlayer_audio?.Dispose();
                 mediaPlayer_audio = null;
                 pr.Text = "正在初始化播放器...";
                 AddLog("正在初始化播放器...");
@@ -1112,7 +1114,14 @@ namespace BiliBili.UWP.Pages
                         pr.Text = "填充弹幕中...";
                         AddLog("开始填充弹幕...");
 
-                        DanMuPool = await danmakuParse.ParseBiliBili(Convert.ToInt64(playNow.Mid));
+                        DanMuPool = null;
+                        try
+                        {
+                            var danmaku = danmakuParse.ParseBiliBili(Convert.ToInt64(playNow.Mid));
+                            if (await Task.WhenAny(danmaku, Task.Delay(4000)) == danmaku)
+                                DanMuPool = await danmaku;
+                        }
+                        catch (Exception) { AddLog("弹幕暂不可用，继续播放"); }
 
                         pr.Text = "开始读取视频...";
                         AddLog(string.Format("开始读取视频{0}-{1}-{2}...", "anime", playNow.banId, playNow.Mid));
@@ -1150,10 +1159,18 @@ namespace BiliBili.UWP.Pages
 
                         pr.Text = "填充弹幕中...";
                         AddLog("开始填充弹幕...");
-                        DanMuPool = await danmakuParse.ParseBiliBili(Convert.ToInt64(playNow.Mid));
+                        DanMuPool = null;
+                        try
+                        {
+                            var danmaku = danmakuParse.ParseBiliBili(Convert.ToInt64(playNow.Mid));
+                            if (await Task.WhenAny(danmaku, Task.Delay(4000)) == danmaku)
+                                DanMuPool = await danmaku;
+                        }
+                        catch (Exception) { AddLog("弹幕暂不可用，继续播放"); }
                         pr.Text = "加载视频中...";
                         AddLog(string.Format("开始读取视频{0}-{1}-{2}...", "video", playNow.Aid, playNow.Mid));
                         var ss = await PlayurlHelper.GetVideoUrl(playNow.Aid, playNow.Mid, (cb_Quity.SelectedItem as QualityModel).qn);
+                        if (ss == null) throw new InvalidOperationException("当前画质无可用视频流");
                         txt_site.Text = ss.from;
 
                         if (ss.usePlayMode == UsePlayMode.System)
@@ -1180,7 +1197,14 @@ namespace BiliBili.UWP.Pages
 
                         pr.Text = "填充弹幕中...";
                         AddLog("开始填充弹幕...");
-                        DanMuPool = await danmakuParse.ParseBiliBili(Convert.ToInt64(playNow.Mid));
+                        DanMuPool = null;
+                        try
+                        {
+                            var danmaku = danmakuParse.ParseBiliBili(Convert.ToInt64(playNow.Mid));
+                            if (await Task.WhenAny(danmaku, Task.Delay(4000)) == danmaku)
+                                DanMuPool = await danmaku;
+                        }
+                        catch (Exception) { AddLog("弹幕暂不可用，继续播放"); }
                         pr.Text = "加载视频中...";
                         AddLog(string.Format("开始读取视频{0}-{1}...", "sohu", playNow.Mid));
                         mediaPlayer.Source = MediaSource.CreateFromUri(new Uri(await PlayurlHelper.GetSoHuPlayInfo(playNow.rich_vid, cb_Quity.SelectedIndex + 1)));
@@ -1213,8 +1237,15 @@ namespace BiliBili.UWP.Pages
 
                 AddLog("读取是否包含字幕");
                 MTC.HideLog();
-                var hasSub = await PlayurlHelper.GetHasSubTitle(playNow.Aid, playNow.Mid);
-                LaodSubTitleMenu(hasSub);
+                if (playNow.Mode != PlayMode.Local && playNow.Mode != PlayMode.FormLocal)
+                {
+                    try
+                    {
+                        var hasSub = await PlayurlHelper.GetHasSubTitle(playNow.Aid, playNow.Mid);
+                        if (hasSub != null) LaodSubTitleMenu(hasSub);
+                    }
+                    catch (Exception) { AddLog("字幕暂不可用"); }
+                }
 
                 //}
                 //else
@@ -1241,11 +1272,13 @@ namespace BiliBili.UWP.Pages
             catch (Exception ex)
             {
                 AddLog("视频播放失败了" + ex.HResult);
-                await new MessageDialog("无法读取到播放地址 ＞﹏＜ \r\n请尝试登录、更换清晰度、开通大会员后再试").ShowAsync();
+                await new MessageDialog(playNow?.Mode == PlayMode.Local
+                    ? "本地缓存播放失败，请检查音视频文件是否完整。 " + ex.Message
+                    : "无法播放当前视频，请检查网络、账号权限或切换画质。 " + ex.Message).ShowAsync();
             }
             finally
             {
-                await ReportHistory(0);
+                if (playNow != null && playNow.Mode != PlayMode.Local && playNow.Mode != PlayMode.FormLocal) await ReportHistory(0);
             }
         }
 
@@ -1416,6 +1449,7 @@ namespace BiliBili.UWP.Pages
                     var ss = await PlayurlHelper.GetVideoUrl(playNow.Aid, playNow.Mid, (cb_Quity.SelectedItem as QualityModel).qn);
                     if (ss != null)
                     {
+                        if (ss == null) throw new InvalidOperationException("当前画质无可用视频流");
                         txt_site.Text = ss.from;
                         if (ss.usePlayMode == UsePlayMode.System && !string.IsNullOrEmpty(ss.url))
                         {
@@ -1527,25 +1561,28 @@ namespace BiliBili.UWP.Pages
             {
                 pr.Text = "填充弹幕中...";
                 AddLog("填充弹幕中...");
-                DanMuPool = await danmakuParse.ParseBiliBili(danmakuFile);
+                try { DanMuPool = await danmakuParse.ParseBiliBili(danmakuFile); }
+                catch (Exception) { DanMuPool = null; AddLog("本地弹幕读取失败"); }
             }
             var video = ls.FirstOrDefault(x => x.Name == "video.m4s");
             if (video != null)
             {
 
                 var audio = ls.FirstOrDefault(x => x.Name == "audio.m4s");
+                if (audio == null) throw new InvalidOperationException("缓存缺少音轨，请重新下载");
                 if (mediaPlayer_audio == null)
                 {
                     mediaPlayer_audio = new MediaPlayer();
                     mediaPlayer_audio.Volume = mediaPlayer.Volume;
-                    mediaPlayer_audio.Source = MediaSource.CreateFromStream(await audio.OpenReadAsync(), audio.ContentType);
+                    mediaPlayer_audio.Source = MediaSource.CreateFromStream(await audio.OpenReadAsync(), "audio/mp4");
                 }
-                mediaElement.MediaPlayer.Source = MediaSource.CreateFromStream(await video.OpenReadAsync(), video.ContentType);
+                mediaElement.MediaPlayer.Source = MediaSource.CreateFromStream(await video.OpenReadAsync(), "video/mp4");
 
             }
             else
             {
-                var paths = ls.Where(x => x.FileType == ".mp4" || x.FileType == ".flv").Select(x => x.Path).ToList();
+                var paths = ls.Where(x => x.FileType == ".mp4" || x.FileType == ".flv").OrderBy(x => x.Name).Select(x => x.Path).ToList();
+                if (paths.Count == 0) throw new InvalidOperationException("未找到完整缓存");
                 if (paths.Count == 1)
                 {
                     var file = await StorageFile.GetFileFromPathAsync(paths[0]);

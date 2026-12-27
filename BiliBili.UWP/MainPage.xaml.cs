@@ -87,7 +87,6 @@ namespace BiliBili.UWP
             MessageCenter.NetworkError += MessageCenter_NetworkError;
             MessageCenter.ShowError += MessageCenter_ShowError;
             SystemNavigationManager.GetForCurrentView().BackRequested += MainPage_BackRequested;
-            DisplayInformation.GetForCurrentView().OrientationChanged += MainPage_OrientationChanged;
             Window.Current.Content.PointerPressed += MainPage_PointerEntered;
 
 
@@ -214,30 +213,6 @@ namespace BiliBili.UWP
         }
 
 
-        private async void MainPage_OrientationChanged(DisplayInformation sender, object args)
-        {
-
-            if (sender.CurrentOrientation == DisplayOrientations.Landscape || sender.CurrentOrientation == DisplayOrientations.LandscapeFlipped || sender.CurrentOrientation == (DisplayOrientations)5)
-            {
-                if (SettingHelper.Get_HideStatus())
-                {
-                    if (Windows.Foundation.Metadata.ApiInformation.IsTypePresent(typeof(StatusBar).ToString()))
-                    {
-                        StatusBar statusBar = Windows.UI.ViewManagement.StatusBar.GetForCurrentView();
-                        await statusBar.HideAsync();
-                    }
-                }
-
-            }
-            else
-            {
-                if (Windows.Foundation.Metadata.ApiInformation.IsTypePresent(typeof(StatusBar).ToString()))
-                {
-                    StatusBar statusBar = Windows.UI.ViewManagement.StatusBar.GetForCurrentView();
-                    await statusBar.ShowAsync();
-                }
-            }
-        }
         Account account;
         bool IsClicks = false;
         private async void MainPage_BackRequested(object sender, BackRequestedEventArgs e)
@@ -687,18 +662,6 @@ namespace BiliBili.UWP
         }
         private void ChangeTitbarColor()
         {
-            if (Windows.Foundation.Metadata.ApiInformation.IsTypePresent("Windows.UI.ViewManagement.StatusBar"))
-            {
-                var applicationView = ApplicationView.GetForCurrentView();
-                applicationView.SetDesiredBoundsMode(ApplicationViewBoundsMode.UseVisible);
-                //StatusBar.GetForCurrentView().HideAsync();
-                StatusBar statusBar = StatusBar.GetForCurrentView();
-
-                statusBar.ForegroundColor = Color.FromArgb(255, 254, 254, 254);
-                statusBar.BackgroundColor = ((SolidColorBrush)grid_Top.Background).Color;
-                statusBar.BackgroundOpacity = 100;
-            }
-
             var titleBar = Windows.UI.ViewManagement.ApplicationView.GetForCurrentView().TitleBar;
             titleBar.BackgroundColor = ((SolidColorBrush)grid_Top.Background).Color;
             titleBar.ForegroundColor = Color.FromArgb(255, 254, 254, 254);//Colors.White纯白用不了。。。

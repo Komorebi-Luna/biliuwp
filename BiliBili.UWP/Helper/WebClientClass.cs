@@ -21,7 +21,6 @@ namespace BiliBili.UWP
         public static async Task<string> GetResults(Uri url)
         {
             HttpBaseProtocolFilter fiter = new HttpBaseProtocolFilter();
-            fiter.IgnorableServerCertificateErrors.Add(Windows.Security.Cryptography.Certificates.ChainValidationResult.Expired);
             using (HttpClient hc = new HttpClient(fiter))
             {
                 //hc.DefaultRequestHeaders.Add("user-agent", $"Mozilla/5.0 BiliDroid/6.1.0 (bbcallen@gmail.com)");
@@ -38,7 +37,6 @@ namespace BiliBili.UWP
         public static async Task<string> GetResults(Uri url,Dictionary<string,string> header)
         {
             HttpBaseProtocolFilter fiter = new HttpBaseProtocolFilter();
-            fiter.IgnorableServerCertificateErrors.Add(Windows.Security.Cryptography.Certificates.ChainValidationResult.Expired);
             using (HttpClient hc = new HttpClient(fiter))
             {
                 foreach (var item in header)
@@ -57,7 +55,6 @@ namespace BiliBili.UWP
         public static async Task<string> GetResults_NoHeader(Uri url)
         {
             HttpBaseProtocolFilter fiter = new HttpBaseProtocolFilter();
-            fiter.IgnorableServerCertificateErrors.Add(Windows.Security.Cryptography.Certificates.ChainValidationResult.Expired);
             using (HttpClient hc = new HttpClient(fiter))
             {
 
@@ -72,7 +69,6 @@ namespace BiliBili.UWP
         {
 
             HttpBaseProtocolFilter fiter = new HttpBaseProtocolFilter();
-            fiter.IgnorableServerCertificateErrors.Add(Windows.Security.Cryptography.Certificates.ChainValidationResult.Expired);
             fiter.AllowAutoRedirect = false;
             using (HttpClient hc = new HttpClient(fiter))
             {
@@ -101,7 +97,6 @@ namespace BiliBili.UWP
             }
 
             HttpBaseProtocolFilter fiter = new HttpBaseProtocolFilter();
-            fiter.IgnorableServerCertificateErrors.Add(Windows.Security.Cryptography.Certificates.ChainValidationResult.Expired);
 
             using (HttpClient hc = new HttpClient(fiter))
             {
@@ -145,7 +140,6 @@ namespace BiliBili.UWP
             try
             {
                 HttpBaseProtocolFilter fiter = new HttpBaseProtocolFilter();
-                fiter.IgnorableServerCertificateErrors.Add(Windows.Security.Cryptography.Certificates.ChainValidationResult.Expired);
 
                 if (url.AbsoluteUri.Contains("oauth2/login")&& sid!="")
                 {
@@ -172,7 +166,6 @@ namespace BiliBili.UWP
             try
             {
                 HttpBaseProtocolFilter fiter = new HttpBaseProtocolFilter();
-                fiter.IgnorableServerCertificateErrors.Add(Windows.Security.Cryptography.Certificates.ChainValidationResult.Expired);
                 using (HttpClient hc = new HttpClient(fiter))
                 {
                   
@@ -192,7 +185,6 @@ namespace BiliBili.UWP
             try
             {
                 HttpBaseProtocolFilter fiter = new HttpBaseProtocolFilter();
-                fiter.IgnorableServerCertificateErrors.Add(Windows.Security.Cryptography.Certificates.ChainValidationResult.Expired);
                 using (HttpClient hc = new HttpClient(fiter))
                 {
                     hc.DefaultRequestHeaders.Referer = new Uri("http://www.bilibili.com/");
@@ -233,9 +225,6 @@ namespace BiliBili.UWP
         {
 
             HttpBaseProtocolFilter fiter = new HttpBaseProtocolFilter();
-            fiter.IgnorableServerCertificateErrors.Add(Windows.Security.Cryptography.Certificates.ChainValidationResult.Expired);
-            //  fiter.IgnorableServerCertificateErrors.Add(Windows.Security.Cryptography.Certificates.ChainValidationResult.InvalidName);
-            // fiter.IgnorableServerCertificateErrors.Add(Windows.Security.Cryptography.Certificates.ChainValidationResult.UnknownCriticalExtension);
             // myClientHandler.ClientCertificateOptions = System.Net.Http.ClientCertificateOption.Automatic;
             //   myClientHandler.AllowAutoRedirect = true;
             //fiter.ServerCredential.
@@ -378,7 +367,6 @@ namespace BiliBili.UWP
         public static async Task<string> GetResultsUTF8Encode(Uri url, IDictionary<string, string> header=null)
         {
             HttpBaseProtocolFilter fiter = new HttpBaseProtocolFilter();
-            fiter.IgnorableServerCertificateErrors.Add(Windows.Security.Cryptography.Certificates.ChainValidationResult.Expired);
 
             using (HttpClient hc = new HttpClient(fiter))
             {
@@ -413,7 +401,6 @@ namespace BiliBili.UWP
             //}
 
             HttpBaseProtocolFilter fiter = new HttpBaseProtocolFilter();
-            fiter.IgnorableServerCertificateErrors.Add(Windows.Security.Cryptography.Certificates.ChainValidationResult.Expired);
             using (HttpClient hc = new HttpClient(fiter))
             {
 

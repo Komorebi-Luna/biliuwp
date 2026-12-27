@@ -125,7 +125,8 @@ namespace BiliBili.UWP.Api
         {
             get
             {
-                return baseUrl + "?" + parameter;
+                return string.IsNullOrEmpty(parameter) ? baseUrl :
+                    baseUrl + (baseUrl.Contains("?") ? "&" : "?") + parameter.TrimStart('?', '&');
             }
         }
     }

@@ -50,40 +50,86 @@ namespace BiliBili.UWP.Helper
         public static BackgroundTransferGroup group = BackgroundTransferGroup.CreateGroup("BILIBILIUWP");//下载组，方便管理
         public List<string> downedList;
         public static List<VideoProcessingDialog> videoProcessingDialogs=new List<VideoProcessingDialog>();
-        public static async Task CreateDownload(DownloadTaskModel m, List<DownloadUrlInfo> downloadUrls)
+        public static async Task<bool> CreateDownload(DownloadTaskModel m, List<DownloadUrlInfo> downloadUrls)
         {
-            //var urls = await PlayurlHelper.GetVideoUrl_Download(m);
-            if (downloadUrls == null || downloadUrls.Count == 0)
-            {
-                await new MessageDialog(m.epTitle + " 无法读取到下载地址").ShowAsync();
-                return;
-                //throw new Exception(m.epTitle + " 无法读取到下载地址");
-            }
+            if (downloadUrls == null || downloadUrls.Count == 0) return false;
             try
             {
                 var folder = await GetCIDFolder(m);
-                await Task.Run(async () =>
+                var active = await BackgroundDownloader.GetCurrentDownloadsForTransferGroupAsync(group);
+                if (active.Any(x => Path.GetDirectoryName(x.ResultFile.Path) == folder.Path))
                 {
-                    await SetVideoInfo(m, folder);
-                    await SetPartInfo(m, folder);
-                    await DownloadDanmu(m.cid, folder);
-                    await DownThumb(m.thumb, await folder.GetParentAsync());
-                });
-                for (int i = 0; i < downloadUrls.Count; i++)
-                {
-                    CreateDown(m, i, downloadUrls[i], folder);
+                    Utils.ShowMessageToast("该分集正在下载");
+                    return false;
                 }
+                await SetVideoInfo(m, folder);
+                await SetPartInfo(m, folder);
+                var jobs = new List<DownloadOperation>();
+                for (int i = 0; i < downloadUrls.Count; i++)
+                    jobs.Add(await CreateDown(m, i, downloadUrls[i], folder));
+                for (int i = 0; i < jobs.Count; i++)
+                    _ = ObserveDownloadAsync(jobs[i], m, i, downloadUrls[i], folder);
+                _ = DownloadDanmu(m.cid, folder);
+                _ = DownThumb(m.thumb, await folder.GetParentAsync());
+                return true;
             }
             catch (Exception ex)
             {
-                await new MessageDialog(ex.Message).ShowAsync();
+                await new MessageDialog("无法创建下载任务：" + ex.Message).ShowAsync();
+                return false;
             }
-
         }
 
-        private static async void CreateDown(DownloadTaskModel m, int index, DownloadUrlInfo url, StorageFolder folder)
+        public static event Action Retrying;
+        private static async Task ObserveDownloadAsync(DownloadOperation operation, DownloadTaskModel task,
+            int index, DownloadUrlInfo info, StorageFolder folder)
         {
+            var backups = new Queue<string>(info.Backups ?? new List<string>());
+            while (true)
+            {
+                try
+                {
+                    var pending = operation.StartAsync();
+                    if (operation.RequestedUri.AbsoluteUri != new Uri(info.Url).AbsoluteUri)
+                        Retrying?.Invoke();
+                    await pending;
+                    var result = operation.GetResponseInformation();
+                    if (result == null || result.StatusCode < 200 || result.StatusCode >= 300 ||
+                        operation.Progress.BytesReceived == 0)
+                        throw new InvalidDataException("下载响应无效");
+                    return;
+                }
+                catch (OperationCanceledException) { return; }
+                catch (Exception ex)
+                {
+                    if (operation.Progress.Status == BackgroundTransferStatus.Canceled) return;
+                    LogHelper.WriteLog("下载失败", LogType.ERROR, ex);
+                    try { await operation.ResultFile.DeleteAsync(); } catch (Exception) { }
+                    if (backups.Count == 0) break;
+                    try
+                    {
+                        operation = await CreateDown(task, index, info, folder, backups.Dequeue());
+                    }
+                    catch (Exception retryError)
+                    {
+                        LogHelper.WriteLog("无法切换下载线路", LogType.ERROR, retryError);
+                        break;
+                    }
+                }
+            }
+            Utils.ShowMessageToast("下载失败，请检查网络和磁盘空间后重试");
+        }
 
+        public static bool HasMediaTracks(IEnumerable<StorageFile> files)
+        {
+            var names = new HashSet<string>(files.Select(f => f.Name), StringComparer.OrdinalIgnoreCase);
+            if (names.Any(n => n.EndsWith(".m4s", StringComparison.OrdinalIgnoreCase)))
+                return names.Contains("video.m4s") && names.Contains("audio.m4s");
+            return names.Count != 0;
+        }
+
+        private static async Task<DownloadOperation> CreateDown(DownloadTaskModel m, int index, DownloadUrlInfo url, StorageFolder folder, string alternate = null)
+        {
             BackgroundDownloader downloader = new BackgroundDownloader();
             foreach (var item in url.Headers)
             {
@@ -108,7 +154,7 @@ namespace BiliBili.UWP.Helper
             //创建视频文件
             var fileName = index.ToString("000");
             var filetype = ".flv";
-            if (url.Url.Contains(".mp4"))
+            if (url.Url.Contains(".mp4") || (url.Format ?? "").Contains("mp4"))
             {
                 filetype = ".mp4";
             }
@@ -119,7 +165,7 @@ namespace BiliBili.UWP.Helper
             }
          
             StorageFile file = await folder.CreateFileAsync(fileName + filetype, CreationCollisionOption.OpenIfExists);
-            DownloadOperation downloadOp = downloader.CreateDownload(new Uri(url.Url), file);
+            DownloadOperation downloadOp = downloader.CreateDownload(new Uri(alternate ?? url.Url), file);
             //设置下载策略
             if (SettingHelper.Get_Use4GDown())
             {
@@ -139,15 +185,7 @@ namespace BiliBili.UWP.Helper
                 title = m.title,
                 mode = (m.downloadMode == DownloadMode.Anime) ? "anime" : "video"
             });
-            try
-            {
-                await downloadOp.StartAsync();
-            }
-            catch (Exception)
-            {
-            }
-
-
+            return downloadOp;
         }
 
         private static async Task DownloadDanmu(string cid, StorageFolder folder)
@@ -315,8 +353,9 @@ namespace BiliBili.UWP.Helper
 
                 await FileIO.WriteTextAsync(file, infoJson);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                throw new IOException("无法写入下载信息", ex);
             }
 
         }
@@ -325,14 +364,7 @@ namespace BiliBili.UWP.Helper
             try
             {
                 StorageFile file = null;
-                if (await ExistsFile(folder.Path + @"/info.json"))
-                {
-                    return;
-                }
-                else
-                {
-                    file = await folder.CreateFileAsync("info.json", CreationCollisionOption.OpenIfExists);
-                }
+                file = await folder.CreateFileAsync("info.json", CreationCollisionOption.ReplaceExisting);
                 DownloadPartnInfoModel downloadVideonInfoModel = new DownloadPartnInfoModel()
                 {
                     index = m.epIndex,
@@ -347,8 +379,9 @@ namespace BiliBili.UWP.Helper
 
                 await FileIO.WriteTextAsync(file, infoJson);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                throw new IOException("无法写入下载信息", ex);
             }
 
         }
@@ -450,9 +483,10 @@ namespace BiliBili.UWP.Helper
         public static async Task LoadDowned()
         {
             Dictionary<string, string> valuePairs = new Dictionary<string, string>();
-            var folder = await DownloadHelper2.GetDownloadFolder();
+            StorageFolder folder;
             try
             {
+                folder = await DownloadHelper2.GetDownloadFolder();
 
                 foreach (var item in await folder.GetFoldersAsync())
                 {
@@ -485,7 +519,7 @@ namespace BiliBili.UWP.Helper
 
                                 var flag = false;
                                 var files = (await item1.GetFilesAsync()).Where(x => x.FileType == ".mp4" || x.FileType == ".flv" || x.FileType == ".m4s");
-                                if (files.Count() != 0)
+                                if (HasMediaTracks(files))
                                 {
                                     //DownloadHelper2.GetFileSize(x.Path).Result
                                     foreach (var subfile in files)
@@ -498,7 +532,7 @@ namespace BiliBili.UWP.Helper
                                     }
                                     if (flag)
                                     {
-                                        break;
+                                        continue;
                                     }
                                     var file1 = await item1.GetFileAsync("info.json");
                                     var data1 = await FileIO.ReadTextAsync(file1);

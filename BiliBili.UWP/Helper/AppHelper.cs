@@ -84,8 +84,10 @@ namespace BiliBili.UWP.Helper
         {
             return verStr.Split('/')[0];
         }
-        public static string verStr = string.Format(@"Ver {0} 2020-12-14
-01、修复一些小问题
+        public static string verStr = string.Format(@"Ver {0}  UWP 修复版
+01、适配 Windows 10 1809 及以上版本和 Windows 11
+02、更新首页、视频详情、原生播放和离线下载
+03、下载失败时尝试切换备用线路
 
 /Ver 3.9.99&3.9.100 2020-11-19
 01、修复一些小问题

@@ -55,34 +55,9 @@ namespace BiliBili.UWP.Modules.Home
             try
             {
                 Loading = true;
-                var result = await hotAPI.Popular("0","").Request();
-                if (result.status)
-                {
-                    var data = result.GetJObject();
-                    if (data["code"].ToInt32() == 0)
-                    {
-                        if (TopItems == null)
-                        {
-                            TopItems = JsonConvert.DeserializeObject<List<HotTopItemModel>>(data["config"]["top_items"].ToString());
-                        }
-
-                        var items = JsonConvert.DeserializeObject<List<HotDataItemModel>>(data["data"].ToString());
-                        for (int i = items.Count - 1; i >= 0; i--)
-                        {
-                            if (items[i].card_goto != "av")
-                                items.Remove(items[i]);
-                        }
-                        Items = new IncrementalLoadingCollection<HotItemSource, HotDataItemModel>(new HotItemSource(items));
-                    }
-                    else
-                    {
-                        Utils.ShowMessageToast(data["message"].ToString());
-                    }
-                }
-                else
-                {
-                    Utils.ShowMessageToast(result.message);
-                }
+                var cards = await NativeVideo.FeedAsync(true, 1);
+                var items = cards.Select(c => c.ToObject<HotDataItemModel>()).ToList();
+                Items = new IncrementalLoadingCollection<HotItemSource, HotDataItemModel>(new HotItemSource(items));
             }
             catch (Exception ex)
             {
@@ -111,73 +86,30 @@ namespace BiliBili.UWP.Modules.Home
             {
                 return;
             }
-            await Items.LoadMoreItemsAsync(20);
+            if (Items != null) await Items.LoadMoreItemsAsync(20);
         }
     }
 
     public class HotItemSource : IIncrementalSource<HotDataItemModel>
     {
-        readonly Api.Home.HotAPI hotAPI;
-        public HotItemSource(List<HotDataItemModel> items)
-        {
-            hotAPI = new Api.Home.HotAPI();
-            last_idx = items.LastOrDefault().idx ?? "0";
-            last_param = items.LastOrDefault()?.param ?? "";
-            this.hot_items = items;
-        }
-        string last_idx = "0";
-        string last_param = "0";
-        List<HotDataItemModel> hot_items;
-        public async Task<List<HotDataItemModel>> GetHot()
-        {
-            try
-            {
-
-                var result = await hotAPI.Popular(last_idx, last_param).Request();
-                if (result.status)
-                {
-                    var data = result.GetJObject();
-                    if (data["code"].ToInt32() == 0)
-                    {
-                        var items = JsonConvert.DeserializeObject<List<HotDataItemModel>>(data["data"].ToString());
-                        for (int i = items.Count - 1; i >= 0; i--)
-                        {
-                            if (items[i].card_goto != "av")
-                                items.Remove(items[i]);
-                        }
-                        last_idx = items.LastOrDefault()?.idx ?? "0";
-                        last_param = items.LastOrDefault()?.param ?? "";
-                        return items;
-                    }
-                    else
-                    {
-                        Utils.ShowMessageToast(data["message"].ToString());
-                        return new List<HotDataItemModel>();
-                    }
-                }
-                else
-                {
-                    Utils.ShowMessageToast(result.message);
-                    return new List<HotDataItemModel>();
-                }
-            }
-            catch (Exception ex)
-            {
-                LogHelper.WriteLog("加载首页推荐信息失败", LogType.ERROR, ex);
-                Utils.ShowMessageToast("加载首页推荐信息失败");
-                return new List<HotDataItemModel>();
-            }
-
-        }
-      
-
+        readonly List<HotDataItemModel> hot_items;
+        public HotItemSource(List<HotDataItemModel> items) { hot_items = items; }
         public async Task<IEnumerable<HotDataItemModel>> GetPagedItemsAsync(int pageIndex, int pageSize, CancellationToken cancellationToken = default)
         {
             if (pageIndex == 0)
             {
                 return hot_items;
             }
-            return await GetHot();
+            try
+            {
+                var cards = await NativeVideo.FeedAsync(true, pageIndex + 1);
+                return cards.Select(c => c.ToObject<HotDataItemModel>()).ToList();
+            }
+            catch (Exception ex)
+            {
+                LogHelper.WriteLog("热门加载失败", LogType.ERROR, ex);
+                return new List<HotDataItemModel>();
+            }
         }
     }
 

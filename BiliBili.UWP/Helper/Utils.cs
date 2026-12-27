@@ -70,7 +70,7 @@ namespace BiliBili.UWP
 
         public static void ReadB(this Stream stream, byte[] buffer, int offset, int count)
         {
-            if (offset + count > buffer.Length)
+            if (offset < 0 || count < 0 || offset > buffer.Length - count)
                 throw new ArgumentException();
             var read = 0;
             while (read < count)
@@ -78,7 +78,7 @@ namespace BiliBili.UWP
                 var available = stream.Read(buffer, offset, count - read);
                 if (available == 0)
                 {
-                   // throw new ObjectDisposedException(null);
+                    throw new EndOfStreamException();
                 }
                 read += available;
                 offset += available;

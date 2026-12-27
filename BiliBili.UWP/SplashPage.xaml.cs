@@ -43,15 +43,6 @@ namespace BiliBili.UWP
         {
             this.InitializeComponent();
             var bg = new Color() { R = 233, G = 233, B = 233 };
-            if (Windows.Foundation.Metadata.ApiInformation.IsTypePresent("Windows.UI.ViewManagement.StatusBar"))
-            {
-                // StatusBar.GetForCurrentView().HideAsync();
-                StatusBar statusBar = StatusBar.GetForCurrentView();
-                statusBar.ForegroundColor = Colors.Black;
-                statusBar.BackgroundColor = bg;
-                statusBar.BackgroundOpacity = 100;
-            }
-
             var titleBar = Windows.UI.ViewManagement.ApplicationView.GetForCurrentView().TitleBar;
             titleBar.BackgroundColor = bg;
             titleBar.ForegroundColor = Colors.Black;//Colors.White纯白用不了。。。
