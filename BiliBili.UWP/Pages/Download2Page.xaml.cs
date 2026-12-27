@@ -963,6 +963,8 @@ namespace BiliBili.UWP.Pages
 
     public class PartDiaplayModel
     {
+        public int quality { get; set; }
+        public string cacheLabel => ClientData8.CacheLabel(quality, SettingHelper.QualityStyle);
         public string id { get; set; }
 
         public string cid { get; set; }

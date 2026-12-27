@@ -247,7 +247,11 @@
                                                             <ColumnDefinition/>
                                                             <ColumnDefinition Width="Auto"/>
                                                         </Grid.ColumnDefinitions>
-                                                        <TextBlock Padding="8 0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding eptitle}"></TextBlock>
+                                                        <Grid Margin="8 0">
+                                                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                            <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding eptitle}"/>
+                                                            <TextBlock VerticalAlignment="Center" Margin="8 0 0 0" Grid.Column="1" Text="{Binding cacheLabel}" FontSize="12" Opacity="0.8"/>
+                                                        </Grid>
                                                         <AppBarButton Grid.Column="1"  Width="48" Height="48" Icon="More" Flyout="{StaticResource menu}"></AppBarButton>
                                                     </Grid>
 

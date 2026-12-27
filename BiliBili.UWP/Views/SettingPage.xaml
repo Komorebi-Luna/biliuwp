@@ -267,6 +267,18 @@
                                 <TextBlock Foreground="Gray" VerticalAlignment="Center">空间动态使用淡背景</TextBlock>
                                 <ToggleSwitch x:Name="sw_SpaceBackground" Toggled="sw_SpaceBackground_Toggled" HorizontalAlignment="Right" Margin="10 0" Width="68"/>
                             </Grid>
+                            <Grid Margin="0 6 0 0">
+                                <TextBlock Foreground="Gray" VerticalAlignment="Center" Margin="0 0 82 0" TextWrapping="Wrap">空间双列使用大封面（等比放大）</TextBlock>
+                                <ToggleSwitch x:Name="sw_LargeFeedCards" Toggled="LayoutOption_Toggled" HorizontalAlignment="Right" Margin="10 0" Width="68"/>
+                            </Grid>
+                            <Grid Margin="0 6 0 0">
+                                <TextBlock Foreground="Gray" VerticalAlignment="Center" Margin="0 0 82 0" TextWrapping="Wrap">空间动态使用上方自定义背景图</TextBlock>
+                                <ToggleSwitch x:Name="sw_UseLocalSpaceArt" Toggled="LayoutOption_Toggled" HorizontalAlignment="Right" Margin="10 0" Width="68"/>
+                            </Grid>
+                            <Grid Margin="0 6 0 0">
+                                <TextBlock Foreground="Gray" VerticalAlignment="Center" Margin="0 0 82 0" TextWrapping="Wrap">快速导航右下角插画</TextBlock>
+                                <ToggleSwitch x:Name="sw_QuickArt" Toggled="LayoutOption_Toggled" HorizontalAlignment="Right" Margin="10 0" Width="68"/>
+                            </Grid>
                             <Grid Margin="0 10 0 0">
                                 <TextBlock Foreground="Gray" VerticalAlignment="Center">PC页面显示刷新按钮(重载页面生效)</TextBlock>
                                 <ToggleSwitch  x:Name="sw_RefreshButton" Toggled="sw_RefreshButton_Toggled" HorizontalAlignment="Right"  Margin="10 0" Width="68"></ToggleSwitch>
@@ -363,15 +375,8 @@
                             </Grid>
                             <Grid Margin="0 10 0 0">
                                 <TextBlock Foreground="Gray" VerticalAlignment="Center">默认播放倍速</TextBlock>
-                                <ComboBox x:Name="sw_Playback" SelectionChanged="sw_Playback_SelectionChanged" Margin="2 0" HorizontalAlignment="Right"  Grid.Column="0"  VerticalAlignment="Center" Background="#00424959"  BorderThickness="0"  >
-                                    <ComboBox.Items>
-                                        <ComboBoxItem Content="1.0"/>
-                                        <ComboBoxItem Content="0.5"/>
-                                        <ComboBoxItem Content="1.5"/>
-                                        <ComboBoxItem Content="2.0"/>
-                                    </ComboBox.Items>
-                                </ComboBox>
-
+                                <TextBlock HorizontalAlignment="Right" Margin="0 0 8 0"><Run Text="{Binding Value,ElementName=sw_Playback}"/> 倍</TextBlock>
+                                <Slider x:Name="sw_Playback" Margin="0 26 0 0" Minimum="0.5" Maximum="4" StepFrequency="0.05" SmallChange="0.05" LargeChange="0.5" Value="1" ValueChanged="DefaultRate_Changed"/>
                             </Grid>
                           
                             <TextBlock FontSize="16" Margin="0 10 0 0">播放选项</TextBlock>

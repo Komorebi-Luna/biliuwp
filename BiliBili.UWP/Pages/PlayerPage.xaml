@@ -63,7 +63,7 @@
                                     <TextBlock FontSize="16" HorizontalAlignment="Right" Foreground="White" ><Run Text="{Binding ElementName=slider_Rate,Path=Value,Mode=OneWay}"></Run>倍</TextBlock>
                                 </Grid>
 
-                                <Slider x:Name="slider_Rate" ValueChanged="slider_Rate_ValueChanged"  StepFrequency="0.25" Value="1" Maximum="2" Minimum="0.5"></Slider>
+                                <Slider x:Name="slider_Rate" ValueChanged="slider_Rate_ValueChanged"  StepFrequency="0.05" SmallChange="0.05" Value="1" Maximum="4" Minimum="0.5"></Slider>
                                 <Grid Margin="0 10 0 0">
                                     <TextBlock Foreground="White" VerticalAlignment="Center">使用DASH</TextBlock>
                                     <ToggleSwitch  Foreground="White" x:Name="sw_UseDASH" Toggled="Sw_UseDASH_Toggled" HorizontalAlignment="Right" Width="68" Margin="10 0"></ToggleSwitch>
@@ -285,9 +285,12 @@
                                           Video360Changed="MTC_Video360Changed"
                                           CoinsEvent="MTC_CoinsEvent">
                                 <c:DanmakuMTC.QuityContent>
+                                    <Grid>
+                                    <TextBlock x:Name="cachedQuality" VerticalAlignment="Center" Foreground="White" Visibility="Collapsed"/>
                                     <ComboBox x:Name="cb_Quity" DisplayMemberPath="description" BorderThickness="0"  SelectionChanged="cb_Quity_SelectionChanged" Background="#00000000" BorderBrush="#00000000">
 
                                     </ComboBox>
+                                </Grid>
                                 </c:DanmakuMTC.QuityContent>
                                 <c:DanmakuMTC.MoreMenuFlyout>
                                     <MenuFlyout>

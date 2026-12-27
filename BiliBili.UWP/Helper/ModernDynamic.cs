@@ -34,6 +34,9 @@ namespace BiliBili.UWP.Helper
         public Visibility ShowVideo { get { return string.IsNullOrEmpty(VideoTitle) ? Visibility.Collapsed : Visibility.Visible; } }
         public Visibility ShowForward { get { return string.IsNullOrEmpty(ForwardText) && string.IsNullOrEmpty(ForwardHeader) ? Visibility.Collapsed : Visibility.Visible; } }
         public Visibility ShowForwardImage { get { return string.IsNullOrEmpty(ForwardImage) ? Visibility.Collapsed : Visibility.Visible; } }
+        public double CoverWidth { get; set; } = 140;
+        public double CoverHeight => CoverWidth * 9 / 16;
+        public double ForwardWidth { get; set; } = 356;
         public string VideoCover { get; set; }
         public string VideoTitle { get; set; }
         public string VideoMeta { get; set; }

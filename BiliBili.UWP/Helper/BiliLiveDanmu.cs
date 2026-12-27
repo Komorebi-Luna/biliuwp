@@ -211,6 +211,25 @@ namespace BiliBili.UWP.Helper
                     }
 
                     break;
+                case "SUPER_CHAT_MESSAGE":
+                case "SUPER_CHAT_MESSAGE_JPN":
+                    // 醒目留言（充电弹幕）使用与礼物相同的消息通道，沿用
+                    // 现有右侧列表样式，避免旧客户端因未知 cmd 丢失消息。
+                    var sc = obj["data"];
+                    if (sc != null)
+                    {
+                        var chat = new GiftMsgModel
+                        {
+                            uname = (string)sc["user_info"]?["uname"] ?? (string)sc["uname"] ?? "",
+                            action = "醒目留言",
+                            giftName = (string)sc["message"] ?? "",
+                            num = ((int?)sc["price"] ?? 0).ToString(),
+                            uid = ((long?)sc["uid"] ?? (long?)sc["user_info"]?["uid"] ?? 0).ToString(),
+                            giftId = 0
+                        };
+                        HasDanmu?.Invoke(new LiveDanmuModel { type = LiveDanmuTypes.Gift, value = chat });
+                    }
+                    break;
                 case "WELCOME":
                     var w = new WelcomeMsgModel();
                     if (obj["data"] != null)

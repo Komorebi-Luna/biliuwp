@@ -63,6 +63,7 @@ namespace BiliBili.UWP.Helper
                     return false;
                 }
                 await SetVideoInfo(m, folder);
+                m.quality = downloadUrls[0].QualityInfo?.Qn ?? 0;
                 m.is_dash = downloadUrls.Any(x => x.Format == "dash");
                 await SetPartInfo(m, folder, downloadUrls.Select((url, i) => MediaName(i, url)).ToArray());
                 var jobs = new List<DownloadOperation>();
@@ -350,7 +351,7 @@ namespace BiliBili.UWP.Helper
                     title = m.epTitle,
                     cid = m.cid,
                     path = folder.Path,
-                    epid = m.epid,
+                    epid = m.epid, quality = m.quality,
                     files = files,
                     is_dash=m.is_dash
                 };
@@ -468,7 +469,7 @@ namespace BiliBili.UWP.Helper
             catch (Exception ex) { LogHelper.WriteLog("读取离线索引失败", LogType.ERROR, ex); }
         }
 
-        private static async Task<T> ReadInfo<T>(StorageFolder folder) where T : class
+        internal static async Task<T> ReadInfo<T>(StorageFolder folder) where T : class
         {
             try
             {
@@ -537,7 +538,7 @@ namespace BiliBili.UWP.Helper
                                 video.videolist.Add(new PartDiaplayModel {
                                     cid = part.Name, path = part.Path, id = id, mode = video.mode, title = video.title,
                                     eptitle = string.IsNullOrWhiteSpace(info?.title) ? video.title + " · " + part.Name : info.title,
-                                    epid = info?.epid, index = info?.index ?? 0,
+                                    quality = info?.quality ?? 0, epid = info?.epid, index = info?.index ?? 0,
                                     is_dash = files.Any(x => x.FileType.Equals(".m4s", StringComparison.OrdinalIgnoreCase))
                                 });
                                 paths[part.Name] = part.Path;
@@ -596,6 +597,7 @@ namespace BiliBili.UWP.Helper
         public string path { get; set; }
         public string epid { get; set; }
         public int index { get; set; }
+        public int quality { get; set; }
         public string[] files { get; set; }
         public bool is_dash { get; set; } = false;
     }

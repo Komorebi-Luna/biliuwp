@@ -1264,7 +1264,8 @@
         </Grid>
         <Grid x:Name="bg" Visibility="Visible" Grid.Column="1">
 
-            <Frame x:Name="bg_Frame" Margin="0 -48 0 0">
+            <Image x:Name="navigationArt" Source="ms-appx:///Assets/avatar/ic_33.png" Stretch="Uniform" HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="290" MaxHeight="340" Opacity="0.45" IsHitTestVisible="False" Visibility="Collapsed"/>
+            <Frame x:Name="bg_Frame" Navigated="Background_Navigated" Margin="0 -48 0 0">
 
             </Frame>
 

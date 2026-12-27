@@ -75,6 +75,7 @@ namespace BiliBili.UWP.Pages
         protected async override void OnNavigatedTo(NavigationEventArgs e)
         {
             base.OnNavigatedTo(e);
+            if (e.NavigationMode == NavigationMode.New) { txt_desc.MaxLines = 3; expandIntro.Content = "展开"; }
 
             error.Visibility = Visibility.Collapsed;
             var _id = (e.Parameter as object[])[0].ToString();
@@ -1207,6 +1208,12 @@ namespace BiliBili.UWP.Pages
         {
             var data = e.ClickedItem as staffModel;
             this.Frame.Navigate(typeof(UserCenterPage), data.mid);
+        }
+
+        private void ExpandIntro_Click(object sender, RoutedEventArgs e)
+        {
+            txt_desc.MaxLines = txt_desc.MaxLines == 0 ? 3 : 0;
+            expandIntro.Content = txt_desc.MaxLines == 0 ? "收起" : "展开";
         }
 
         private void CopyDescription_Click(object sender, RoutedEventArgs e)

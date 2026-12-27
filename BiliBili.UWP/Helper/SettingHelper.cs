@@ -43,6 +43,32 @@ namespace BiliBili.UWP
         }
 
         #region  外观和常规
+        public static bool LargeFeedCards
+        {
+            get => ApplicationData.Current.LocalSettings.Values["LargeFeedCards10"] as bool? ?? false;
+            set => ApplicationData.Current.LocalSettings.Values["LargeFeedCards10"] = value;
+        }
+        public static bool QuickArt
+        {
+            get => ApplicationData.Current.LocalSettings.Values["QuickArt10"] as bool? ?? true;
+            set => ApplicationData.Current.LocalSettings.Values["QuickArt10"] = value;
+        }
+        public static bool UseLocalSpaceArt
+        {
+            get => ApplicationData.Current.LocalSettings.Values["LocalSpaceArt10"] as bool? ?? false;
+            set => ApplicationData.Current.LocalSettings.Values["LocalSpaceArt10"] = value;
+        }
+        public static double DefaultRate
+        {
+            get
+            {
+                var custom = ApplicationData.Current.LocalSettings.Values["Rate10"] as double?;
+                if (custom >= .5 && custom <= 4) return custom.Value;
+                switch (Get_Playback()) { case 1: return .5; case 2: return 1.5; case 3: return 2; default: return 1; }
+            }
+            set => ApplicationData.Current.LocalSettings.Values["Rate10"] = Math.Min(4, Math.Max(.5, value));
+        }
+
         public static int QualityStyle
         {
             get => ApplicationData.Current.LocalSettings.Values["QualityStyle9"] as int? ?? 0;

@@ -190,9 +190,12 @@
                                     <StackPanel>
                                         <Grid>
                                             <TextBlock VerticalAlignment="Center">简介</TextBlock>
-                                            <HyperlinkButton HorizontalAlignment="Right" Padding="6,2" FontSize="13" Click="CopyDescription_Click" Content="复制全文" />
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                <HyperlinkButton x:Name="expandIntro" Content="展开" Padding="6,2" FontSize="13" Click="ExpandIntro_Click"/>
+                                                <HyperlinkButton Padding="6,2" FontSize="13" Click="CopyDescription_Click" Content="复制全文"/>
+                                            </StackPanel>
                                         </Grid>
-                                        <TextBlock x:Name="txt_desc" IsTextSelectionEnabled="True" TextWrapping="Wrap" Foreground="{ThemeResource SystemControlForegroundBaseMediumHighBrush}" FontSize="14" Text="{Binding evaluate}"></TextBlock>
+                                        <TextBlock x:Name="txt_desc" MaxLines="3" TextTrimming="CharacterEllipsis" IsTextSelectionEnabled="True" TextWrapping="Wrap" Foreground="{ThemeResource SystemControlForegroundBaseMediumHighBrush}" FontSize="14" Text="{Binding evaluate}"></TextBlock>
                                     </StackPanel>
 
                                 </Grid>

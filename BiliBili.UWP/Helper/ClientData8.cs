@@ -7,6 +7,11 @@ namespace BiliBili.UWP.Helper
 {
     internal static class ClientData8
     {
+        internal static string CacheLabel(int qn, int mode, uint height = 0)
+        {
+            var value = qn > 0 ? Quality(qn, null, mode) : height > 0 ? height + "P" : "";
+            return value + "（已缓存）";
+        }
         internal static string Quality(int qn, string original, int mode)
         {
             switch (qn)

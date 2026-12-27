@@ -434,7 +434,9 @@ namespace BiliBili.UWP.Pages.Live
                 media.Source = durls[0].url;
                 cb_line.ItemsSource = playUrl.data.durl;
                 cb_line.SelectedIndex = 0;
-                //cb_quality.SelectedIndex = (cb_quality.ItemsSource as List<quality_description_item>).FindIndex(x => x.qn == quality); ;
+                var qualities = playUrl.data.quality_description ?? new List<quality_description_item>();
+                var selected = qualities.FindIndex(x => x.qn == playUrl.data.current_qn);
+                if (selected >= 0) cb_quality.SelectedIndex = selected;
             }
             else
             {

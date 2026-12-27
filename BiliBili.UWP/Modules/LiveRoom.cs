@@ -212,6 +212,50 @@ namespace BiliBili.UWP.Modules
         {
             try
             {
+                var url = $"https://api.live.bilibili.com/xlive/web-room/v2/index/getRoomPlayInfo?room_id={roomid}&protocol=0,1&format=0,1,2&codec=0,1&qn={quality}&platform=web&ptype=8";
+                var obj = await WebAuth.GetJsonAsync(url, false);
+                var play = obj["data"]?["playurl_info"]?["playurl"] as JObject;
+                var streams = play?["stream"] as JArray;
+                var model = new LivePlayUrlsModel { durl = new List<Durl>(), quality_description = new List<quality_description_item>() };
+                var qualities = new HashSet<int>();
+                if (streams != null)
+                {
+                    foreach (var stream in streams.OfType<JObject>())
+                    foreach (var format in (stream["format"] as JArray ?? new JArray()).OfType<JObject>())
+                    foreach (var codec in (format["codec"] as JArray ?? new JArray()).OfType<JObject>())
+                    {
+                        int qn = (int?)codec["current_qn"] ?? (int?)codec["qn"] ?? 0;
+                        if (qn <= 0) continue;
+                        qualities.Add(qn);
+                        var infos = codec["url_info"] as JArray;
+                        if (infos == null && codec["url_info"] is JObject one) infos = new JArray(one);
+                        foreach (var info in (infos ?? new JArray()).OfType<JObject>())
+                        {
+                            var host = (string)info["host"] ?? "";
+                            var baseUrl = (string)codec["base_url"] ?? "";
+                            var extra = (string)info["extra"] ?? "";
+                            var full = host + baseUrl + extra;
+                            if (!string.IsNullOrEmpty(full)) model.durl.Add(new Durl { url = full, order = model.durl.Count + 1 });
+                        }
+                    }
+                }
+                foreach (var qn in qualities.OrderBy(x => x))
+                    model.quality_description.Add(new quality_description_item { qn = qn, desc = ClientData8.Quality(qn, null, SettingHelper.QualityStyle) });
+                model.current_qn = quality > 0 && qualities.Contains(quality) ? quality : qualities.OrderBy(x => x).LastOrDefault();
+                if (model.durl.Count > 0)
+                {
+                    for (int i = 0; i < model.durl.Count; i++) model.durl[i].display = "线路" + (i + 1);
+                    return new ReturnModel<LivePlayUrlsModel> { success = true, data = model };
+                }
+            }
+            catch (Exception) { }
+            return await GetRoomPlayurlLegacy(roomid, quality);
+        }
+
+        private async Task<ReturnModel<LivePlayUrlsModel>> GetRoomPlayurlLegacy(int roomid, int quality)
+        {
+            try
+            {
                 //string url = $"https://api.live.bilibili.com/room/v1/Room/playUrl?access_key={ApiHelper.access_key}&appkey={ApiHelper.AndroidKey.Appkey}&build={ApiHelper.build}&cid={roomid}&device=android&https_url_req=0&mobi_app=android&platform=android&quality={quality}&ts={ApiHelper.GetTimeSpan}";
                 //url += "&sign=" + ApiHelper.GetSign(url);
 
@@ -705,7 +749,8 @@ namespace BiliBili.UWP.Modules
             var json = await WebAuth.GetJsonAsync($"https://api.live.bilibili.com/xlive/general-interface/v1/rank/getOnlineGoldRank?roomId={room}&ruid={uid}&page=1&pageSize=30");
             if ((int?)json["code"] != 0 || !(json["data"]?["OnlineRankItem"] is JArray rows)) throw new InvalidOperationException();
             return rows.OfType<JObject>().Select((r, i) => new OnlineRank {
-                uname = ((int?)r["userRank"] ?? (i + 1)) + "    " + ((string)r["name"] ?? "匿名用户"),
+                uname = ((int?)r["userRank"] ?? (i + 1)) + "    " + ((string)r["name"] ?? (string)r["uname"] ?? "匿名用户"),
+                face = (string)r["face"] ?? (string)r["uface"] ?? "",
                 score = (string)r["score"] ?? ""
             }).ToList();
         }
@@ -2152,11 +2197,12 @@ namespace BiliBili.UWP.Modules
         public class OnlineRank
         {
             public string uname { get; set; }
+            public string face { get; set; }
             public string score { get; set; }
             public Visibility show_medal => Visibility.Collapsed;
             public Visibility show_info => Visibility.Visible;
             public string info_img => "ms-appx:///Assets/LiveRank/ic_rank_seeds.png";
-            public string rank_img => null;
+            public string rank_img => face;
         }
         public class GuardRankListModel
         {

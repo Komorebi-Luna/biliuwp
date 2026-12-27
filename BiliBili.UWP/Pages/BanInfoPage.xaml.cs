@@ -78,6 +78,7 @@ namespace BiliBili.UWP.Pages
             //{
             //mediaElement.Source = null;
             base.OnNavigatedTo(e);
+            if (e.NavigationMode == NavigationMode.New) { txt_desc.MaxLines = 3; expandIntro.Content = "展开"; }
             btn_OrderByUp.Visibility = Visibility.Visible;
             btn_OrderByDown.Visibility = Visibility.Collapsed;
 
@@ -1041,6 +1042,12 @@ namespace BiliBili.UWP.Pages
         private void BtnPay_Click(object sender, RoutedEventArgs e)
         {
             Utils.ShowMessageToast("UWP端不支持付费功能，请到网页或手机端购买后观看");
+        }
+
+        private void ExpandIntro_Click(object sender, RoutedEventArgs e)
+        {
+            txt_desc.MaxLines = txt_desc.MaxLines == 0 ? 3 : 0;
+            expandIntro.Content = txt_desc.MaxLines == 0 ? "收起" : "展开";
         }
 
         private void CopyDescription_Click(object sender, RoutedEventArgs e)

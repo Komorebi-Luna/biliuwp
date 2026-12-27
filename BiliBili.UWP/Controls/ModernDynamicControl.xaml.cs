@@ -29,6 +29,7 @@ namespace BiliBili.UWP.Controls
 
         private readonly ObservableCollection<FeedRow> rows = new ObservableCollection<FeedRow>();
         private bool wide, paired;
+        private double coverWidth = 140;
 
         public void SetWide(bool value)
         {
@@ -39,7 +40,9 @@ namespace BiliBili.UWP.Controls
         private void UpdateColumns()
         {
             bool next = wide && ActualWidth >= 1000;
-            if (next == paired) return;
+            double width = next && SettingHelper.LargeFeedCards ? Math.Min(356, Math.Floor((ActualWidth / 2 - 180) / 32) * 32) : 140;
+            if (next == paired && width == coverWidth) return;
+            coverWidth = width;
             paired = next;
             rows.Clear();
             AppendRows(0);
@@ -51,6 +54,11 @@ namespace BiliBili.UWP.Controls
             {
                 rows.RemoveAt(rows.Count - 1);
                 start--;
+            }
+            for (int i = start; i < _items.Count; i++)
+            {
+                _items[i].CoverWidth = coverWidth;
+                _items[i].ForwardWidth = coverWidth > 140 ? coverWidth : 356;
             }
             for (int i = start; i < _items.Count; i += paired ? 2 : 1)
                 rows.Add(new FeedRow {
@@ -129,6 +137,32 @@ namespace BiliBili.UWP.Controls
             {
                 MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(UserCenterPage), mid);
             }
+        }
+
+        private void VideoMenu(object sender, Windows.UI.Xaml.Input.RightTappedRoutedEventArgs e)
+        {
+            var element = sender as FrameworkElement;
+            if (element?.DataContext is ModernDynamicItem card && card.TargetType == "video")
+                ShowVideoMenu(element, string.IsNullOrEmpty(card.TargetBvid) ? card.TargetId : card.TargetBvid, e);
+        }
+
+        internal static void ShowVideoMenu(FrameworkElement element, string id, Windows.UI.Xaml.Input.RightTappedRoutedEventArgs e)
+        {
+            if (element == null || string.IsNullOrEmpty(id) || !System.Text.RegularExpressions.Regex.IsMatch(id, "^(BV[a-zA-Z0-9]+|[0-9]+)$")) return;
+            var url = "https://www.bilibili.com/video/" + (id.StartsWith("BV") ? id : "av" + id);
+            var menu = new MenuFlyout();
+            var open = new MenuFlyoutItem { Text = "打开视频" };
+            open.Click += (s,a) => MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(VideoViewPage), id);
+            var browser = new MenuFlyoutItem { Text = "在浏览器打开" };
+            browser.Click += async (s,a) => {
+                try { await Windows.System.Launcher.LaunchUriAsync(new Uri(url)); }
+                catch (Exception) { Utils.ShowMessageToast("无法打开浏览器"); }
+            };
+            var copy = new MenuFlyoutItem { Text = "复制视频链接" };
+            copy.Click += (s,a) => { try { Utils.SetClipboard(url); } catch (Exception) { Utils.ShowMessageToast("复制失败"); } };
+            menu.Items.Add(open); menu.Items.Add(browser); menu.Items.Add(copy);
+            e.Handled = true;
+            menu.ShowAt(element, e.GetPosition(element));
         }
 
         private void VideoCard_Click(object sender, RoutedEventArgs e)

@@ -173,7 +173,11 @@ namespace BiliBili.UWP.Views
 
                 cb_DownMode.SelectedIndex = SettingHelper.Get_DownMode();
 
-                sw_Playback.SelectedIndex = SettingHelper.Get_Playback();
+                sw_Playback.Value = SettingHelper.DefaultRate;
+                sw_LargeFeedCards.IsOn = SettingHelper.LargeFeedCards;
+                sw_UseLocalSpaceArt.IsOn = SettingHelper.UseLocalSpaceArt;
+                sw_QuickArt.IsOn = SettingHelper.QuickArt;
+                IsLoadedForRate = true;
 
 
                 sw_CustomBg.IsOn = SettingHelper.Get_CustomBG();
@@ -383,9 +387,18 @@ namespace BiliBili.UWP.Views
             SettingHelper.Set_ForceAudio(sw_ForceAudio.IsOn);
         }
 
-        private void sw_Playback_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void DefaultRate_Changed(object sender, RangeBaseValueChangedEventArgs e)
         {
-            SettingHelper.Set_Playback(sw_Playback.SelectedIndex);
+            if (!loadsetting && IsLoadedForRate) SettingHelper.DefaultRate = Math.Round(e.NewValue, 2);
+        }
+        private bool IsLoadedForRate;
+        private void LayoutOption_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (loadsetting || !IsLoadedForRate) return;
+            SettingHelper.LargeFeedCards = sw_LargeFeedCards.IsOn;
+            SettingHelper.UseLocalSpaceArt = sw_UseLocalSpaceArt.IsOn;
+            SettingHelper.QuickArt = sw_QuickArt.IsOn;
+            MessageCenter.SendChangedBg();
         }
 
         private void sw_DanmuBorder_Toggled(object sender, RoutedEventArgs e)

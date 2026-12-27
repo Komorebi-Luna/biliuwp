@@ -77,6 +77,8 @@ namespace BiliBili.UWP
         public MainPage()
         {
             this.InitializeComponent();
+            SizeChanged += (s,e) => UpdateLayoutMode(e.NewSize.Width);
+            Loaded += (s,e) => UpdateLayoutMode(ActualWidth);
             if (SettingHelper.IsXbox)
             {
                 btn_Qr.Visibility = Visibility.Collapsed;
@@ -438,7 +440,28 @@ namespace BiliBili.UWP
           
             MessageCenter.ChangeBg -= MessageCenter_ChangeBg;
         }
+        private void Background_Navigated(object sender, NavigationEventArgs e) => UpdateNavigationArt();
+
+        private void UpdateNavigationArt()
+        {
+            navigationArt.Visibility = bg_Frame.Content is FastNavigatePage && SettingHelper.QuickArt
+                && !SettingHelper.Get_CustomBG() && !new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast
+                ? Visibility.Visible : Visibility.Collapsed;
+        }
         private async void MessageCenter_ChangeBg()
+        {
+            UpdateNavigationArt();
+            try
+            {
+                await LoadBackgroundAsync();
+            }
+            catch (Exception)
+            {
+                img_bg.Source = null;
+                GlassHost.Visibility = Visibility.Collapsed;
+            }
+        }
+        private async System.Threading.Tasks.Task LoadBackgroundAsync()
         {
             if (SettingHelper.Get_CustomBG() && SettingHelper.Get_BGPath().Length != 0)
             {
@@ -469,9 +492,8 @@ namespace BiliBili.UWP
                     }
 
 
-                    var st = await file.OpenReadAsync();
-                    BitmapImage bit = new BitmapImage();
-                    await bit.SetSourceAsync(st);
+                    BitmapImage bit = new BitmapImage { DecodePixelWidth = 1920 };
+                    using (var st = await file.OpenReadAsync()) await bit.SetSourceAsync(st);
                     img_bg.Source = bit;
                     if (SettingHelper.Get_FrostedGlass() != 0)
                     {
@@ -491,6 +513,7 @@ namespace BiliBili.UWP
             else
             {
                 img_bg.Source = null;
+                GlassHost.Visibility = Visibility.Collapsed;
             }
         }
 
@@ -1243,17 +1266,14 @@ namespace BiliBili.UWP
         {
 
         }
-        protected override Size MeasureOverride(Size availableSize)
+        // Never change column sizes during measure. Navigation handles content changes.
+        private bool? lastWide;
+        private void UpdateLayoutMode(double width)
         {
-            if (availableSize.Width>=800)
-            {
-                SetWideUI();
-            }
-            else
-            {
-                SetNarrowUI();
-            }
-            return base.MeasureOverride(availableSize);
+            if (width <= 0 || lastWide == (width >= 800)) return;
+            lastWide = width >= 800;
+            if (lastWide.Value) SetWideUI();
+            else SetNarrowUI();
         }
         //设置宅布局
         private void SetNarrowUI()

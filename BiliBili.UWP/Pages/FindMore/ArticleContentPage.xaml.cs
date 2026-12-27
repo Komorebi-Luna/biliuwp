@@ -36,10 +36,16 @@ namespace BiliBili.UWP.Pages.FindMore
             if (e.Parameter!=null)
             {
                 var url= (e.Parameter as object[])[0].ToString();
-                url = url.Replace("www.bilibili.com/read/cv", "www.bilibili.com/read/mobile/");
+                // The old read/mobile and read/app pages were retired.  Normalize
+                // every column link to the current web article route.
+                var articleId = Regex.Match(url, @"(?:read/(?:cv|app|mobile)/?)(\d+)").Groups[1].Value;
+                if (!string.IsNullOrEmpty(articleId))
+                {
+                    url = "https://www.bilibili.com/read/cv" + articleId;
+                }
                 if (!url.Contains("bilibili.com"))
                 {
-                    url = "https://www.bilibili.com/read/mobile/" + url;
+                    url = "https://www.bilibili.com/read/cv" + url;
                 }
 
                 web.Navigate(new Uri(url));
@@ -60,7 +66,7 @@ namespace BiliBili.UWP.Pages.FindMore
             pr_Load.Visibility = Visibility.Collapsed;
             try
             {
-                if (web.Source.AbsoluteUri.Contains("read/app")||web.Source.AbsoluteUri.Contains("read/mobile"))
+                if (web.Source.AbsoluteUri.Contains("read/cv"))
                 {
                     var forecolor = (txt_color.Foreground as SolidColorBrush).Color;
 
@@ -89,11 +95,6 @@ namespace BiliBili.UWP.Pages.FindMore
 
         private async void web_NavigationStarting(WebView sender, WebViewNavigationStartingEventArgs args)
         {
-            if (args.Uri.AbsoluteUri.Contains("read/cv"))
-            {
-                args.Cancel = true;
-                return;
-            }
             if (!args.Uri.AbsoluteUri.Contains("read/"))
             {
                 var content=await MessageCenter.HandelUrl(args.Uri.AbsoluteUri);

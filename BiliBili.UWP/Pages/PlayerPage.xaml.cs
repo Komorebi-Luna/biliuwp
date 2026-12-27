@@ -193,7 +193,7 @@ namespace BiliBili.UWP.Pages
                         {
                             timer.Start();
                         }
-                        mediaElement.MediaPlayer.PlaybackSession.PlaybackRate = slider_Rate.Value;
+                        ApplyRate();
 
                         break;
                     case MediaPlaybackState.Paused:
@@ -491,6 +491,7 @@ namespace BiliBili.UWP.Pages
         protected async override void OnNavigatedTo(NavigationEventArgs e)
         {
             base.OnNavigatedTo(e);
+            slider_Rate.Value = SettingHelper.DefaultRate;
             CoreWindow.GetForCurrentThread().KeyDown += PlayerPage_KeyDown;
             this.Frame.Visibility = Visibility.Visible;
             int flag = 1;
@@ -1116,6 +1117,7 @@ namespace BiliBili.UWP.Pages
                 MTC.ShowSendDanmuBtn = true;
                 MTC.ShowDanmakuBtn = Visibility.Visible;
                 //btn_Open_CloseDanmu.Visibility = Visibility.Visible;
+                cachedQuality.Visibility = Visibility.Collapsed;
                 cb_Quity.Visibility = Visibility.Visible;
                 mediaPlayer_audio?.Dispose();
                 mediaPlayer_audio = null;
@@ -1591,11 +1593,16 @@ namespace BiliBili.UWP.Pages
             //}
 
         }
+        private int localQn;
         private async Task PlayLocal()
         {
             AddLog("开始读取本地视频...");
             StorageFolder f = await StorageFolder.GetFolderFromPathAsync(playNow.Path);
-            var ls = await DownloadHelper2.LocalFiles(f);
+            var info = await DownloadHelper2.ReadInfo<DownloadPartnInfoModel>(f);
+            var ls = await DownloadHelper2.LocalFiles(f, info?.files);
+            localQn = info?.quality ?? 0;
+            cachedQuality.Text = ClientData8.CacheLabel(localQn, SettingHelper.QualityStyle);
+            cachedQuality.Visibility = Visibility.Visible;
             var danmakuFile = ls.FirstOrDefault(x => x.FileType == ".xml");
             if (danmakuFile != null)
             {
@@ -2484,13 +2491,30 @@ namespace BiliBili.UWP.Pages
 
         }
 
+        private void ApplyRate()
+        {
+            try
+            {
+                var rate = Math.Round(slider_Rate.Value, 2);
+                if (mediaElement?.MediaPlayer == null) return;
+                if (playNow?.Mode == PlayMode.Local)
+                    cachedQuality.Text = ClientData8.CacheLabel(localQn, SettingHelper.QualityStyle, mediaElement.MediaPlayer.PlaybackSession.NaturalVideoHeight);
+                mediaElement.MediaPlayer.PlaybackSession.PlaybackRate = rate;
+                if (mediaPlayer_audio != null) mediaPlayer_audio.PlaybackSession.PlaybackRate = rate;
+            }
+            catch (Exception)
+            {
+                if (slider_Rate.Value != 1) { slider_Rate.Value = 1; Utils.ShowMessageToast("当前片源不支持此倍速"); }
+            }
+        }
+
         private void slider_Rate_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
         {
             if (mediaElement == null)
             {
                 return;
             }
-            mediaElement.MediaPlayer.PlaybackSession.PlaybackRate = slider_Rate.Value;
+            ApplyRate();
         }
 
         private void MTC_FullWindows(object sender, EventArgs e)
@@ -2890,7 +2914,7 @@ namespace BiliBili.UWP.Pages
                     {
                         timer.Start();
                     }
-                    mediaElement.MediaPlayer.PlaybackSession.PlaybackRate = slider_Rate.Value;
+                    ApplyRate();
 
                     break;
                 case MediaPlaybackState.Paused:

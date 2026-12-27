@@ -141,12 +141,40 @@ namespace BiliBili.UWP.Pages.User
             else await userCenterVM.SubmitVideos.RefreshAsync();
         }
 
-        private void ApplySpaceLayout()
+        private async void OpenSpaceWeb(object sender, RoutedEventArgs e)
         {
-            spaceBackdrop.Visibility = SettingHelper.SpaceBackground && !new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast
-                ? Visibility.Visible : Visibility.Collapsed;
+            if (!long.TryParse(mid, out var id) || id <= 0) return;
+            try { await Windows.System.Launcher.LaunchUriAsync(new Uri("https://space.bilibili.com/" + id)); }
+            catch (Exception) { Utils.ShowMessageToast("无法打开个人空间网页"); }
+        }
+
+        private void SubmissionMenu(object sender, RightTappedRoutedEventArgs e)
+        {
+            var el = sender as FrameworkElement;
+            Controls.ModernDynamicControl.ShowVideoMenu(el, el?.Tag?.ToString(), e);
+        }
+
+        private int backdropVersion;
+        private async void ApplySpaceLayout()
+        {
+            int request = ++backdropVersion;
             ls_dynamic.MaxWidth = SettingHelper.DynamicWide ? 1600 : 800;
             ls_dynamic.SetWide(SettingHelper.DynamicWide);
+            var show = SettingHelper.SpaceBackground && !new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast;
+            spaceBackdrop.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            customSpace.Visibility = Visibility.Collapsed;
+            if (!show || !SettingHelper.UseLocalSpaceArt || string.IsNullOrWhiteSpace(SettingHelper.Get_BGPath())) return;
+            try
+            {
+                var file = await Windows.Storage.StorageFile.GetFileFromPathAsync(SettingHelper.Get_BGPath());
+                var bitmap = new Windows.UI.Xaml.Media.Imaging.BitmapImage { DecodePixelWidth = 1600 };
+                using (var stream = await file.OpenReadAsync()) await bitmap.SetSourceAsync(stream);
+                if (request != backdropVersion) return;
+                customSpace.Source = bitmap;
+                customSpace.Visibility = Visibility.Visible;
+                spaceBackdrop.Visibility = Visibility.Collapsed;
+            }
+            catch (Exception) { /* Retain the space header when the chosen file is unavailable. */ }
         }
 
         private void pivot_SelectionChanged(object sender, SelectionChangedEventArgs e)

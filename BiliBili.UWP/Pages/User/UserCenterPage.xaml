@@ -84,6 +84,7 @@
                     <ColumnDefinition/>
                     <ColumnDefinition Width="auto"/>
                 </Grid.ColumnDefinitions>
+                <AppBarButton Grid.Column="1" HorizontalAlignment="Left" Click="OpenSpaceWeb" Foreground="White" Width="44" Height="48" Icon="Globe" ToolTipService.ToolTip="在浏览器打开空间" AutomationProperties.Name="在浏览器打开空间"/>
                 <AppBarButton x:Name="btnBack" Click="btnBack_Click" Width="48" Height="48" Icon="Back" Foreground="White"></AppBarButton>
                 <StackPanel Visibility="{x:Bind Path=userCenterVM.is_self,Converter={StaticResource display},Mode=OneWay}" Grid.Column="2" Orientation="Horizontal">
                     <Button x:Name="btnOpenLiveRoom" Click="btnOpenLiveRoom_Click" Visibility="{x:Bind Path=userCenterVM.UserCenterDetail.living,Mode=OneWay}" Margin="0 0 8 0" MinWidth="80"  Background="{ThemeResource Bili-Color}">
@@ -140,7 +141,7 @@
                         </toolkit:AdaptiveGridView.ItemContainerStyle>
                         <toolkit:AdaptiveGridView.ItemTemplate>
                             <DataTemplate x:DataType="modules:SubmitVideoItemModel">
-                                <Grid>
+                                <Grid Background="Transparent" Tag="{x:Bind aid}" RightTapped="SubmissionMenu">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="160"/>
                                         <ColumnDefinition />
@@ -178,8 +179,9 @@
                     <TextBlock FontSize="18"  >动态</TextBlock>
                 </PivotItem.Header>
                 <Grid>
-                    <Image x:Name="spaceBackdrop" Stretch="UniformToFill" IsHitTestVisible="False"
-                           Source="{x:Bind Path=userCenterVM.top_image,Converter={StaticResource imageConvert2},ConverterParameter='240h',Mode=OneWay}" Opacity="0.11"/>
+                    <Image x:Name="customSpace" Stretch="Uniform" Opacity="0.11" Visibility="Collapsed" IsHitTestVisible="False"/>
+                    <Image x:Name="spaceBackdrop" Stretch="Uniform" IsHitTestVisible="False"
+                           Source="{x:Bind Path=userCenterVM.top_image,Mode=OneWay}" Opacity="0.11"/>
                     <controls:ModernDynamicControl x:Name="ls_dynamic" MaxWidth="800" LoadMore="ls_dynamic_LoadMore" Refresh="ls_dynamic_Refresh"/>
                     <Button x:Name="feedRetry" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Click="FeedRetry_Click"/>
                     <ProgressRing x:Name="pr_Load" Visibility="Collapsed" IsActive="True"  VerticalAlignment="Center" HorizontalAlignment="Center" ></ProgressRing>

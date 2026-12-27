@@ -20,8 +20,8 @@ namespace BiliBili.UWP.Api
             ApiModel api = new ApiModel()
             {
                 method = HttpMethod.GET,
-                baseUrl = $"https://api.bilibili.com/x/web-interface/ranking",
-                parameter = $"rid={rid}&day={day}&type={type}&arc_type=0"
+                baseUrl = $"https://api.bilibili.com/x/web-interface/ranking/v2",
+                parameter = $"rid={rid}&type={(type == 2 ? "origin" : "all")}"
             };
             return api;
         }

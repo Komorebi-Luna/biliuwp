@@ -18,10 +18,9 @@ namespace BiliBili.UWP.Api.Season
             ApiModel api = new ApiModel()
             {
                 method = HttpMethod.GET,
-                baseUrl = $"https://bangumi.bilibili.com/media/api/search/v2/condition",
-                parameter = ApiUtils.MustParameter(ApiHelper.AndroidKey, false) + $"&season_type={season_type}"
+                baseUrl = "https://api.bilibili.com/pgc/season/index/condition",
+                parameter = $"season_type={season_type}&type=1"
             };
-            api.parameter += ApiUtils.GetSign(api.parameter, ApiHelper.AndroidKey);
             return api;
         }
 
@@ -38,10 +37,9 @@ namespace BiliBili.UWP.Api.Season
             ApiModel api = new ApiModel()
             {
                 method = HttpMethod.GET,
-                baseUrl = $"https://bangumi.bilibili.com/media/api/search/result",
-                parameter = ApiUtils.MustParameter(ApiHelper.AndroidKey, false) + condition + $"&page={page}&pagesize={pagesize}&season_type={season_type}"
+                baseUrl = "https://api.bilibili.com/pgc/season/index/result",
+                parameter = $"season_type={season_type}&page={page}&pagesize={pagesize}&order=2&sort=0&type=1" + condition
             };
-            api.parameter += ApiUtils.GetSign(api.parameter, ApiHelper.AndroidKey);
             return api;
         }
 

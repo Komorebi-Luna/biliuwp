@@ -1,4 +1,6 @@
-﻿using System;
+﻿using BiliBili.UWP.Helper;
+using Newtonsoft.Json.Linq;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -60,26 +62,28 @@ namespace BiliBili.UWP.Pages
                 IsLoading = true;
                 btn_More_Video.Visibility = Visibility.Collapsed;
                 pr_Load.Visibility = Visibility.Visible;
-                string url = string.Format("http://api.bilibili.com/event/getlist?appkey={0}&build=422000&mobi_app=android&page={1}&pagesize=20&platform=android&ts={2}", ApiHelper.AndroidKey.Appkey, page, ApiHelper.GetTimeSpan);
-                url += "&sign=" + ApiHelper.GetSign(url);
-                string results = await WebClientClass.GetResults(new Uri(url));
-                ActivityModel m = Newtonsoft.Json.JsonConvert.DeserializeObject<ActivityModel>(results);
-
-                m.list.ForEach(x =>
+                var url = $"https://api.bilibili.com/x/activity/page/list?plat=1,3&mold=0&http=3&pn={page}&ps=20";
+                var root = await WebAuth.GetJsonAsync(url, false);
+                if ((int?)root["code"] != 0) throw new InvalidOperationException((string)root["message"] ?? "活动接口返回失败");
+                var list = root["data"]?["list"] as JArray ?? new JArray();
+                foreach (var row in list.OfType<JObject>())
                 {
-                    if (x.link.Length != 0)
+                    var link = (string)row["pc_url"] ?? (string)row["h5_url"] ?? "";
+                    if (string.IsNullOrWhiteSpace(link)) continue;
+                    grid_View.Items.Add(new ActivityModel
                     {
-                        grid_View.Items.Add(x);
-                    }
+                        title = (string)row["name"] ?? (string)row["page_name"] ?? "活动",
+                        cover = (string)row["pc_cover"] ?? (string)row["h5_cover"] ?? "",
+                        link = link,
+                        state = (int?)row["state"] ?? 0
+                    });
                 }
-                );
                 page++;
-                //grid_View.ItemsSource = m.list;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                Utils.ShowMessageToast("读取失败了", 2000);
-                //throw;
+                LogHelper.WriteLog("读取活动中心失败", LogType.ERROR, ex);
+                Utils.ShowMessageToast("活动中心读取失败，请稍后重试", 2500);
             }
             finally
             {

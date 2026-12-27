@@ -1,6 +1,7 @@
 ﻿using BiliBili.UWP.Api;
 using BiliBili.UWP.Api.Season;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -89,7 +90,20 @@ namespace BiliBili.UWP.Modules.Season
                     var data = results.GetJObject();
                     if (data["code"].ToInt32() == 0)
                     {
-                        var items = JsonConvert.DeserializeObject<ObservableCollection<SeasonIndexConditionFilterModel>>(data["result"]["filter"].ToString());
+                        var result = data["result"] as JObject ?? data["data"] as JObject ?? data;
+                        var filter = result["filter"] as JArray;
+                        var items = filter == null
+                            ? JsonConvert.DeserializeObject<ObservableCollection<SeasonIndexConditionFilterModel>>(result["filters"].ToString())
+                            : new ObservableCollection<SeasonIndexConditionFilterModel>(filter.OfType<JObject>().Select(item => new SeasonIndexConditionFilterModel
+                            {
+                                id = (string)item["field"] ?? (string)item["id"],
+                                name = (string)item["name"],
+                                value = ((item["values"] ?? item["value"]) as JArray ?? new JArray()).OfType<JObject>().Select(value => new SeasonIndexConditionFilterItemModel
+                                {
+                                    id = (string)value["keyword"] ?? (string)value["id"],
+                                    name = (string)value["name"]
+                                }).ToList()
+                            }));
                         foreach (var item in items)
                         {
                             if (item.id == "style_id")
@@ -169,16 +183,42 @@ namespace BiliBili.UWP.Modules.Season
                 var con = "";
                 foreach (var item in Conditions)
                 {
-                    con += $"&{item.id}={Uri.EscapeDataString(item.current.id)}";
+                    // The current web endpoint names these fields directly.  Ignore the
+                    // synthetic sort item because order is supplied below.
+                    if (item.id != "order")
+                    {
+                        var value = item.current?.id ?? "-1";
+                        con += $"&{item.id}={Uri.EscapeDataString(value)}";
+                    }
                 }
-                con += $"&sort=0";
+                con += $"&sort=0&order={Uri.EscapeDataString(Parameter.order)}";
                 var results = await seasonIndexAPI.Result(Page, (int)Parameter.type, con).Request();
                 if (results.status)
                 {
                     var data = results.GetJObject();
                     if (data["code"].ToInt32() == 0)
                     {
-                        var items = JsonConvert.DeserializeObject<ObservableCollection<SeasonIndexResultItemModel>>(data["result"]["data"].ToString());
+                        var result = data["result"] as JObject ?? data["data"] as JObject ?? data;
+                        var list = result["data"] as JArray ?? result["list"] as JArray;
+                        var items = new ObservableCollection<SeasonIndexResultItemModel>();
+                        if (list != null)
+                        {
+                            foreach (var token in list.OfType<JObject>())
+                            {
+                                var item = token.ToObject<SeasonIndexResultItemModel>();
+                                if (token["order"]?.Type == JTokenType.String)
+                                {
+                                    item.order = new SeasonIndexResultItemOrderModel
+                                    {
+                                        type = (string)token["order_type"] ?? "follow",
+                                        follow = (string)token["order"],
+                                        score = (string)token["score"],
+                                        renewal_time = 0
+                                    };
+                                }
+                                items.Add(item);
+                            }
+                        }
                         if (Page == 1)
                         {
                             Result = items;
