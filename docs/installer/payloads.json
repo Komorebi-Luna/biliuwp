@@ -160,5 +160,23 @@
       "Dependencies/x86/Microsoft.VCLibs.x86.12.00.Universal.appx": "8a596ecd53e7b110cc46b02431d222db73d10c9de1c69d3992c54d79cde6eeb6",
       "Dependencies/x86/Microsoft.VCLibs.x86.14.00.appx": "7ba6ea7bc32cd58b7e0683da588796086accfb74efb7a3e525e9f8014d2ad663"
     }
+  },
+  "3.10.9.5": {
+    "commit": "28adb5ded4cdf86c22227c1e37174d34a7cb3dcc",
+    "payload": {
+      "BiliUWP.cer": "c6c19b82f7b9e22ef303d40596511486d7c08cb34f4cfa304c4c9d9dcd66e58f",
+      "BiliUWP-x64.msix": "23d2fea1e7060e2757fd29ae29792cd29e0a462a18ffb073e18687e00f92c841",
+      "Dependencies/x64/Microsoft.NET.Native.Framework.2.2.appx": "c195047f4af9c3ff3d92c40e55a901cf7cfa08a679b8ca2543bb104bab2f7ff1",
+      "Dependencies/x64/Microsoft.NET.Native.Runtime.2.2.appx": "27fae660d8c609e020703bb463b6601e62811dc75db19975bcb7d68d959b527d",
+      "Dependencies/x64/Microsoft.UI.Xaml.2.3.appx": "87634345ae911f48a270f213c9c87b4b6bbe2d4563e7f1f57119ec8784e048f4",
+      "Dependencies/x64/Microsoft.VCLibs.x64.12.00.Universal.appx": "f74dee93f6fdbc219fb1a211047204c37e4a681da2001d9f63598a723a7efd1b",
+      "Dependencies/x64/Microsoft.VCLibs.x64.14.00.appx": "9c17b521f9d690a1f504da5108ed6eec5669eb3a8fd1331eef43e40d84e74283",
+      "BiliUWP-x86.msix": "12584e48eaf11ec85a105c52aca70561157f9b3e2ae73666faf9056faae01a25",
+      "Dependencies/x86/Microsoft.NET.Native.Framework.2.2.appx": "e4c5dff287b59e27eb9da6ccd02ed1c76d3f6001eceb0f20e71eebd507b3aad2",
+      "Dependencies/x86/Microsoft.NET.Native.Runtime.2.2.appx": "ec7e811dca0cb511c69859c65aa1d94ccd5cc3cab3ec7f9d6bab95abb03149a8",
+      "Dependencies/x86/Microsoft.UI.Xaml.2.3.appx": "a002b0f29a42774a68c869c990df06e1c960d3b77d83de6577d9fee5281584b8",
+      "Dependencies/x86/Microsoft.VCLibs.x86.12.00.Universal.appx": "8a596ecd53e7b110cc46b02431d222db73d10c9de1c69d3992c54d79cde6eeb6",
+      "Dependencies/x86/Microsoft.VCLibs.x86.14.00.appx": "7ba6ea7bc32cd58b7e0683da588796086accfb74efb7a3e525e9f8014d2ad663"
+    }
   }
 }
