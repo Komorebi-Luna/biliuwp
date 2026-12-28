@@ -1295,7 +1295,11 @@ namespace BiliBili.UWP
             Grid.SetColumn(frame,1);
             bg.Visibility = Visibility.Visible;
             btn_OpenMenu.Visibility = Visibility.Visible;
-            if (frame.CurrentSourcePageType == typeof(BlankPage)&&main_frame.CurrentSourcePageType==typeof(HomePage))
+            if (main_frame.SourcePageType == typeof(Views.AttentionPage))
+            {
+                SetOneColumn();
+            }
+            else if (frame.CurrentSourcePageType == typeof(BlankPage)&&main_frame.CurrentSourcePageType==typeof(HomePage))
             {
                 if (SettingHelper.Get_ColunmHome())
                 {
@@ -1332,6 +1336,10 @@ namespace BiliBili.UWP
                 {
                     SetTwoColumn();
                 }
+                else if (main_frame.SourcePageType == typeof(Views.AttentionPage))
+                {
+                    SetOneColumn();
+                }
                 else if (main_frame.SourcePageType == typeof(HomePage))
                 {
                     if (SettingHelper.Get_ColunmHome())
@@ -1353,7 +1361,11 @@ namespace BiliBili.UWP
         {
             if (this.ActualWidth >= 800)
             {
-                if (e.SourcePageType != typeof(HomePage))
+                if (e.SourcePageType == typeof(Views.AttentionPage))
+                {
+                    SetOneColumn();
+                }
+                else if (e.SourcePageType != typeof(HomePage))
                 {
                     SetTwoColumn();
                 }

@@ -4,7 +4,7 @@
 
 原生 UWP 客户端，保留 XAML 界面、系统播放器、弹幕、分集和离线回放。历史接口可能失效。请遵守平台协议、内容版权和访问限制，仅在获准范围内使用。
 
-## [下载 Windows 离线安装包 · 3.10.9.5 · x64 / x86](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.5/BiliUWP-Native-3.10.9.5-Windows-x64-x86.exe)
+## [下载 Windows 离线安装包 · 3.10.9.6 · x64 / x86](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.6/BiliUWP-Native-3.10.9.6-Windows-x64-x86.exe)
 
 适用于常规 Windows 10 1809 及以上和 Windows 11。[核对 SHA-256](docs/SHA256SUMS.txt) 后双击 EXE，阅读许可并确认。程序自动选择架构、补齐随包附带的依赖。无需另装运行库、商店安装程序或开发工具。
 
@@ -21,6 +21,7 @@
 
 | 版本 | Windows 桌面 | 源码 | 主要变化 |
 | --- | --- | --- | --- |
+| [3.10.9.6](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.6) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.6/BiliUWP-Native-3.10.9.6-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.6.zip) | 动态页整页三栏布局修正 |
 | [3.10.9.5](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.5) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.5/BiliUWP-Native-3.10.9.5-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.5.zip) | 图片评论、动态表情与三栏布局 |
 | [3.10.9.4](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.4) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.4/BiliUWP-Native-3.10.9.4-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.4.zip) | 专栏图文、活动状态和分页 |
 | [3.10.9.3](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.3) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.3/BiliUWP-Native-3.10.9.3-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.3.zip) | 直播选轨、放映厅与排行榜 |
@@ -36,6 +37,12 @@
 本次只整理历史版本的发布方式。Xbox 开发模式和 Windows 10 Mobile 留有实验构建记录，不适用桌面安装程序。下方历史测试文档中的 ZIP、脚本和校验值属于当时的交付文件。
 
 ## 版本记录
+
+### 3.10.9.6（2026-12-28）
+
+- 动态页改为整页宽度显示，宽窗口下完整呈现左侧个人资料、中间动态流和右侧热门推荐；点击右侧推荐视频后在右栏打开详情，切回动态页恢复整页布局。
+
+[验证记录](docs/versions/3.10.9.6/REGRESSION.md) · [历史构建记录](docs/versions/3.10.9.6/DELIVERY.md)
 
 ### 3.10.9.5（2026-12-28）
 
