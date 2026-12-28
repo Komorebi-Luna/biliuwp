@@ -492,6 +492,9 @@ namespace BiliBili.UWP.Pages
         {
             base.OnNavigatedTo(e);
             slider_Rate.Value = SettingHelper.DefaultRate;
+            MTC.RateSelected -= MTC_RateSelected;
+            MTC.RateSelected += MTC_RateSelected;
+            MTC.SetRateDisplay(slider_Rate.Value);
             CoreWindow.GetForCurrentThread().KeyDown += PlayerPage_KeyDown;
             this.Frame.Visibility = Visibility.Visible;
             int flag = 1;
@@ -533,6 +536,7 @@ namespace BiliBili.UWP.Pages
                 ClosePlayer();
                 //Debug.WriteLine("开始返回");
                 CoreWindow.GetForCurrentThread().KeyDown -= PlayerPage_KeyDown;
+                if (MTC != null) MTC.RateSelected -= MTC_RateSelected;
                 this.Frame.Visibility = Visibility.Collapsed;
                 mediaElement.MediaPlayer.Pause();
 
@@ -1089,6 +1093,7 @@ namespace BiliBili.UWP.Pages
                 {
 
                     MTC.ShowPlayListBtn = playNow.isInteraction;
+                    MTC.PlayListVisibility = playNow.isInteraction ? Visibility.Visible : Visibility.Collapsed;
 
 
                     MTC.ShowNextButton = false;
@@ -1097,6 +1102,7 @@ namespace BiliBili.UWP.Pages
                 else
                 {
                     MTC.ShowPlayListBtn = true;
+                    MTC.PlayListVisibility = Visibility.Visible;
                     MTC.ShowPreviousButton = true;
                     MTC.ShowNextButton = true;
                     if (gv_play.SelectedIndex == 0)
@@ -1383,28 +1389,30 @@ namespace BiliBili.UWP.Pages
         {
             try
             {
+                ClearSubTitle();
                 subtitles = await PlayurlHelper.GetSubtitle(url);
-                if (subtitles != null)
+                if (subtitles != null && subtitles.body != null && subtitles.body.Count > 0)
                 {
-
                     subtitleTimer = new DispatcherTimer();
                     subtitleTimer.Interval = TimeSpan.FromMilliseconds(100);
                     subtitleTimer.Tick += SubtitleTimer_Tick;
                     subtitleTimer.Start();
-
+                }
+                else if (!string.IsNullOrEmpty(url))
+                {
+                    subtitles = null;
+                    Utils.ShowMessageToast("该字幕暂不可用");
                 }
             }
             catch (Exception ex)
             {
                 Utils.ShowMessageToast("加载字幕失败了");
             }
-
-
         }
 
         private void SubtitleTimer_Tick(object sender, object e)
         {
-            if (mediaElement.MediaPlayer.PlaybackSession.PlaybackState == MediaPlaybackState.Playing)
+            if (mediaElement?.MediaPlayer?.PlaybackSession.PlaybackState == MediaPlaybackState.Playing && subtitles?.body != null)
             {
                 var time = mediaElement.MediaPlayer.PlaybackSession.Position.TotalSeconds;
                 var first = subtitles.body.FirstOrDefault(x => x.from <= time && x.to >= time);
@@ -1425,13 +1433,14 @@ namespace BiliBili.UWP.Pages
 
         private void ClearSubTitle()
         {
+            if (subtitleTimer != null)
+            {
+                subtitleTimer.Stop();
+                subtitleTimer.Tick -= SubtitleTimer_Tick;
+                subtitleTimer = null;
+            }
             if (subtitles != null)
             {
-                if (subtitleTimer != null)
-                {
-                    subtitleTimer.Stop();
-                    subtitleTimer = null;
-                }
                 MTC.HideSubtitle();
                 subtitles = null;
             }
@@ -2515,6 +2524,18 @@ namespace BiliBili.UWP.Pages
                 return;
             }
             ApplyRate();
+            if (MTC != null) MTC.SetRateDisplay(slider_Rate.Value);
+        }
+
+        private void MTC_RateSelected(object sender, double rate)
+        {
+            try
+            {
+                slider_Rate.Value = Math.Max(slider_Rate.Minimum, Math.Min(slider_Rate.Maximum, rate));
+                ApplyRate();
+                MTC.SetRateDisplay(slider_Rate.Value);
+            }
+            catch (Exception) { }
         }
 
         private void MTC_FullWindows(object sender, EventArgs e)

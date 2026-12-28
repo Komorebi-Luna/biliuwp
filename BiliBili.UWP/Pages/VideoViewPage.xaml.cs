@@ -132,6 +132,12 @@ namespace BiliBili.UWP.Pages
                 tag.Children.Clear();
                 pr_Load.Visibility = Visibility.Visible;
                 var detail = await NativeVideo.DetailAsync(_aid, isBVID ? _bvid : null);
+                try
+                {
+                    var tagArr = await NativeVideo.TagsAsync((string)detail["bvid"], (string)detail["aid"]);
+                    if (tagArr.Count > 0 && detail["tag"] == null) detail["tag"] = tagArr;
+                }
+                catch (Exception) { }
                 var m = new VideoInfoModels { data = detail.ToObject<VideoInfoModels>() };
                 if (m.data == null || m.data.pages == null || m.data.pages.Count == 0)
                     throw new InvalidOperationException("视频没有可播放的分集");

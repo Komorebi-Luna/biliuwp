@@ -42,7 +42,7 @@ namespace BiliBili.UWP.Pages
             {
                 parent_area_id = (e.Parameter as object[])[0].ToInt32();
                 area_id = (e.Parameter as object[])[1].ToInt32();
-                top_txt_Header.Text = (e.Parameter as object[])[2].ToString();
+                top_txt_Header.Text = Uri.UnescapeDataString((e.Parameter as object[])[2].ToString());
                 _page = 1;
                 await GetData();
             }

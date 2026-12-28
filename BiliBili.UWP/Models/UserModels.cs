@@ -535,12 +535,12 @@ namespace BiliBili.UWP.Models
         {
             get
             {
-                DateTime dtStart = new DateTime(1970, 1, 1);
-                long lTime = long.Parse(view_at + "0000000");
-                TimeSpan toNow = new TimeSpan(lTime);
-                return dtStart.Add(toNow).ToString("d");
+                try { return DateTimeOffset.FromUnixTimeSeconds(view_at).ToLocalTime().ToString("yyyy-MM-dd HH:mm"); }
+                catch (Exception) { return ""; }
             }
         }//转
+        public string view_at_text { get; set; }
+        public string progress_text { get; set; }
         public string tname { get; set; }
     }
 

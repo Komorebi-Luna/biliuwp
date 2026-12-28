@@ -34,23 +34,33 @@
             <StackPanel>
                 <Border x:Name="bor_Width" Visibility="Collapsed" Width="300" Height="169"></Border>
                 <TextBlock x:Name="liveCount" Margin="12 10 12 4" FontSize="18" FontWeight="SemiBold">我的关注</TextBlock>
-                <ListView x:Name="liveStrip" SelectionMode="None" IsItemClickEnabled="True" ItemClick="list_Live_ItemClick"
-                          ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                          ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
-                    <ListView.ItemsPanel>
-                        <ItemsPanelTemplate><ItemsStackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
-                    </ListView.ItemsPanel>
-                    <ListView.ItemTemplate>
-                        <DataTemplate>
-                            <StackPanel Width="76" Margin="0 6 0 12">
-                                <Rectangle style8:AvatarShape.Enabled="True" Width="54" Height="54" Stroke="#FB7299" StrokeThickness="2">
-                                    <Rectangle.Fill><ImageBrush ImageSource="{Binding face}" Stretch="UniformToFill"/></Rectangle.Fill>
-                                </Rectangle>
-                                <TextBlock Text="{Binding uname}" TextTrimming="CharacterEllipsis" TextAlignment="Center" FontSize="12" Margin="0 6 0 0"/>
-                            </StackPanel>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
+                <Grid Height="100">
+                    <ScrollViewer x:Name="stripScroll" HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled" ManipulationMode="TranslateX" ManipulationDelta="Strip_ManipulationDelta" ViewChanged="Strip_ViewChanged" SizeChanged="Strip_SizeChanged">
+                        <ItemsControl x:Name="liveStrip">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Click="StripRoom_Click" Tag="{Binding roomid}" Background="Transparent" BorderThickness="0" Padding="2">
+                                        <StackPanel Width="76" Margin="0 6 0 8">
+                                            <Rectangle style8:AvatarShape.Enabled="True" Width="54" Height="54" Stroke="#FB7299" StrokeThickness="2">
+                                                <Rectangle.Fill><ImageBrush ImageSource="{Binding face}" Stretch="UniformToFill"/></Rectangle.Fill>
+                                            </Rectangle>
+                                            <TextBlock Text="{Binding uname}" TextTrimming="CharacterEllipsis" TextAlignment="Center" FontSize="12" Margin="0 6 0 0"/>
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <Button x:Name="btnStripLeft" Click="StripLeft_Click" HorizontalAlignment="Left" VerticalAlignment="Center" Width="28" Height="54" Padding="0" Background="#88000000" Foreground="White" Visibility="Collapsed">
+                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE76B;" FontSize="14"/>
+                    </Button>
+                    <Button x:Name="btnStripRight" Click="StripRight_Click" HorizontalAlignment="Right" VerticalAlignment="Center" Width="28" Height="54" Padding="0" Background="#88000000" Foreground="White" Visibility="Collapsed">
+                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE76C;" FontSize="14"/>
+                    </Button>
+                </Grid>
                 <GridView x:Name="list_Live" ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" SelectionMode="None" IsItemClickEnabled="True" ItemClick="list_Live_ItemClick">
                     <GridView.ItemTemplate>
                         <DataTemplate>

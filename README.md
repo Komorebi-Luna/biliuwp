@@ -1,10 +1,10 @@
-# BiliUWP Native · 非官方 Windows 客户端
+﻿# BiliUWP Native · 非官方 Windows 客户端
 
 > **本项目与哔哩哔哩官方无关。** 由 [Komorebi-Luna](https://github.com/Komorebi-Luna) 独立维护，基于 [xiaoyaocz/biliuwp](https://github.com/xiaoyaocz/biliuwp) 的社区 fork。与哔哩哔哩及其关联公司无隶属、合作或代言关系，未获官方认证或背书。
 
 原生 UWP 客户端，保留 XAML 界面、系统播放器、弹幕、分集和离线回放。历史接口可能失效。请遵守平台协议、内容版权和访问限制，仅在获准范围内使用。
 
-## [下载 Windows 离线安装包 · 3.10.9.4 · x64 / x86](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.4/BiliUWP-Native-3.10.9.4-Windows-x64-x86.exe)
+## [下载 Windows 离线安装包 · 3.10.9.5 · x64 / x86](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.5/BiliUWP-Native-3.10.9.5-Windows-x64-x86.exe)
 
 适用于常规 Windows 10 1809 及以上和 Windows 11。[核对 SHA-256](docs/SHA256SUMS.txt) 后双击 EXE，阅读许可并确认。程序自动选择架构、补齐随包附带的依赖。无需另装运行库、商店安装程序或开发工具。
 
@@ -21,6 +21,7 @@
 
 | 版本 | Windows 桌面 | 源码 | 主要变化 |
 | --- | --- | --- | --- |
+| [3.10.9.5](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.5) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.5/BiliUWP-Native-3.10.9.5-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.5.zip) | 图片评论、动态表情与三栏布局 |
 | [3.10.9.4](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.4) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.4/BiliUWP-Native-3.10.9.4-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.4.zip) | 专栏图文、活动状态和分页 |
 | [3.10.9.3](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.3) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.3/BiliUWP-Native-3.10.9.3-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.3.zip) | 直播选轨、放映厅与排行榜 |
 | [3.10.9.2](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.2) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.2/BiliUWP-Native-3.10.9.2-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.2.zip) | 直播、番剧和缓存画质 |
@@ -35,6 +36,21 @@
 本次只整理历史版本的发布方式。Xbox 开发模式和 Windows 10 Mobile 留有实验构建记录，不适用桌面安装程序。下方历史测试文档中的 ZIP、脚本和校验值属于当时的交付文件。
 
 ## 版本记录
+
+### 3.10.9.5（2026-12-28）
+
+- 评论支持显示图片缩略图，点击可查看大图。
+- 动态正文支持内嵌表情与富文本链接；修正纯图片、转发及多种卡片显示为空白的问题，不可见内容给出提示。
+- 动态操作栏常显点赞、评论和分享图标及计数，支持直接点赞和复制分享链接。
+- 个人空间头图改为读取用户自定义头图，读取失败保留默认图。
+- 历史记录显示精确到分钟的时间和观看进度，并增加半透明空间头图背景。
+- 视频详情补全标签（tag）显示。
+- 播放器工具条新增倍速、字幕和选集按钮；字幕改读新版接口，单集或多集自动显示选集入口。
+- 直播分区扩展到全部分区，包含主机游戏等；修正分区标题显示为网址编码的问题。
+- 直播关注头像栏支持左右拖动和两端箭头翻动。
+- 动态页按网页版改为三栏布局：左侧个人资料、关注与快捷入口，中间动态流，右侧热门推荐，窄窗口自动收起侧栏。
+
+[验证记录](docs/versions/3.10.9.5/REGRESSION.md) · [历史构建记录](docs/versions/3.10.9.5/DELIVERY.md)
 
 ### 3.10.9.4（2026-12-27）
 

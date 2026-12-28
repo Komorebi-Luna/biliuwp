@@ -49,6 +49,7 @@ namespace BiliBili.UWP.Pages
             {
                 pageNum_His = 1;
                 User_ListView_History.Items.Clear();
+                LoadBackdropAsync();
                 GetHistoryInfo();
             }
         }
@@ -101,6 +102,46 @@ namespace BiliBili.UWP.Pages
             }
 
         }
+        private async void LoadBackdropAsync()
+        {
+            try
+            {
+                if (new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast) return;
+                var photo = await SpaceInfo.GetTopPhotoAsync(WebAuth.Uid.ToString());
+                if (!string.IsNullOrEmpty(photo))
+                {
+                    img_bg.Source = new Windows.UI.Xaml.Media.Imaging.BitmapImage(new Uri(photo));
+                }
+            }
+            catch (Exception) { }
+        }
+
+        private static string FormatViewTime(long ts)
+        {
+            if (ts <= 0) return "";
+            try
+            {
+                var dt = DateTimeOffset.FromUnixTimeSeconds(ts).ToLocalTime();
+                var now = DateTimeOffset.Now;
+                if (dt.Date == now.Date) return "今天 " + dt.ToString("HH:mm");
+                if (dt.Date == now.Date.AddDays(-1)) return "昨天 " + dt.ToString("HH:mm");
+                if (dt.Year == now.Year) return dt.ToString("MM-dd HH:mm");
+                return dt.ToString("yyyy-MM-dd HH:mm");
+            }
+            catch (Exception) { return ""; }
+        }
+
+        private static string FormatProgress(int progress, int duration)
+        {
+            if (duration <= 0) return "";
+            if (progress < 0) return "已看完";
+            if (progress <= 0) return "";
+            var ps = TimeSpan.FromSeconds(Math.Min(progress, duration));
+            var ds = TimeSpan.FromSeconds(duration);
+            string fmt = duration >= 3600 ? @"h\:mm\:ss" : @"mm\:ss";
+            return "看到 " + ps.ToString(fmt) + " / " + ds.ToString(fmt);
+        }
+
         long _viewAt = 0;
         long _max = 0;
         public async Task<List<GetHistoryModel>> GetHistory(int PageNum)
@@ -132,13 +173,18 @@ namespace BiliBili.UWP.Pages
                     if (!string.IsNullOrEmpty(business) && business != "archive") continue;
                     string oid = (string)it["history"]?["oid"] ?? (string)it["oid"] ?? "";
                     if (string.IsNullOrEmpty(oid)) continue;
+                    long viewAt = (long?)it["view_at"] ?? 0;
+                    int duration = (int?)it["duration"] ?? 0;
+                    int progress = (int?)it["progress"] ?? -1;
                     list.Add(new GetHistoryModel()
                     {
                         aid = oid,
                         cover = (string)it["cover"] ?? "",
                         pic = (string)it["cover"] ?? "",
                         title = (string)it["title"] ?? "",
-                        view_at = (long?)it["view_at"] ?? 0,
+                        view_at = viewAt,
+                        view_at_text = FormatViewTime(viewAt),
+                        progress_text = FormatProgress(progress, duration),
                         owner = new GetHistoryModel() { name = (string)it["author_name"] ?? "" },
                         tname = (string)it["author_name"] ?? ""
                     });

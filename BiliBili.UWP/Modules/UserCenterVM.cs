@@ -114,12 +114,17 @@ namespace BiliBili.UWP.Modules
                     if (request != detailVersion) return;
                     UserCenterDetail = detail;
                     top_image = "ms-appx:///Assets/Img/toutu.png";
+                    // 自定义空间头图在 x/space/acc/info 的 top_photo 中，card 接口不返回该字段
+                    var topPhotoTask = SpaceInfo.GetTopPhotoAsync(owner);
                     // The grid can be measured before the collection is bound. Load page one explicitly.
                     var source = new UserSubmitVideoSource(owner);
                     var videos = new IncrementalLoadingCollection<UserSubmitVideoSource, SubmitVideoItemModel>(source, 30);
                     await videos.LoadMoreItemsAsync(30);
+                    string topPhoto = "";
+                    try { topPhoto = await topPhotoTask; } catch (Exception) { }
                     if (request == detailVersion)
                     {
+                        if (!string.IsNullOrEmpty(topPhoto)) top_image = topPhoto;
                         FirstFeed = source.FirstFeed;
                         SubmitVideos = videos;
                     }

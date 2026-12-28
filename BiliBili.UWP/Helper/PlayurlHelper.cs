@@ -871,38 +871,40 @@ namespace BiliBili.UWP.Helper
 
         public static async Task<HasSubtitleModel> GetHasSubTitle(string aid, string cid)
         {
+            var result = new HasSubtitleModel() { allow_submit = false, subtitles = new List<HasSubtitleItemModel>() };
             try
             {
-                var url = $"https://api.bilibili.com/x/player.so?id=cid:{cid}&aid={aid}";
-                var results = await WebClientClass.GetResults(new Uri(url));
-                if (results.Contains("subtitle"))
+                var obj = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/player/v2?aid=" + Uri.EscapeDataString(aid ?? "") + "&cid=" + Uri.EscapeDataString(cid ?? ""), false);
+                if ((int?)obj["code"] == 0 && obj["data"]?["subtitle"] is JObject sub)
                 {
-                    var json = Regex.Match(results, @"<subtitle>(.*?)</subtitle>").Groups[1].Value;
-                    return JsonConvert.DeserializeObject<HasSubtitleModel>(json);
-                }
-                else
-                {
-                    return new HasSubtitleModel() { allow_submit = false };
+                    result.allow_submit = (bool?)sub["allow_submit"] ?? false;
+                    foreach (var s in (sub["subtitles"] as JArray ?? new JArray()).OfType<JObject>())
+                    {
+                        result.subtitles.Add(new HasSubtitleItemModel()
+                        {
+                            id = (long?)s["id"] ?? 0,
+                            lan = (string)s["lan"] ?? "",
+                            lan_doc = (string)s["lan_doc"] ?? "",
+                            subtitle_url = (string)s["subtitle_url"] ?? ""
+                        });
+                    }
                 }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                return new HasSubtitleModel() { allow_submit = false };
+                LogHelper.WriteLog("读取字幕列表失败", LogType.ERROR, ex);
             }
+            return result;
         }
         public static async Task<SubtitleModel> GetSubtitle(string url)
         {
             try
             {
-                if (!url.Contains("http:") || !url.Contains("https:"))
-                {
-                    url = "https:" + url;
-                }
-                var results = await WebClientClass.GetResults(new Uri(url));
-
-
-                return JsonConvert.DeserializeObject<SubtitleModel>(results);
-
+                if (string.IsNullOrEmpty(url)) return null;
+                if (url.StartsWith("//")) url = "https:" + url;
+                else if (!url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) url = "https://" + url.TrimStart('/');
+                var obj = await WebAuth.GetJsonAsync(url, false);
+                return obj.ToObject<SubtitleModel>();
             }
             catch (Exception)
             {

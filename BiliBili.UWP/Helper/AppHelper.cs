@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -86,7 +86,19 @@ namespace BiliBili.UWP.Helper
             int idx = text.IndexOf("\n/Ver ", StringComparison.Ordinal);
             return (idx > 0 ? text.Substring(0, idx) : text).Trim();
         }
-        public static string verStr = string.Format(@"Ver {0}  UWP 修复版  2026-12-27
+        public static string verStr = string.Format(@"Ver {0}  UWP 修复版  2026-12-28
+01、评论支持显示图片缩略图，点击可查看大图。
+02、动态正文支持内嵌表情与富文本链接；修正纯图片、转发及多种卡片显示为空白的问题，不可见内容给出提示。
+03、动态操作栏常显点赞、评论和分享图标及计数，支持直接点赞和复制分享链接。
+04、个人空间头图改为读取用户自定义头图，读取失败保留默认图。
+05、历史记录显示精确到分钟的时间和观看进度，并增加半透明空间头图背景。
+06、视频详情补全标签（tag）显示。
+07、播放器工具条新增倍速、字幕和选集按钮；字幕改读新版接口，单集或多集自动显示选集入口。
+08、直播分区扩展到全部分区，包含主机游戏等；修正分区标题显示为网址编码的问题。
+09、直播关注头像栏支持左右拖动和两端箭头翻动。
+10、动态页按网页版改为三栏布局：左侧个人资料、关注与快捷入口，中间动态流，右侧热门推荐，窄窗口自动收起侧栏。
+
+/Ver 3.10.9.4  UWP 修复版  2026-12-27
 01、专栏兼容新版图文页面，支持在应用内阅读、选择复制正文，保留浏览器查看完整原文的入口。
 02、专栏列表兼容多种封面字段，没有横幅时收起空白区域。
 03、活动中心按开始和结束时间显示状态，修正刷新重复与翻到末页后继续加载的问题。

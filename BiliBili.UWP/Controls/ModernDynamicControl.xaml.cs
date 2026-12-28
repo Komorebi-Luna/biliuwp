@@ -1,11 +1,14 @@
-using BiliBili.UWP.Helper;
+﻿using BiliBili.UWP.Helper;
 using BiliBili.UWP.Pages;
 using BiliBili.UWP.Pages.FindMore;
 using BiliBili.UWP.Pages.User;
+using BiliBili.UWP.Pages.Live;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using Newtonsoft.Json.Linq;
+using System.Threading.Tasks;
 using Windows.Foundation;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
@@ -180,27 +183,121 @@ namespace BiliBili.UWP.Controls
             menu.ShowAt(element, e.GetPosition(element));
         }
 
+        private async void Like_Click(object sender, RoutedEventArgs e)
+        {
+            var item = (sender as FrameworkElement)?.DataContext as ModernDynamicItem;
+            if (item == null || string.IsNullOrEmpty(item.Id)) return;
+            if (!WebAuth.IsLogin())
+            {
+                if (await Utils.ShowLoginDialog())
+                {
+                    Utils.ShowMessageToast("请先登录");
+                }
+                return;
+            }
+            try
+            {
+                int up = item.Liked ? 2 : 1;
+                var obj = await WebAuth.PostJsonAsync("https://api.bilibili.com/x/dynamic/feed/dyn/thumb?csrf=" + Uri.EscapeDataString(WebAuth.Csrf), new JObject()
+                {
+                    ["dyn_id_str"] = item.Id,
+                    ["up"] = up,
+                    ["spmid"] = "333.1369.0.0",
+                    ["from_spmid"] = "333.999.0.0"
+                });
+                if ((int?)obj["code"] == 0)
+                {
+                    bool liked = !item.Liked;
+                    item.SetCounts(Math.Max(0, item.LikeCount + (liked ? 1 : -1)), item.CommentCount, item.ForwardCount);
+                    item.SetLiked(liked);
+                }
+                else
+                {
+                    Utils.ShowMessageToast((string)obj["message"] ?? "点赞失败");
+                }
+            }
+            catch (Exception ex)
+            {
+                LogHelper.WriteLog("动态点赞失败", LogType.ERROR, ex);
+                Utils.ShowMessageToast("点赞失败，请检查网络连接");
+            }
+        }
+
+        private void Share_Click(object sender, RoutedEventArgs e)
+        {
+            var item = (sender as FrameworkElement)?.DataContext as ModernDynamicItem;
+            if (item == null || string.IsNullOrEmpty(item.Id)) return;
+            try
+            {
+                Utils.SetClipboard(item.ShareUrl);
+                Utils.ShowMessageToast("已复制动态链接，可在浏览器打开");
+            }
+            catch (Exception)
+            {
+                Utils.ShowMessageToast("复制失败");
+            }
+        }
+
+        private async void Comment_Click(object sender, RoutedEventArgs e)
+        {
+            var item = (sender as FrameworkElement)?.DataContext as ModernDynamicItem;
+            if (item == null || string.IsNullOrEmpty(item.Id)) return;
+            try
+            {
+                await Windows.System.Launcher.LaunchUriAsync(new Uri(item.ShareUrl));
+            }
+            catch (Exception)
+            {
+                MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(WebPage), item.ShareUrl);
+            }
+        }
+
+        private void ForwardVideo_Click(object sender, RoutedEventArgs e)
+        {
+            var item = (sender as FrameworkElement)?.DataContext as ModernDynamicItem;
+            if (item == null) return;
+            OpenTarget(item.ForwardTargetType, item.ForwardTargetBvid, item.ForwardTargetId, item.ShareUrl);
+        }
+
+        private async void OpenTarget(string type, string bvid, string id, string fallbackUrl)
+        {
+            if (type == "pgc")
+            {
+                if (!string.IsNullOrEmpty(id)) MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(BanInfoPage), id);
+                return;
+            }
+            if (type == "article")
+            {
+                if (!string.IsNullOrEmpty(id)) MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(ArticleContentPage), "https://www.bilibili.com/read/app/" + id);
+                return;
+            }
+            if (type == "live")
+            {
+                if (!string.IsNullOrEmpty(id)) MessageCenter.SendNavigateTo(NavigateMode.Play, typeof(LiveRoomPage), id);
+                return;
+            }
+            if (type == "browser")
+            {
+                string url = string.IsNullOrEmpty(id) ? fallbackUrl : id;
+                if (!string.IsNullOrEmpty(url))
+                {
+                    try { await Windows.System.Launcher.LaunchUriAsync(new Uri(url)); }
+                    catch (Exception) { MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(WebPage), url); }
+                }
+                return;
+            }
+            string videoId = !string.IsNullOrEmpty(bvid) ? bvid : id;
+            if (!string.IsNullOrEmpty(videoId))
+            {
+                MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(VideoViewPage), videoId);
+            }
+        }
+
         private void VideoCard_Click(object sender, RoutedEventArgs e)
         {
             var item = (sender as FrameworkElement)?.DataContext as ModernDynamicItem;
             if (item == null) return;
-            if (item.TargetType == "pgc")
-            {
-                if (!string.IsNullOrEmpty(item.TargetId))
-                    MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(BanInfoPage), item.TargetId);
-                return;
-            }
-            if (item.TargetType == "article")
-            {
-                if (!string.IsNullOrEmpty(item.TargetId))
-                    MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(ArticleContentPage), "https://www.bilibili.com/read/app/" + item.TargetId);
-                return;
-            }
-            string id = !string.IsNullOrEmpty(item.TargetBvid) ? item.TargetBvid : item.TargetId;
-            if (!string.IsNullOrEmpty(id))
-            {
-                MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(VideoViewPage), id);
-            }
+            OpenTarget(item.TargetType, item.TargetBvid, item.TargetId, item.ShareUrl);
         }
     }
 }

@@ -37,6 +37,7 @@ namespace BiliBili.UWP.Controls
             Brightness = 0;
             ShowDanmakuSettingBtn = Visibility.Visible;
             ShowPlayListBtn = false;
+            PlayListVisibility = Visibility.Visible;
 
             SubTitleBackground = new SolidColorBrush(Color.FromArgb(120, 0, 0, 0));
             SubTitleColor = new SolidColorBrush(Colors.Red);
@@ -96,6 +97,7 @@ namespace BiliBili.UWP.Controls
         public event EventHandler ExitFullWindows;
         public event EventHandler Captured;
         public event EventHandler<double> FastForward;
+        public event EventHandler<double> RateSelected;
         public event EventHandler<bool> Video360Changed;
         public bool IsMiniWindow = false;
         public bool IsFullWindow = false;
@@ -122,6 +124,20 @@ namespace BiliBili.UWP.Controls
                 (GetTemplateChild("btn_send") as AppBarButton).Click += Btn_Send_Click;
                 (GetTemplateChild("MyFullWindowButton") as AppBarButton).Click += Btn_Full_Click;
                 (GetTemplateChild("CaptureBtn") as AppBarButton).Click += Btn_Capture_Click;
+                speedButton = GetTemplateChild("btn_Speed") as AppBarButton;
+                if (speedButton != null)
+                {
+                    var flyout = new MenuFlyout();
+                    foreach (var rate in new[] { 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0 })
+                    {
+                        var item = new ToggleMenuFlyoutItem { Text = rate.ToString("0.##") + "x", Tag = rate };
+                        item.Click += SpeedItem_Click;
+                        flyout.Items.Add(item);
+                        speedItems.Add(item);
+                    }
+                    speedButton.Flyout = flyout;
+                    UpdateSpeedDisplay(1);
+                }
                 (GetTemplateChild("Video360Button") as AppBarToggleButton).Checked += DanmakuMTC_Checked;
                 (GetTemplateChild("Video360Button") as AppBarToggleButton).Unchecked += DanmakuMTC_Unchecked;
                 if (!SettingHelper.Get_DMStatus())
@@ -377,6 +393,40 @@ namespace BiliBili.UWP.Controls
             {
                 SelectList(sender, new EventArgs());
             }
+        }
+
+        AppBarButton speedButton;
+        readonly List<ToggleMenuFlyoutItem> speedItems = new List<ToggleMenuFlyoutItem>();
+
+        public void SetRateDisplay(double rate)
+        {
+            UpdateSpeedDisplay(rate);
+        }
+
+        void UpdateSpeedDisplay(double rate)
+        {
+            if (speedButton != null)
+            {
+                speedButton.Label = Math.Abs(rate - 1) < 0.001 ? "倍速" : rate.ToString("0.##") + "x";
+            }
+            foreach (var item in speedItems)
+            {
+                double value;
+                if (double.TryParse(item.Tag?.ToString(), out value))
+                {
+                    item.IsChecked = Math.Abs(value - rate) < 0.001;
+                }
+            }
+        }
+
+        void SpeedItem_Click(object sender, RoutedEventArgs e)
+        {
+            var item = sender as ToggleMenuFlyoutItem;
+            double rate;
+            if (item == null || !double.TryParse(item.Tag?.ToString(), out rate)) return;
+            UpdateSpeedDisplay(rate);
+            var handler = RateSelected;
+            if (handler != null) handler(this, rate);
         }
 
         private void btn_Next_Click(object sender, RoutedEventArgs e)
@@ -640,6 +690,15 @@ namespace BiliBili.UWP.Controls
             DependencyProperty.Register("ShowDanmakuSettingBtn", typeof(Visibility), typeof(MediaTransportControls), new PropertyMetadata(Visibility.Visible));
 
 
+
+        public Visibility PlayListVisibility
+        {
+            get { return (Visibility)GetValue(PlayListVisibilityProperty); }
+            set { SetValue(PlayListVisibilityProperty, value); }
+        }
+
+        public static readonly DependencyProperty PlayListVisibilityProperty =
+            DependencyProperty.Register("PlayListVisibility", typeof(Visibility), typeof(MediaTransportControls), new PropertyMetadata(Visibility.Visible));
 
         public bool ShowNextButton
         {

@@ -1,6 +1,6 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3" IgnorableNamespaces="uap uap3 mp">
-  <Identity Name="BiliUWP.NativeRepair" Publisher="CN=BiliUWP Native Repair" Version="3.10.9.4" />
+  <Identity Name="BiliUWP.NativeRepair" Publisher="CN=BiliUWP Native Repair" Version="3.10.9.5" />
   <mp:PhoneIdentity PhoneProductId="5f5aac15-3ba3-4175-8ca3-2f4219b3f69f" PhonePublisherId="00000000-0000-0000-0000-000000000000" />
   <Properties>
     <DisplayName>哔哩哔哩UWP</DisplayName>

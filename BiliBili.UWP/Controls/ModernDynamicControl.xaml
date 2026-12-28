@@ -21,7 +21,7 @@
                             <TextBlock Text="{Binding PubTimeText}" FontSize="12" Foreground="Gray"/>
                         </StackPanel>
                     </Grid>
-                    <TextBlock Text="{Binding Description}" IsTextSelectionEnabled="True" TextWrapping="Wrap" Margin="0 8 0 0" Visibility="{Binding ShowText}"/>
+                    <local:EmojiRichText Segments="{Binding DescriptionSegments}" Margin="0 8 0 0" Visibility="{Binding ShowText}"/>
                     <GridView ItemsSource="{Binding Pics}" Visibility="{Binding ShowImages}" Margin="0 8 0 0" SelectionMode="None" IsItemClickEnabled="False" ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.HorizontalScrollMode="Disabled">
                         <GridView.ItemContainerStyle>
                             <Style TargetType="GridViewItem">
@@ -48,25 +48,76 @@
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <Image Width="{Binding CoverWidth}" Height="{Binding CoverHeight}" Source="{Binding VideoCover}" Stretch="Uniform"/>
+                            <Image Width="{Binding CoverWidth}" Height="{Binding CoverHeight}" Source="{Binding VideoCover}" Stretch="UniformToFill"/>
                             <StackPanel Grid.Column="1" Margin="8 0 0 0">
                                 <TextBlock Text="{Binding VideoTitle}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
                                 <TextBlock Text="{Binding VideoMeta}" FontSize="12" Foreground="Gray" Margin="0 4 0 0" TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
                         </Grid>
                     </Button>
-                    <Border RightTapped="VideoMenu" Visibility="{Binding ShowForward}" Margin="0 8 0 0" Padding="8" Background="{ThemeResource Bili-List-Background}" BorderBrush="#22808080" BorderThickness="1" CornerRadius="2">
+                    <Border RightTapped="VideoMenu" Visibility="{Binding ShowForward}" Margin="0 8 0 0" Padding="8" Background="{ThemeResource Bili-List-Background}" BorderBrush="#33808080" BorderThickness="1" CornerRadius="4">
                         <StackPanel>
-                            <TextBlock Text="{Binding ForwardHeader}" FontSize="12" Foreground="Gray"/>
-                            <TextBlock Text="{Binding ForwardText}" IsTextSelectionEnabled="True" TextWrapping="Wrap" Margin="0 4 0 0"/>
-                            <Image Source="{Binding ForwardImage}" Visibility="{Binding ShowForwardImage}" MaxHeight="200" MaxWidth="{Binding ForwardWidth}" Stretch="Uniform" HorizontalAlignment="Left" Margin="0 4 0 0"/>
+                            <HyperlinkButton Content="{Binding ForwardHeader}" Tag="{Binding ForwardMid}" Click="Author_Click" Padding="0" FontSize="12" Foreground="Gray"/>
+                            <local:EmojiRichText Segments="{Binding ForwardSegments}" Margin="0 4 0 0"/>
+                            <GridView ItemsSource="{Binding ForwardImages}" Visibility="{Binding ShowForwardImages}" Margin="0 6 0 0" SelectionMode="None" IsItemClickEnabled="False" ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.HorizontalScrollMode="Disabled">
+                                <GridView.ItemContainerStyle>
+                                    <Style TargetType="GridViewItem">
+                                        <Setter Property="Margin" Value="0 0 6 6"/>
+                                        <Setter Property="Padding" Value="0"/>
+                                        <Setter Property="MinWidth" Value="0"/>
+                                        <Setter Property="MinHeight" Value="0"/>
+                                    </Style>
+                                </GridView.ItemContainerStyle>
+                                <GridView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Image Source="{Binding}" Width="120" Height="90" Stretch="UniformToFill"/>
+                                    </DataTemplate>
+                                </GridView.ItemTemplate>
+                                <GridView.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <ItemsWrapGrid MaximumRowsOrColumns="3" Orientation="Horizontal"/>
+                                    </ItemsPanelTemplate>
+                                </GridView.ItemsPanel>
+                            </GridView>
+                            <Button Visibility="{Binding ShowForwardVideo}" Click="ForwardVideo_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="0" Margin="0 6 0 0" Background="Transparent" BorderThickness="0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Image Width="{Binding CoverWidth}" Height="{Binding CoverHeight}" Source="{Binding ForwardVideoCover}" Stretch="UniformToFill"/>
+                                    <StackPanel Grid.Column="1" Margin="8 0 0 0">
+                                        <TextBlock Text="{Binding ForwardVideoTitle}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding ForwardVideoMeta}" FontSize="12" Foreground="Gray" Margin="0 4 0 0" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Button>
                         </StackPanel>
                     </Border>
+                    <StackPanel Visibility="{Binding ShowUnavailable}" Orientation="Horizontal" Margin="0 8 0 0">
+                        <TextBlock Text="{Binding UnavailableText}" Foreground="Gray" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        <HyperlinkButton Content="在浏览器查看" NavigateUri="{Binding ShareUrl}" Padding="6 0" FontSize="13" VerticalAlignment="Center"/>
+                    </StackPanel>
                     <HyperlinkButton NavigateUri="{Binding ActivityUri}" Visibility="{Binding ShowActivity}" Padding="0" Margin="0 8 0 0" Content="在浏览器查看活动动态"/>
-                    <StackPanel Orientation="Horizontal" Margin="0 8 0 0">
-                        <TextBlock Margin="0 0 24 0" Visibility="{Binding ShowForwardCount}" FontSize="12" Foreground="Gray" Text="{Binding ForwardCountText}"/>
-                        <TextBlock Margin="0 0 24 0" Visibility="{Binding ShowComment}" FontSize="12" Foreground="Gray" Text="{Binding CommentText}"/>
-                        <TextBlock Margin="0 0 24 0" Visibility="{Binding ShowLike}" FontSize="12" Foreground="Gray" Text="{Binding LikeText}"/>
+                    <StackPanel Orientation="Horizontal" Margin="0 10 0 0" Spacing="6">
+                        <HyperlinkButton Click="Share_Click" Padding="4" Foreground="#FF808080">
+                            <StackPanel Orientation="Horizontal">
+                                <FontIcon FontFamily="Segoe MDL2 Assets" FontSize="15" Glyph="&#xE72D;" />
+                                <TextBlock Margin="5 0 0 0" FontSize="12" Text="{Binding ForwardCountText}"/>
+                            </StackPanel>
+                        </HyperlinkButton>
+                        <HyperlinkButton Click="Comment_Click" Padding="4" Foreground="#FF808080">
+                            <StackPanel Orientation="Horizontal">
+                                <FontIcon FontFamily="Segoe MDL2 Assets" FontSize="15" Glyph="&#xE15F;" />
+                                <TextBlock Margin="5 0 0 0" FontSize="12" Text="{Binding CommentText}"/>
+                            </StackPanel>
+                        </HyperlinkButton>
+                        <HyperlinkButton Click="Like_Click" Padding="4" Foreground="{Binding LikeBrush}">
+                            <StackPanel Orientation="Horizontal">
+                                <FontIcon FontFamily="Segoe MDL2 Assets" FontSize="15" Glyph="&#xE8E1;" />
+                                <TextBlock Margin="5 0 0 0" FontSize="12" Text="{Binding LikeText}"/>
+                            </StackPanel>
+                        </HyperlinkButton>
                     </StackPanel>
                 </StackPanel>
             </Border>

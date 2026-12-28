@@ -1,4 +1,4 @@
-using Newtonsoft.Json.Linq;
+﻿using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -174,6 +174,31 @@ namespace BiliBili.UWP.Helper
             var data = result["result"] as JObject ?? result["data"] as JObject;
             if (data == null) throw new InvalidDataException("未获取到番剧播放地址");
             return data;
+        }
+
+        internal static async Task<JArray> TagsAsync(string bvid, string aid)
+        {
+            try
+            {
+                string q = !string.IsNullOrEmpty(bvid) ? "bvid=" + Uri.EscapeDataString(bvid) : "aid=" + Uri.EscapeDataString(aid ?? "");
+                var obj = JObject.Parse(await GetStringAsync("x/tag/archive/tags?" + q).ConfigureAwait(false));
+                if ((int?)obj["code"] == 0 && obj["data"] is JArray tags)
+                {
+                    var list = new JArray();
+                    foreach (var t in tags.OfType<JObject>())
+                    {
+                        string name = (string)t["tag_name"];
+                        if (string.IsNullOrEmpty(name)) continue;
+                        list.Add(new JObject { ["tag_id"] = ((string)t["tag_id"]) ?? "", ["tag_name"] = name });
+                    }
+                    if (list.Count > 0) return list;
+                }
+            }
+            catch (Exception ex)
+            {
+                LogHelper.WriteLog("读取视频标签失败", LogType.ERROR, ex);
+            }
+            return new JArray();
         }
 
         internal static async Task<JArray> RelatedAsync(string aid)

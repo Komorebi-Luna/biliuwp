@@ -57,7 +57,7 @@ namespace BiliBili.UWP.Modules
                 MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(LivePartInfoPage),new object[] {
                     Regex.Match(url, @"parent_area_id=(\d+)").Groups[1].Value,
                     Regex.Match(url, @"&area_id=(\d+)").Groups[1].Value,
-                    name
+                    Uri.UnescapeDataString(name)
                 });
                 return;
             }

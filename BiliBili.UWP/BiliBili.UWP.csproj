@@ -319,6 +319,7 @@
     <Compile Include="Controls\DynamicControls.xaml.cs">
       <DependentUpon>DynamicControls.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Controls\EmojiRichText.cs" />
     <Compile Include="Controls\ModernDynamicControl.xaml.cs">
       <DependentUpon>ModernDynamicControl.xaml</DependentUpon>
     </Compile>
@@ -382,6 +383,7 @@
     <Compile Include="Pages\MusicCenterPage.xaml.cs"><DependentUpon>MusicCenterPage.xaml</DependentUpon></Compile>
     <Page Include="Pages\MusicCenterPage.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
     <Compile Include="Helper\WebAuth.cs" />
+    <Compile Include="Helper\SpaceInfo.cs" />
     <Compile Include="Helper\ModernBangumi.cs" />
     <Compile Include="Helper\MusicHelper.cs" />
     <Compile Include="Helper\PlayurlHelper.cs" />

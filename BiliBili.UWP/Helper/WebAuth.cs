@@ -392,6 +392,19 @@ namespace BiliBili.UWP.Helper
             }
         }
 
+        public static async Task<JObject> PostJsonAsync(string url, JObject body, bool wbi = false)
+        {
+            await EnsureBuvidAsync();
+            string target = wbi ? await SignWbiAsync(url) : url;
+            using (var client = CreateClient(target))
+            {
+                var content = new StringContent((body ?? new JObject()).ToString(Newtonsoft.Json.Formatting.None), System.Text.Encoding.UTF8, "application/json");
+                var resp = await client.PostAsync(target, content);
+                var text = await resp.Content.ReadAsStringAsync();
+                return JObject.Parse(text);
+            }
+        }
+
         #endregion
 
         #region Buvid / Cookie jar

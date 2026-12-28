@@ -114,6 +114,7 @@ namespace BiliBili.UWP.Pages
                 foreach (var m in result.data.Offline)
                     if (seen.Add(m.roomid)) offline.Add(m);
                 liveCount.Text = "我的关注  ·  " + live.Count + " 人正在直播";
+                _ = Dispatcher.RunAsync(Windows.UI.Core.CoreDispatcherPriority.Low, async () => { await Task.Delay(50); UpdateStripArrows(); });
                 _page++;
                 _loadend = !result.data.More || oldCount == seen.Count;
                 btn_LoadMore.Content = !_loadend ? "加载更多" : seen.Count == 0 ? "暂无关注的主播" : "已加载全部关注";
@@ -159,6 +160,49 @@ namespace BiliBili.UWP.Pages
         private void b_btn_Refresh_Click(object sender, RoutedEventArgs e)
         {
             LoadData();
+        }
+
+        private void StripRoom_Click(object sender, RoutedEventArgs e)
+        {
+            int roomid;
+            if (int.TryParse((sender as FrameworkElement)?.Tag?.ToString(), out roomid) && roomid > 0)
+            {
+                MessageCenter.SendNavigateTo(NavigateMode.Play, typeof(LiveRoomPage), roomid);
+            }
+        }
+
+        private void UpdateStripArrows()
+        {
+            btnStripLeft.Visibility = stripScroll.HorizontalOffset > 1 ? Visibility.Visible : Visibility.Collapsed;
+            btnStripRight.Visibility = stripScroll.HorizontalOffset < stripScroll.ScrollableWidth - 1 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void Strip_ViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
+        {
+            UpdateStripArrows();
+        }
+
+        private void Strip_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            UpdateStripArrows();
+        }
+
+        private void Strip_ManipulationDelta(object sender, ManipulationDeltaRoutedEventArgs e)
+        {
+            double next = stripScroll.HorizontalOffset - e.Delta.Translation.X;
+            next = Math.Max(0, Math.Min(next, Math.Max(0, stripScroll.ScrollableWidth)));
+            stripScroll.ChangeView(next, null, null, true);
+            e.Handled = true;
+        }
+
+        private void StripLeft_Click(object sender, RoutedEventArgs e)
+        {
+            stripScroll.ChangeView(Math.Max(0, stripScroll.HorizontalOffset - 300), null, null, true);
+        }
+
+        private void StripRight_Click(object sender, RoutedEventArgs e)
+        {
+            stripScroll.ChangeView(Math.Min(stripScroll.ScrollableWidth, stripScroll.HorizontalOffset + 300), null, null, true);
         }
 
         private void list_Live_ItemClick(object sender, ItemClickEventArgs e)

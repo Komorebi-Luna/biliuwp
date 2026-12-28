@@ -161,9 +161,10 @@
                 <AppBarButton Grid.Column="1" Flyout="{StaticResource ResourceKey=menu}" HorizontalAlignment="Right" Icon="More" Grid.RowSpan="2" Width="48" Height="48"></AppBarButton>
                 <TextBlock Grid.Column="1" Grid.Row="1" ToolTipService.ToolTip="{Binding Path=time_str}" FontSize="14" Foreground="Gray" Margin="4 0" VerticalAlignment="Top"><!--#<Run Text="{Binding Path=floor}"></Run>--> <Run Text="{Binding Path=time}"></Run> <Run Text="{Binding Path=content.plat_str}"></Run><Run Text="{Binding Path=location_text}" Foreground="Gray"></Run></TextBlock>
 
-                <ContentControl  Grid.Row="2" Grid.Column="1" Margin="4 0" Content="{Binding Path=content.text}">
-                   
-                </ContentControl>
+                <StackPanel Grid.Row="2" Grid.Column="1" Margin="4 0">
+                    <ContentControl Content="{Binding Path=content.text}"/>
+                    <ItemsControl ItemsSource="{Binding Path=content.pictures}" ItemTemplate="{StaticResource CommentPicturesTemplate}" HorizontalAlignment="Left"/>
+                </StackPanel>
 
                 <StackPanel Orientation="Horizontal"  Grid.Column="1" Grid.Row="3">
 
@@ -245,9 +246,10 @@
                                     </HyperlinkButton>
 
                                     <!--<TextBlock Text="{Binding Path=content.message}" IsTextSelectionEnabled="True" TextWrapping="Wrap"></TextBlock>-->
-                                    <ContentControl Content="{Binding Path=content.text}">
-
-                                    </ContentControl>
+                                    <StackPanel>
+                                        <ContentControl Content="{Binding Path=content.text}"/>
+                                        <ItemsControl ItemsSource="{Binding Path=content.pictures}" ItemTemplate="{StaticResource CommentPicturesTemplate}" HorizontalAlignment="Left"/>
+                                    </StackPanel>
                                    
                                     <Grid>
                                         <StackPanel Margin="0 4" Orientation="Horizontal">
@@ -339,6 +341,20 @@
         
         
 
+        <DataTemplate x:Key="CommentPicturesTemplate">
+            <ItemsControl ItemsSource="{Binding}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Image Source="{Binding url}" MaxWidth="200" MaxHeight="160" Stretch="Uniform" HorizontalAlignment="Left" Margin="0 4 12 4" Tapped="CommentPicture_Tapped" Tag="{Binding url}"/>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </DataTemplate>
     </UserControl.Resources>
     <Grid >
 

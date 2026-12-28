@@ -511,6 +511,18 @@ namespace BiliBili.UWP.Controls
             }
         }
 
+        private void CommentPicture_Tapped(object sender, TappedRoutedEventArgs e)
+        {
+            var url = (sender as FrameworkElement)?.Tag as string;
+            if (string.IsNullOrEmpty(url)) return;
+            try
+            {
+                var preview = new ImagePreview(new List<string>() { url }, 0);
+                preview.Show();
+            }
+            catch (Exception) { }
+        }
+
         private void btn_Like_Click(object sender, RoutedEventArgs e)
         {
             var m = (sender as HyperlinkButton).DataContext as CommentModel;
@@ -1097,11 +1109,22 @@ namespace BiliBili.UWP.Controls
         public string location { get; set; }
     }
 
+    public class CommentPictureModel
+    {
+        public string img_src { get; set; }
+        public double img_width { get; set; }
+        public double img_height { get; set; }
+        public double img_size { get; set; }
+        public string url { get { return ClientData7.ImageUrl(img_src); } }
+    }
+
     public class CommentContentModel
     {
 
         public string message { get; set; }
         public CommentReplyControlModel reply_control { get; set; }
+        public List<CommentPictureModel> pictures { get; set; }
+        public double picture_scale { get; set; }
         public int plat { get; set; }
         public string plat_str
         {

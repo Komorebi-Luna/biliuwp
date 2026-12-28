@@ -11,6 +11,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Media.Imaging;
 using Windows.UI.Xaml.Navigation;
 
 namespace BiliBili.UWP.Views
@@ -39,6 +40,7 @@ namespace BiliBili.UWP.Views
                 await Task.Delay(100);
                 MessageCenter.Logined -= MessageCenter_Logined;
                 MessageCenter.Logined += MessageCenter_Logined;
+                LoadSideAsync();
                 if (!WebAuth.IsLogin())
                 {
                     DT_noLogin.Visibility = Visibility.Visible;
@@ -72,7 +74,162 @@ namespace BiliBili.UWP.Views
                 ls_video.ClearData();
                 ls_dynamic.ClearData();
                 GetDynamicVideos();
+                LoadSideAsync();
             }
+        }
+
+        private static string FixUrl(string url)
+        {
+            if (string.IsNullOrEmpty(url)) return "";
+            if (url.StartsWith("//")) return "https:" + url;
+            if (url.StartsWith("http://")) return "https://" + url.Substring(7);
+            return url;
+        }
+
+        private void Page_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            ApplyResponsive(e.NewSize.Width);
+        }
+
+        private void ApplyResponsive(double w)
+        {
+            if (w <= 0) w = 1200;
+            bool showLeft = WebAuth.IsLogin() && w >= 900;
+            bool showRight = w >= 1180;
+            leftCol.Width = new GridLength(showLeft ? 230 : 0);
+            leftPanel.Visibility = showLeft ? Visibility.Visible : Visibility.Collapsed;
+            rightCol.Width = new GridLength(showRight ? 260 : 0);
+            rightPanel.Visibility = showRight ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private async void LoadSideAsync()
+        {
+            ApplyResponsive(ActualWidth);
+            try
+            {
+                bool login = WebAuth.IsLogin();
+                btnLeftLogin.Visibility = login ? Visibility.Collapsed : Visibility.Visible;
+                if (login)
+                {
+                    txtMyName.Text = WebAuth.UserName;
+                    txtMyUid.Text = "UID: " + WebAuth.Uid;
+                    var face = FixUrl(WebAuth.Face);
+                    if (!string.IsNullOrEmpty(face))
+                    {
+                        try { imgMyFace.ImageSource = new BitmapImage(new Uri(face)); } catch (Exception) { }
+                    }
+                    try
+                    {
+                        var stat = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/relation/stat?vmid=" + WebAuth.Uid, false);
+                        if ((int?)stat["code"] == 0)
+                        {
+                            txtFollowing.Text = ((long?)stat["data"]?["following"] ?? 0).ToString();
+                            txtFans.Text = ((long?)stat["data"]?["follower"] ?? 0).ToString();
+                        }
+                    }
+                    catch (Exception) { }
+                    await LoadFollowingAsync();
+                }
+                else
+                {
+                    txtMyName.Text = "未登录";
+                    txtMyUid.Text = "登录后查看关注动态";
+                    txtFollowing.Text = "0";
+                    txtFans.Text = "0";
+                    followGrid.ItemsSource = null;
+                    followEmpty.Visibility = Visibility.Collapsed;
+                }
+            }
+            catch (Exception ex) { LogHelper.WriteLog("读取动态侧栏失败", LogType.ERROR, ex); }
+            await LoadHotAsync();
+        }
+
+        private async Task LoadFollowingAsync()
+        {
+            try
+            {
+                JObject obj = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/relation/followings?vmid=" + WebAuth.Uid + "&pn=1&ps=18&order=desc", true);
+                if ((int?)obj["code"] != 0)
+                    obj = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/relation/followings?vmid=" + WebAuth.Uid + "&pn=1&ps=18&order=desc", false);
+                var list = new List<FollowUserItem>();
+                if ((int?)obj["code"] == 0)
+                {
+                    foreach (var it in (obj["data"]?["list"] as JArray ?? new JArray()).OfType<JObject>())
+                    {
+                        list.Add(new FollowUserItem()
+                        {
+                            mid = (string)it["mid"] ?? "",
+                            uname = (string)it["uname"] ?? "",
+                            face = FixUrl((string)it["face"])
+                        });
+                    }
+                }
+                followGrid.ItemsSource = list;
+                followEmpty.Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            }
+            catch (Exception ex)
+            {
+                LogHelper.WriteLog("读取关注列表失败", LogType.ERROR, ex);
+                followEmpty.Visibility = Visibility.Visible;
+            }
+        }
+
+        private async Task LoadHotAsync()
+        {
+            try
+            {
+                var obj = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/web-interface/popular?pn=1&ps=10", false);
+                var list = new List<HotVideoItem>();
+                if ((int?)obj["code"] == 0)
+                {
+                    foreach (var it in (obj["data"]?["list"] as JArray ?? new JArray()).OfType<JObject>())
+                    {
+                        list.Add(new HotVideoItem()
+                        {
+                            bvid = (string)it["bvid"] ?? (string)it["aid"] ?? "",
+                            title = (string)it["title"] ?? "",
+                            cover = FixUrl((string)it["pic"]),
+                            owner = (string)it["owner"]?["name"] ?? ""
+                        });
+                    }
+                }
+                hotList.ItemsSource = list;
+            }
+            catch (Exception ex) { LogHelper.WriteLog("读取热门推荐失败", LogType.ERROR, ex); }
+        }
+
+        private void FollowUser_ItemClick(object sender, ItemClickEventArgs e)
+        {
+            var item = e.ClickedItem as FollowUserItem;
+            if (item != null && !string.IsNullOrEmpty(item.mid))
+                MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(BiliBili.UWP.Pages.User.UserCenterPage), item.mid);
+        }
+
+        private void HotList_ItemClick(object sender, ItemClickEventArgs e)
+        {
+            var item = e.ClickedItem as HotVideoItem;
+            if (item != null && !string.IsNullOrEmpty(item.bvid))
+                MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(VideoViewPage), item.bvid);
+        }
+
+        private void NavCollect_Click(object sender, RoutedEventArgs e)
+        {
+            MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(MyCollectPage));
+        }
+
+        private void NavHistory_Click(object sender, RoutedEventArgs e)
+        {
+            MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(MyHistroryPage));
+        }
+
+        private void NavToView_Click(object sender, RoutedEventArgs e)
+        {
+            MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(BiliBili.UWP.Pages.User.ToViewPage));
+        }
+
+        private void NavSeason_Click(object sender, RoutedEventArgs e)
+        {
+            MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(FollowSeasonPage), BiliBili.UWP.Modules.SeasonType.bangumi);
         }
 
         bool _Loading = false;
@@ -293,5 +450,20 @@ namespace BiliBili.UWP.Views
         {
             GetDynamicVideos();
         }
+    }
+
+    public class FollowUserItem
+    {
+        public string mid { get; set; }
+        public string uname { get; set; }
+        public string face { get; set; }
+    }
+
+    public class HotVideoItem
+    {
+        public string bvid { get; set; }
+        public string title { get; set; }
+        public string cover { get; set; }
+        public string owner { get; set; }
     }
 }
