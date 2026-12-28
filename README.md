@@ -1,14 +1,49 @@
-## 哔哩哔哩 UWP 修复版 3.10.9.4（2026-12-27）
+# BiliUWP Native · 非官方 Windows 客户端
 
-基于 [xiaoyaocz/biliuwp](https://github.com/xiaoyaocz/biliuwp) 继续维护的原生 UWP 分支，保留原 XAML 页面、原生 MediaPlayer/AdaptiveMediaSource 播放器、弹幕、分集、离线下载与本地回放。项目同时提供 x64、x86、ARM 和 Xbox 开发模式测试包，版本记录通过 Git 标签保存。
+> **本项目与哔哩哔哩官方无关。** 由 [Komorebi-Luna](https://github.com/Komorebi-Luna) 独立维护，基于 [xiaoyaocz/biliuwp](https://github.com/xiaoyaocz/biliuwp) 的社区 fork。与哔哩哔哩及其关联公司无隶属、合作或代言关系，未获官方认证或背书。
 
-### 本版更新
+原生 UWP 客户端，保留 XAML 界面、系统播放器、弹幕、分集和离线回放。历史接口可能失效。请遵守平台协议、内容版权和访问限制，仅在获准范围内使用。
+
+## [下载 Windows 离线安装包 · 3.10.9.4 · x64 / x86](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.4/BiliUWP-Native-3.10.9.4-Windows-x64-x86.exe)
+
+适用于常规 Windows 10 1809 及以上和 Windows 11。[核对 SHA-256](docs/SHA256SUMS.txt) 后双击 EXE，阅读许可并确认。程序自动选择架构、补齐随包附带的依赖。无需另装运行库、商店安装程序或开发工具。
+
+> [!IMPORTANT]
+> EXE 外层未签名，内含原始自签名 MSIX。首次安装需管理员同意将证书加入本机“受信任人”，信任会在卸载后保留。证书指纹为 `15033EC71C0DFE43EEA266A92E43442DD6AD7DA7`。不信任来源或系统拦截时请停止安装。
+>
+> 历史版本仍有第三方授权入口，可能向外站传递账号信息。**请勿授权 BiliPlus，建议免登录使用。**
+
+[安装、升级和卸载](docs/INSTALL.md) · [隐私与账号风险](PRIVACY.md) · [第三方许可与权利反馈](NOTICE.md) · [上游 MIT 许可](LICENSE)
+
+## 历史版本
+
+版本号链接至发布说明。源码 ZIP 来自现有 Git 标签，安装程序单独提供。[全部 Releases](https://github.com/Komorebi-Luna/biliuwp/releases) · [安装工具源码](docs/installer) · [发布检查清单](docs/RELEASING.md)
+
+| 版本 | Windows 桌面 | 源码 | 主要变化 |
+| --- | --- | --- | --- |
+| [3.10.9.4](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.4) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.4/BiliUWP-Native-3.10.9.4-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.4.zip) | 专栏图文、活动状态和分页 |
+| [3.10.9.3](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.3) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.3/BiliUWP-Native-3.10.9.3-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.3.zip) | 直播选轨、放映厅与排行榜 |
+| [3.10.9.2](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.2) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.2/BiliUWP-Native-3.10.9.2-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.2.zip) | 直播、番剧和缓存画质 |
+| [3.10.9.1](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.1) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.1/BiliUWP-Native-3.10.9.1-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.1.zip) | 动态首屏和分页重试 |
+| [3.10.9.0](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.0) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.0/BiliUWP-Native-3.10.9.0-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.0.zip) | 直播昵称、空间双列和离线索引 |
+| [3.10.8.0](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.8.0) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.8.0/BiliUWP-Native-3.10.8.0-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.8.0.zip) | 分集加载与下载画质 |
+| [3.10.7.0](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.7.0) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.7.0/BiliUWP-Native-3.10.7.0-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.7.0.zip) | 直播关注、礼物面板和番剧交互 |
+| [3.10.6.0](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.6.0) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.6.0/BiliUWP-Native-3.10.6.0-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.6.0.zip) | 直播互动、追番分页和扫码预览 |
+| [3.10.5.0](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.5.0) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.5.0/BiliUWP-Native-3.10.5.0-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.5.0.zip) | 扫码登录、画质选择、追番和动态接口 |
+| [3.10.4.0](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.4.0) | **仅源码** | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.4.0.zip) | 早期播放及下载含第三方解析回退，存在凭据外传风险，请勿部署。 |
+
+本次只整理历史版本的发布方式。Xbox 开发模式和 Windows 10 Mobile 留有实验构建记录，不适用桌面安装程序。下方历史测试文档中的 ZIP、脚本和校验值属于当时的交付文件。
+
+## 版本记录
+
+### 3.10.9.4（2026-12-27）
+
 
 - 专栏阅读器直接显示新版公开图文页中的文字和图片，支持选取复制。复杂卡片、旧版文章或受限内容可通过右上角的地球按钮在浏览器查看。
 - 专栏列表兼容多种封面字段，无横幅时收起占位区域。
 - 活动中心根据起止时间显示未开始、进行中或已结束。刷新时重新加载第一页，到达末页后停止请求。
 
-[验证记录](docs/versions/3.10.9.4/REGRESSION.md) · [安装说明](docs/versions/3.10.9.4/DELIVERY.md)
+[验证记录](docs/versions/3.10.9.4/REGRESSION.md) · [历史构建记录](docs/versions/3.10.9.4/DELIVERY.md)
 
 ### 3.10.9.3 历史记录
 
@@ -204,7 +239,7 @@ Ver 3.10.6.0  UWP 修复版  2026-12-27
 * 收藏/历史/关注：收藏夹使用 `x/v3/fav/*`，历史使用 `x/web-interface/history/cursor`，关注使用 `x/relation/modify`（csrf 表单），番剧追更/取消使用 `pgc/web/follow/*`。
 * 其它：移除失效的第三方启动公告/广告接口（`pic.iliili.cn`）；日志去除 query 避免泄露凭据；更新日志补全日期并支持滚动显示完整内容；版本号 3.10.5.0。
 
-### 从源码构建
+## 从源码构建
 
 1. 安装 Visual Studio 2022 的 UWP 开发组件、C#、.NET Native 工具、Windows 10 SDK 10.0.19041.0 和适用于通用应用的 VC++ 2013 SDK 扩展 Microsoft.VCLibs.120（Version=14.0）。NuGet 使用 nuget.org。
 2. 在开发人员命令提示符进入本目录执行：
@@ -216,11 +251,11 @@ msbuild BiliBili.UWP\BiliBili.UWP.csproj /restore /t:Build /p:Configuration=Rele
 
 3. 发行需要自己的代码签名证书；`Package.appxmanifest` 中 `MinVersion` 保持 `10.0.17763.0`（1809，已覆盖 1903/18362 及更新版本），`TargetPlatformVersion` 为 19041。签名用 SDK 的 SignTool（SHA256）。
 
-### 兼容范围与已知限制
+## 兼容范围与已知限制
 
 * 最低系统 17763，x64 和 x86。详见本次测试报告。账户功能需要用户自己登录确认。直播间改用 WSS，连接可用性和数据由平台决定。内嵌网页受系统 WebView 支持范围限制。
-* 从 3.10.7.0 源码包继续维护，保留三项原生工程、分集、弹幕与离线缓存。原安装包与本版本均为独立签名。源码不含私钥。更换签名时请核对 Publisher、包名与安装脚本，勿擅自卸载旧版或清除数据。
+* 从 3.10.7.0 源码包继续维护，保留三项原生工程、分集、弹幕与离线缓存。桌面历史包使用项目自签名证书。源码不含私钥。更换签名时请核对 Publisher、包名与安装脚本，勿擅自卸载旧版或清除数据。
 
-### 上游说明（节选）
+## 上游说明（节选）
 
-弹幕使用 [NSDanmaku](https://github.com/xiaoyaocz/NSDanmaku)；参考 [You-get](https://github.com/soimort/you-get)、[SYEngine](https://github.com/amamiya/SYEngine)、[VLC.MediaElement](https://github.com/kakone/VLC.MediaElement) 等。原项目版权归 xiaoyaocz 所有，遵循 MIT License。
+弹幕使用 [NSDanmaku](https://github.com/xiaoyaocz/NSDanmaku)；参考 [You-get](https://github.com/soimort/you-get)、[SYEngine](https://www.nuget.org/packages/SYEngine.uwp/1.0.7)、[VLC.MediaElement](https://github.com/kakone/VLC.MediaElement) 等。原项目版权归 xiaoyaocz 所有，遵循 MIT License。
