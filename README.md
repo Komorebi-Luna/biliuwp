@@ -4,7 +4,7 @@
 
 原生 UWP 客户端，保留 XAML 界面、系统播放器、弹幕、分集和离线回放。历史接口可能失效。请遵守平台协议、内容版权和访问限制，仅在获准范围内使用。
 
-## [下载 Windows 离线安装包 · 3.10.9.9 · x64 / x86](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.9/BiliUWP-Native-3.10.9.9-Windows-x64-x86.exe)
+## [下载 Windows 离线安装包 · 3.10.9.10 · x64 / x86](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.10/BiliUWP-Native-3.10.9.10-Windows-x64-x86.exe)
 
 适用于常规 Windows 10 1809 及以上和 Windows 11。[核对 SHA-256](docs/SHA256SUMS.txt) 后双击 EXE，阅读许可并确认。程序自动选择架构、补齐随包附带的依赖。无需另装运行库、商店安装程序或开发工具。
 
@@ -21,6 +21,7 @@
 
 | 版本 | Windows 桌面 | 源码 | 主要变化 |
 | --- | --- | --- | --- |
+| [3.10.9.10](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.10) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.10/BiliUWP-Native-3.10.9.10-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.10.zip) | 更新日志标题修复 |
 | [3.10.9.9](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.9) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.9/BiliUWP-Native-3.10.9.9-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.9.zip) | 自定义倍速、空间背景和字幕语言 |
 | [3.10.9.8](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.8) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.8/BiliUWP-Native-3.10.9.8-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.8.zip) | 字幕串台与连播修复 |
 | [3.10.9.7](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.7) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.7/BiliUWP-Native-3.10.9.7-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.7.zip) | 动态单列、倍速与字幕修复 |
@@ -40,6 +41,13 @@
 本次只整理历史版本的发布方式。Xbox 开发模式和 Windows 10 Mobile 留有实验构建记录，不适用桌面安装程序。下方历史测试文档中的 ZIP、脚本和校验值属于当时的交付文件。
 
 ## 版本记录
+
+### 3.10.9.10（2026-12-29）
+
+- 修复「设置 → 更新日志」缺少 3.10.9.5 标题的问题。原先误列在 3.10.9.6 下的十条记录已归回 3.10.9.5，同时恢复 3.10.9.6 的动态页整页布局说明。
+- 3.10.9.9 的功能保持不变。为让已安装该版本的电脑能正常覆盖升级，末位版本号递增至 10。
+
+[验证记录](docs/versions/3.10.9.10/REGRESSION.md) · [安装说明](docs/versions/3.10.9.10/DELIVERY.md)
 
 ### 3.10.9.9（2026-12-29）
 
