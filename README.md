@@ -4,7 +4,7 @@
 
 原生 UWP 客户端，保留 XAML 界面、系统播放器、弹幕、分集和离线回放。历史接口可能失效。请遵守平台协议、内容版权和访问限制，仅在获准范围内使用。
 
-## [下载 Windows 离线安装包 · 3.10.9.7 · x64 / x86](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.7/BiliUWP-Native-3.10.9.7-Windows-x64-x86.exe)
+## [下载 Windows 离线安装包 · 3.10.9.8 · x64 / x86](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.8/BiliUWP-Native-3.10.9.8-Windows-x64-x86.exe)
 
 适用于常规 Windows 10 1809 及以上和 Windows 11。[核对 SHA-256](docs/SHA256SUMS.txt) 后双击 EXE，阅读许可并确认。程序自动选择架构、补齐随包附带的依赖。无需另装运行库、商店安装程序或开发工具。
 
@@ -21,6 +21,7 @@
 
 | 版本 | Windows 桌面 | 源码 | 主要变化 |
 | --- | --- | --- | --- |
+| [3.10.9.8](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.8) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.8/BiliUWP-Native-3.10.9.8-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.8.zip) | 字幕串台与连播修复 |
 | [3.10.9.7](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.7) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.7/BiliUWP-Native-3.10.9.7-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.7.zip) | 动态单列、倍速与字幕修复 |
 | [3.10.9.6](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.6) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.6/BiliUWP-Native-3.10.9.6-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.6.zip) | 动态页整页三栏布局修正 |
 | [3.10.9.5](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.5) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.5/BiliUWP-Native-3.10.9.5-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.5.zip) | 图片评论、动态表情与三栏布局 |
@@ -38,6 +39,16 @@
 本次只整理历史版本的发布方式。Xbox 开发模式和 Windows 10 Mobile 留有实验构建记录，不适用桌面安装程序。下方历史测试文档中的 ZIP、脚本和校验值属于当时的交付文件。
 
 ## 版本记录
+
+### 3.10.9.8（2026-12-29）
+
+- 字幕列表和字幕正文都按当前分集检查。换集或进入互动视频新分支后清空上一段的菜单，忽略过期响应。关闭播放器时停止字幕计时器。
+- 修复相同字幕隔一段时间再次出现时不显示的问题。暂停后拖动进度条也更新字幕，两个字幕交界点显示新一句。
+- 修复连播倒计时期间手动选集后又跳一集的问题。倒计时结束时若播放器已在重播，也不会跳转。
+- 切换分集、画质或缓存文件时检查请求是否仍对应当前选择，防止后返回的旧结果覆盖当前内容。
+- 修正工具栏倍速菜单顺序，靠下为 0.5×，靠上为 4×。重新建立控件时保留选中倍速，过滤 NaN 和无穷大，保留播放设置中的手动输入和预设选项。
+
+[验证记录](docs/versions/3.10.9.8/REGRESSION.md) · [安装与源码说明](docs/versions/3.10.9.8/DELIVERY.md)
 
 ### 3.10.9.7（2026-12-29）
 

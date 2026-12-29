@@ -127,8 +127,9 @@ namespace BiliBili.UWP.Controls
                 speedButton = GetTemplateChild("btn_Speed") as AppBarButton;
                 if (speedButton != null)
                 {
+                    speedItems.Clear();
                     var flyout = new MenuFlyout();
-                    foreach (var rate in new[] { 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0 })
+                    foreach (var rate in new[] { 4.0, 3.0, 2.5, 2.0, 1.5, 1.25, 1.0, 0.75, 0.5 })
                     {
                         var item = new ToggleMenuFlyoutItem { Text = rate.ToString("0.##") + "x", Tag = rate };
                         item.Click += SpeedItem_Click;
@@ -136,7 +137,7 @@ namespace BiliBili.UWP.Controls
                         speedItems.Add(item);
                     }
                     speedButton.Flyout = flyout;
-                    UpdateSpeedDisplay(1);
+                    UpdateSpeedDisplay(currentSpeed);
                 }
                 (GetTemplateChild("Video360Button") as AppBarToggleButton).Checked += DanmakuMTC_Checked;
                 (GetTemplateChild("Video360Button") as AppBarToggleButton).Unchecked += DanmakuMTC_Unchecked;
@@ -357,11 +358,13 @@ namespace BiliBili.UWP.Controls
         }
         public void HideSubtitle()
         {
-            (GetTemplateChild("grid_subtitle") as Grid).Visibility = Visibility.Collapsed ;
+            var grid = GetTemplateChild("grid_subtitle") as Grid;
+            if (grid != null && grid.Visibility != Visibility.Collapsed) grid.Visibility = Visibility.Collapsed;
         }
         public void ShowSubtitle()
         {
-            (GetTemplateChild("grid_subtitle") as Grid).Visibility = Visibility.Visible;
+            var grid = GetTemplateChild("grid_subtitle") as Grid;
+            if (grid != null && grid.Visibility != Visibility.Visible) grid.Visibility = Visibility.Visible;
         }
         private void Btn_Send_Click(object sender, RoutedEventArgs e)
         {
@@ -395,11 +398,13 @@ namespace BiliBili.UWP.Controls
             }
         }
 
+        double currentSpeed = 1;
         AppBarButton speedButton;
         readonly List<ToggleMenuFlyoutItem> speedItems = new List<ToggleMenuFlyoutItem>();
 
         public void SetRateDisplay(double rate)
         {
+            currentSpeed = rate;
             UpdateSpeedDisplay(rate);
         }
 
@@ -768,7 +773,7 @@ namespace BiliBili.UWP.Controls
         }
         
         public static readonly DependencyProperty CCSelectFlyoutProperty =
-            DependencyProperty.Register("CCSelectFlyout", typeof(FlyoutBase), typeof(MediaTransportControls), new PropertyMetadata(0));
+            DependencyProperty.Register("CCSelectFlyout", typeof(FlyoutBase), typeof(MediaTransportControls), new PropertyMetadata(null));
 
         
         /// <summary>
@@ -776,7 +781,7 @@ namespace BiliBili.UWP.Controls
         /// </summary>
         public double SubTitleFontSize
         {
-            get { return (int)GetValue(SubTitleFontSizeProperty); }
+            get { return (double)GetValue(SubTitleFontSizeProperty); }
             set { SetValue(SubTitleFontSizeProperty, value); }
         }
         public static readonly DependencyProperty SubTitleFontSizeProperty =

@@ -247,10 +247,13 @@ namespace BiliBili.UWP.Pages
         }
         private async void MediaPlayer_MediaEnded(MediaPlayer sender, object args)
         {
+            var generation = playbackGeneration;
+            var quality = qualityGeneration;
             await Dispatcher.RunAsync(CoreDispatcherPriority.Normal, async () =>
             {
                 try
                 {
+                    if (generation != playbackGeneration || quality != qualityGeneration || sender != mediaPlayer) return;
                     if (cb_setting_1.IsChecked.Value)
                     {
                         mediaElement.MediaPlayer.Play();
@@ -292,10 +295,13 @@ namespace BiliBili.UWP.Pages
                     }
                     else
                     {
-                        //mediaElement.MediaPlayer.PlaybackSession.();
+                        int endedIndex = gv_play.SelectedIndex;
                         Utils.ShowMessageToast("3秒后播放下一集", 3000);
                         await Task.Delay(3000);
-                        gv_play.SelectedIndex += 1;
+                        if (generation != playbackGeneration || quality != qualityGeneration ||
+                            sender != mediaPlayer || sender.PlaybackSession.PlaybackState == MediaPlaybackState.Playing ||
+                            endedIndex < 0 || gv_play.SelectedIndex != endedIndex || endedIndex + 1 >= gv_play.Items.Count) return;
+                        gv_play.SelectedIndex = endedIndex + 1;
                     }
                 }
                 catch (Exception)
@@ -675,6 +681,9 @@ namespace BiliBili.UWP.Pages
 
         public async void ClosePlayer()
         {
+            playbackGeneration++;
+            qualityGeneration++;
+            ClearSubTitle();
             try
             {
 
@@ -1085,9 +1094,15 @@ namespace BiliBili.UWP.Pages
         //    mediaElement.Source = new Uri(playUrl);
         //}
 
+        // Episode changes invalidate pending playback work, even on an A → B → A switch.
+        private int playbackGeneration;
+        private int qualityGeneration;
+        private int nodeRequest;
         bool QuityLoading = false;
         private async void OpenVideo()
         {
+            var generation = ++playbackGeneration;
+            var qualityRequest = ++qualityGeneration;
             try
             {
 
@@ -1118,7 +1133,7 @@ namespace BiliBili.UWP.Pages
                 }
 
                 LastPost = 0;
-                ClearSubTitle();
+                ResetSubtitleMenu();
                 MTC.ClearLog();
                 //txt_Title.Text = playNow.Title + " - " + playNow.No + " " + playNow.VideoTitle;
                 MTC.VideoTitle = playNow.Title + " - " + playNow.VideoTitle;
@@ -1131,14 +1146,15 @@ namespace BiliBili.UWP.Pages
                 mediaPlayer_audio = null;
                 pr.Text = "正在初始化播放器...";
                 AddLog("正在初始化播放器...");
-                await LoadQualities();
+                await LoadQualities(generation);
+                if (generation != playbackGeneration) return;
                 txt_fvideo.Text = SettingHelper.Get_ForceVideo().ToString();
                 AddLog("强制软解视频：" + txt_fvideo.Text);
 
                 //if (playNow.Mode!= PlayMode.Local&&)
                 //{
 
-                cb_Quity.IsEnabled = true;
+                cb_Quity.IsEnabled = false;
                 QualityModel selectedQuality = null;
                 switch (playNow.Mode)
                 {
@@ -1152,10 +1168,11 @@ namespace BiliBili.UWP.Pages
                         try
                         {
                             var danmaku = danmakuParse.ParseBiliBili(Convert.ToInt64(playNow.Mid));
-                            if (await Task.WhenAny(danmaku, Task.Delay(4000)) == danmaku)
+                            if (await Task.WhenAny(danmaku, Task.Delay(4000)) == danmaku && generation == playbackGeneration)
                                 DanMuPool = await danmaku;
                         }
-                        catch (Exception) { AddLog("弹幕暂不可用，继续播放"); }
+                        catch (Exception) { if (generation == playbackGeneration) AddLog("弹幕暂不可用，继续播放"); }
+                        if (generation != playbackGeneration) return;
 
                         pr.Text = "开始读取视频...";
                         AddLog(string.Format("开始读取视频{0}-{1}-{2}...", "anime", playNow.banId, playNow.Mid));
@@ -1166,6 +1183,7 @@ namespace BiliBili.UWP.Pages
                         selectedQuality = cb_Quity.SelectedItem as QualityModel;
                         if (selectedQuality == null) throw new InvalidOperationException("未选择清晰度");
                         var ban = await PlayurlHelper.GetBangumiUrl(playNow, selectedQuality.qn);
+                        if (qualityRequest != qualityGeneration) return;
                         if (ban == null) throw new InvalidOperationException("当前清晰度暂无可用片源");
                         txt_site.Text = ban.from ?? "";
                         if (ban.usePlayMode == UsePlayMode.System)
@@ -1185,7 +1203,9 @@ namespace BiliBili.UWP.Pages
                         }
                         else
                         {
-                            mediaPlayer.Source = MediaSource.CreateFromUri(await ban.playlist.SaveAndGetFileUriAsync());
+                            var uri = await ban.playlist.SaveAndGetFileUriAsync();
+                            if (qualityRequest != qualityGeneration) return;
+                            mediaPlayer.Source = MediaSource.CreateFromUri(uri);
                             //mediaElement.Source = await ban.playlist.SaveAndGetFileUriAsync();
                         }
                         AddLog("播放器类型:" + ban.usePlayMode.ToString());
@@ -1200,15 +1220,17 @@ namespace BiliBili.UWP.Pages
                         try
                         {
                             var danmaku = danmakuParse.ParseBiliBili(Convert.ToInt64(playNow.Mid));
-                            if (await Task.WhenAny(danmaku, Task.Delay(4000)) == danmaku)
+                            if (await Task.WhenAny(danmaku, Task.Delay(4000)) == danmaku && generation == playbackGeneration)
                                 DanMuPool = await danmaku;
                         }
-                        catch (Exception) { AddLog("弹幕暂不可用，继续播放"); }
+                        catch (Exception) { if (generation == playbackGeneration) AddLog("弹幕暂不可用，继续播放"); }
+                        if (generation != playbackGeneration) return;
                         pr.Text = "加载视频中...";
                         AddLog(string.Format("开始读取视频{0}-{1}-{2}...", "video", playNow.Aid, playNow.Mid));
                         selectedQuality = cb_Quity.SelectedItem as QualityModel;
                         if (selectedQuality == null) throw new InvalidOperationException("未选择清晰度");
                         var ss = await PlayurlHelper.GetVideoUrl(playNow.Aid, playNow.Mid, selectedQuality.qn);
+                        if (qualityRequest != qualityGeneration) return;
                         if (ss == null) throw new InvalidOperationException("当前画质无可用视频流");
                         txt_site.Text = ss.from ?? "";
 
@@ -1224,7 +1246,9 @@ namespace BiliBili.UWP.Pages
                         }
                         else
                         {
-                            mediaPlayer.Source = MediaSource.CreateFromUri(await ss.playlist.SaveAndGetFileUriAsync());
+                            var uri = await ss.playlist.SaveAndGetFileUriAsync();
+                            if (qualityRequest != qualityGeneration) return;
+                            mediaPlayer.Source = MediaSource.CreateFromUri(uri);
                             //mediaElement.Source = await ss.playlist.SaveAndGetFileUriAsync();
                         }
 
@@ -1240,13 +1264,16 @@ namespace BiliBili.UWP.Pages
                         try
                         {
                             var danmaku = danmakuParse.ParseBiliBili(Convert.ToInt64(playNow.Mid));
-                            if (await Task.WhenAny(danmaku, Task.Delay(4000)) == danmaku)
+                            if (await Task.WhenAny(danmaku, Task.Delay(4000)) == danmaku && generation == playbackGeneration)
                                 DanMuPool = await danmaku;
                         }
-                        catch (Exception) { AddLog("弹幕暂不可用，继续播放"); }
+                        catch (Exception) { if (generation == playbackGeneration) AddLog("弹幕暂不可用，继续播放"); }
+                        if (generation != playbackGeneration) return;
                         pr.Text = "加载视频中...";
                         AddLog(string.Format("开始读取视频{0}-{1}...", "sohu", playNow.Mid));
-                        mediaPlayer.Source = MediaSource.CreateFromUri(new Uri(await PlayurlHelper.GetSoHuPlayInfo(playNow.rich_vid, cb_Quity.SelectedIndex + 1)));
+                        var sohu = await PlayurlHelper.GetSoHuPlayInfo(playNow.rich_vid, cb_Quity.SelectedIndex + 1);
+                        if (qualityRequest != qualityGeneration) return;
+                        mediaPlayer.Source = MediaSource.CreateFromUri(new Uri(sohu));
                         //mediaElement.Source = new Uri(await PlayurlHelper.GetSoHuPlayInfo(playNow.rich_vid, cb_Quity.SelectedIndex + 1));
                         txt_site.Text = "sohu";
                         break;
@@ -1257,7 +1284,8 @@ namespace BiliBili.UWP.Pages
                         MTC.ShowShareBtn = Visibility.Collapsed;
                         MTC.ShowCoinsBtn = Visibility.Collapsed;
                         cb_Quity.Visibility = Visibility.Collapsed;
-                        await PlayLocal();
+                        await PlayLocal(generation);
+                        if (generation != playbackGeneration) return;
                         txt_site.Text = "本地";
                         break;
                     case PlayMode.FormLocal:
@@ -1268,39 +1296,18 @@ namespace BiliBili.UWP.Pages
                         MTC.ShowDanmakuBtn = Visibility.Collapsed;
                         cb_Quity.Visibility = Visibility.Collapsed;
                         txt_site.Text = "本地";
-                        PlayFromLocal();
+                        await PlayFromLocal(generation);
                         break;
                     default:
                         break;
                 }
 
-                AddLog("读取是否包含字幕");
+                if (generation != playbackGeneration) return;
+                cb_Quity.IsEnabled = true;
                 MTC.HideLog();
                 if (playNow.Mode != PlayMode.Local && playNow.Mode != PlayMode.FormLocal)
-                {
-                    try
-                    {
-                        var hasSub = await PlayurlHelper.GetHasSubTitle(playNow.Aid, playNow.Mid);
-                        if (hasSub != null) LaodSubTitleMenu(hasSub);
-                    }
-                    catch (Exception) { AddLog("字幕暂不可用"); }
-                }
-
-                //}
-                //else
-                //{
-                //    AddLog("读取本地视频...");
-                //    MTC.ShowDanmakuBtn = Visibility.Collapsed;
-                //    cb_Quity.Visibility = Visibility.Collapsed;
-                //    MTC.ShowSendDanmuBtn = false;
-                //    StorageFile file = await StorageFile.GetFileFromPathAsync(playNow.Mid);
-                //    IRandomAccessStream readStream = await file.OpenAsync(FileAccessMode.Read);
-                //    // var stream = await file.OpenAsync(Windows.Storage.FileAccessMode.Read);
-                //    mediaPlayer.Source = MediaSource.CreateFromStream(readStream, file.ContentType);
-                //    //mediaElement.SetSource(readStream, file.ContentType);
-
-                //}
-
+                    await LoadSubtitleMenuAsync(generation);
+                if (generation != playbackGeneration) return;
                 AddLog("准备开始播放...");
                 MTC.HideLog();
                 MTC.timer2.Start();
@@ -1310,6 +1317,8 @@ namespace BiliBili.UWP.Pages
             }
             catch (Exception ex)
             {
+                if (generation != playbackGeneration || qualityRequest != qualityGeneration) return;
+                cb_Quity.IsEnabled = true;
                 AddLog("视频播放失败了" + ex.HResult);
                 await new MessageDialog(playNow?.Mode == PlayMode.Local
                     ? "本地缓存播放失败，请检查音视频文件是否完整。 " + ex.Message
@@ -1317,19 +1326,42 @@ namespace BiliBili.UWP.Pages
             }
             finally
             {
-                if (playNow != null && playNow.Mode != PlayMode.Local && playNow.Mode != PlayMode.FormLocal) await ReportHistory(0);
+                if (generation == playbackGeneration && playNow != null && playNow.Mode != PlayMode.Local && playNow.Mode != PlayMode.FormLocal) await ReportHistory(0);
             }
         }
 
-        private void LaodSubTitleMenu(HasSubtitleModel hasSub)
+        private void ResetSubtitleMenu()
         {
-            if (hasSub.subtitles != null && hasSub.subtitles.Count != 0)
+            ClearSubTitle();
+            MTC.CCSelectFlyout?.Hide();
+            var menu = new MenuFlyout();
+            menu.Items.Add(new ToggleMenuFlyoutItem { Text = "无", IsChecked = true, IsEnabled = false });
+            MTC.CCSelectFlyout = menu;
+        }
+
+        private async Task LoadSubtitleMenuAsync(int generation)
+        {
+            var key = GetSubtitleVideoKey();
+            int request = subtitleRequestVersion;
+            try
             {
-                AddLog($"该视频包含了{hasSub.subtitles.Count}个字幕文件");
+                var hasSub = await PlayurlHelper.GetHasSubTitle(playNow.Aid, playNow.Mid);
+                if (generation != playbackGeneration || request != subtitleRequestVersion || key != GetSubtitleVideoKey()) return;
+                if (hasSub != null) LoadSubTitleMenu(hasSub);
+            }
+            catch (Exception) { if (generation == playbackGeneration) AddLog("字幕暂不可用"); }
+        }
+
+        private void LoadSubTitleMenu(HasSubtitleModel hasSub)
+        {
+            var tracks = hasSub.subtitles?.Where(x => !string.IsNullOrWhiteSpace(x?.subtitle_url)).ToList();
+            if (tracks != null && tracks.Count != 0)
+            {
+                AddLog($"该视频包含了{tracks.Count}个字幕文件");
                 var menu = new MenuFlyout();
 
 
-                foreach (var item in hasSub.subtitles)
+                foreach (var item in tracks)
                 {
                     ToggleMenuFlyoutItem menuitem = new ToggleMenuFlyoutItem() { Text = item.lan_doc, Tag = item.subtitle_url };
                     menuitem.Click += Menuitem_Click;
@@ -1370,12 +1402,14 @@ namespace BiliBili.UWP.Pages
         private void Menuitem_Click(object sender, RoutedEventArgs e)
         {
 
-            foreach (ToggleMenuFlyoutItem item in (MTC.CCSelectFlyout as MenuFlyout).Items)
+            var menu = MTC.CCSelectFlyout as MenuFlyout;
+            var menuitem = sender as ToggleMenuFlyoutItem;
+            if (menuitem == null || menu == null || !menu.Items.Contains(menuitem)) return;
+            foreach (ToggleMenuFlyoutItem item in menu.Items)
             {
                 item.IsChecked = false;
             }
-            var menuitem = (sender as ToggleMenuFlyoutItem);
-            if (menuitem.Text == "无")
+            if (menuitem.Tag == null)
             {
                 ClearSubTitle();
             }
@@ -1432,22 +1466,22 @@ namespace BiliBili.UWP.Pages
 
         private void SubtitleTimer_Tick(object sender, object e)
         {
+            if (sender != subtitleTimer) return;
             if (subtitleVideoKey != GetSubtitleVideoKey())
             {
                 ClearSubTitle();
                 return;
             }
-            if (mediaElement?.MediaPlayer?.PlaybackSession.PlaybackState == MediaPlaybackState.Playing && subtitles?.body != null)
+            var session = mediaElement?.MediaPlayer?.PlaybackSession;
+            if (session != null && subtitles?.body != null &&
+                (session.PlaybackState == MediaPlaybackState.Playing || session.PlaybackState == MediaPlaybackState.Paused))
             {
-                var time = mediaElement.MediaPlayer.PlaybackSession.Position.TotalSeconds;
-                var first = subtitles.body.FirstOrDefault(x => x.from <= time && x.to >= time);
+                var time = session.Position.TotalSeconds;
+                var first = subtitles.body.FirstOrDefault(x => x != null && x.from <= time && time < x.to);
                 if (first != null)
                 {
-                    if (first.content != MTC.GetSubtitle())
-                    {
-                        MTC.ShowSubtitle();
-                        MTC.SetSubtitle(first.content);
-                    }
+                    if (first.content != MTC.GetSubtitle()) MTC.SetSubtitle(first.content);
+                    MTC.ShowSubtitle();
                 }
                 else
                 {
@@ -1478,6 +1512,16 @@ namespace BiliBili.UWP.Pages
             {
                 return;
             }
+            var qualityRequest = ++qualityGeneration;
+            try { await ChangeQualityAsync(quality, qualityRequest); }
+            catch (Exception)
+            {
+                if (qualityRequest == qualityGeneration) Utils.ShowMessageToast("更换清晰度失败，请重试");
+            }
+        }
+
+        private async Task ChangeQualityAsync(QualityModel quality, int qualityRequest)
+        {
             switch (playNow.Mode)
             {
                 case PlayMode.Bangumi:
@@ -1485,6 +1529,7 @@ namespace BiliBili.UWP.Pages
                 case PlayMode.VipBangumi:
 
                     var ban = await PlayurlHelper.GetBangumiUrl(playNow, quality.qn);
+                    if (qualityRequest != qualityGeneration) return;
                     if (ban != null)
                     {
                         txt_site.Text = ban.from ?? "";
@@ -1501,7 +1546,9 @@ namespace BiliBili.UWP.Pages
                         }
                         else
                         {
-                            mediaPlayer.Source = MediaSource.CreateFromUri(await ban.playlist.SaveAndGetFileUriAsync());
+                            var uri = await ban.playlist.SaveAndGetFileUriAsync();
+                            if (qualityRequest != qualityGeneration) return;
+                            mediaPlayer.Source = MediaSource.CreateFromUri(uri);
                             //mediaElement.Source = await ban.playlist.SaveAndGetFileUriAsync();
                         }
                     }
@@ -1516,9 +1563,9 @@ namespace BiliBili.UWP.Pages
                 case PlayMode.Video:
 
                     var ss = await PlayurlHelper.GetVideoUrl(playNow.Aid, playNow.Mid, quality.qn);
+                    if (qualityRequest != qualityGeneration) return;
                     if (ss != null)
                     {
-                        if (ss == null) throw new InvalidOperationException("当前画质无可用视频流");
                         txt_site.Text = ss.from;
                         if (ss.usePlayMode == UsePlayMode.System && !string.IsNullOrEmpty(ss.url))
                         {
@@ -1531,7 +1578,9 @@ namespace BiliBili.UWP.Pages
                         }
                         else if (ss.playlist != null)
                         {
-                            mediaPlayer.Source = MediaSource.CreateFromUri(await ss.playlist.SaveAndGetFileUriAsync());
+                            var uri = await ss.playlist.SaveAndGetFileUriAsync();
+                            if (qualityRequest != qualityGeneration) return;
+                            mediaPlayer.Source = MediaSource.CreateFromUri(uri);
                         }
                         else
                         {
@@ -1545,7 +1594,9 @@ namespace BiliBili.UWP.Pages
 
                     break;
                 case PlayMode.Sohu:
-                    mediaElement.MediaPlayer.Source = MediaSource.CreateFromUri(new Uri(await PlayurlHelper.GetSoHuPlayInfo(playNow.rich_vid, cb_Quity.SelectedIndex + 1)));
+                    var sohu = await PlayurlHelper.GetSoHuPlayInfo(playNow.rich_vid, cb_Quity.SelectedIndex + 1);
+                    if (qualityRequest != qualityGeneration) return;
+                    mediaElement.MediaPlayer.Source = MediaSource.CreateFromUri(new Uri(sohu));
                     break;
                 default:
                     break;
@@ -1556,7 +1607,7 @@ namespace BiliBili.UWP.Pages
         /// <summary>
         /// 读取清晰度
         /// </summary>
-        private async Task LoadQualities()
+        private async Task LoadQualities(int generation)
         {
             AddLog("正在获取视频清晰度");
             QuityLoading = true;
@@ -1565,10 +1616,14 @@ namespace BiliBili.UWP.Pages
                 case PlayMode.Bangumi:
                 case PlayMode.Movie:
                 case PlayMode.VipBangumi:
-                    cb_Quity.ItemsSource = await PlayurlHelper.GetAnimeQualities(playNow);
+                    var listAnime = await PlayurlHelper.GetAnimeQualities(playNow);
+                    if (generation != playbackGeneration) return;
+                    cb_Quity.ItemsSource = listAnime;
                     break;
                 case PlayMode.Video:
-                    cb_Quity.ItemsSource = await PlayurlHelper.GetVideoQualities(playNow);
+                    var listVideo = await PlayurlHelper.GetVideoQualities(playNow);
+                    if (generation != playbackGeneration) return;
+                    cb_Quity.ItemsSource = listVideo;
                     break;
                 case PlayMode.QQ:
                     cb_Quity.ItemsSource = new List<QualityModel>() { new QualityModel() { description = "默认", qn = 64 } };
@@ -1609,13 +1664,13 @@ namespace BiliBili.UWP.Pages
         }
 
 
-        private async void PlayFromLocal()
+        private async Task PlayFromLocal(int generation)
         {
             var item = playNow.Parameter as StorageFile;
             //if (item .FileType== ".mp4")
             //{
             IRandomAccessStream readStream = await item.OpenAsync(FileAccessMode.Read);
-            // var stream = await file.OpenAsync(Windows.Storage.FileAccessMode.Read);
+            if (generation != playbackGeneration) { readStream.Dispose(); return; }
             mediaElement.MediaPlayer.Source = MediaSource.CreateFromStream(readStream, item.ContentType);
             //mediaElement.SetSource(readStream, item.ContentType);
             //if (SettingHelper.Get_FFmpeg())
@@ -1627,12 +1682,13 @@ namespace BiliBili.UWP.Pages
 
         }
         private int localQn;
-        private async Task PlayLocal()
+        private async Task PlayLocal(int generation)
         {
             AddLog("开始读取本地视频...");
             StorageFolder f = await StorageFolder.GetFolderFromPathAsync(playNow.Path);
             var info = await DownloadHelper2.ReadInfo<DownloadPartnInfoModel>(f);
             var ls = await DownloadHelper2.LocalFiles(f, info?.files);
+            if (generation != playbackGeneration) return;
             localQn = info?.quality ?? 0;
             cachedQuality.Text = ClientData8.CacheLabel(localQn, SettingHelper.QualityStyle);
             cachedQuality.Visibility = Visibility.Visible;
@@ -1641,8 +1697,18 @@ namespace BiliBili.UWP.Pages
             {
                 pr.Text = "填充弹幕中...";
                 AddLog("填充弹幕中...");
-                try { DanMuPool = await danmakuParse.ParseBiliBili(danmakuFile); }
-                catch (Exception) { DanMuPool = null; AddLog("本地弹幕读取失败"); }
+                try
+                {
+                    var pool = await danmakuParse.ParseBiliBili(danmakuFile);
+                    if (generation != playbackGeneration) return;
+                    DanMuPool = pool;
+                }
+                catch (Exception)
+                {
+                    if (generation != playbackGeneration) return;
+                    DanMuPool = null;
+                    AddLog("本地弹幕读取失败");
+                }
             }
             var video = ls.FirstOrDefault(x => x.Name.Equals("video.m4s", StringComparison.OrdinalIgnoreCase));
             if (video != null)
@@ -1652,11 +1718,15 @@ namespace BiliBili.UWP.Pages
                 if (audio == null) throw new InvalidOperationException("缓存缺少音轨，请重新下载");
                 if (mediaPlayer_audio == null)
                 {
+                    var audioStream = await audio.OpenReadAsync();
+                    if (generation != playbackGeneration) { audioStream.Dispose(); return; }
                     mediaPlayer_audio = new MediaPlayer();
                     mediaPlayer_audio.Volume = mediaPlayer.Volume;
-                    mediaPlayer_audio.Source = MediaSource.CreateFromStream(await audio.OpenReadAsync(), "audio/mp4");
+                    mediaPlayer_audio.Source = MediaSource.CreateFromStream(audioStream, "audio/mp4");
                 }
-                mediaElement.MediaPlayer.Source = MediaSource.CreateFromStream(await video.OpenReadAsync(), "video/mp4");
+                var stream = await video.OpenReadAsync();
+                if (generation != playbackGeneration) { stream.Dispose(); return; }
+                mediaElement.MediaPlayer.Source = MediaSource.CreateFromStream(stream, "video/mp4");
 
             }
             else
@@ -1666,11 +1736,14 @@ namespace BiliBili.UWP.Pages
                 if (paths.Count == 1)
                 {
                     var file = await StorageFile.GetFileFromPathAsync(paths[0]);
-                    mediaElement.MediaPlayer.Source = MediaSource.CreateFromStream(await file.OpenReadAsync(), file.ContentType);
+                    var stream = await file.OpenReadAsync();
+                    if (generation != playbackGeneration) { stream.Dispose(); return; }
+                    mediaElement.MediaPlayer.Source = MediaSource.CreateFromStream(stream, file.ContentType);
                 }
                 else
                 {
                     var s = await PlayLocalVideo(paths);
+                    if (generation != playbackGeneration) return;
                     mediaElement.MediaPlayer.Source = MediaSource.CreateFromMediaStreamSource(s);
                 }
             }
@@ -2565,6 +2638,7 @@ namespace BiliBili.UWP.Pages
             if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var rate)
                 && !double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out rate))
                 return false;
+            if (double.IsNaN(rate) || double.IsInfinity(rate)) return false;
             rate = Math.Max(slider_Rate.Minimum, Math.Min(slider_Rate.Maximum, rate));
             slider_Rate.Value = Math.Round(rate, 2);
             SyncRateControls(slider_Rate.Value);
@@ -2739,7 +2813,10 @@ namespace BiliBili.UWP.Pages
         }
         public async void ChangeNode(int node_id, string cid)
         {
+            int request = ++nodeRequest;
+            int generation = playbackGeneration;
             var data = await interactionVideo.GetNodes(node_id);
+            if (request != nodeRequest || generation != playbackGeneration) return;
             if (data == null)
             {
                 Utils.ShowMessageToast("加载分支失败，请重试");
@@ -2751,13 +2828,23 @@ namespace BiliBili.UWP.Pages
             settingStorylist = true;
             gv_story_list.SelectedItem = nodeInfo.story_list.FirstOrDefault(x => x.node_id == data.node_id);
             settingStorylist = false;
+            generation = ++playbackGeneration;
+            qualityGeneration++;
+            ResetSubtitleMenu();
             playNow.Mid = cid;
             playNow.node_id = node_id;
             playNow.VideoTitle = data.title;
             gridview_node.Visibility = Visibility.Collapsed;
-            DanMuPool = await danmakuParse.ParseBiliBili(Convert.ToInt64(playNow.Mid));
+            try
+            {
+                var pool = await danmakuParse.ParseBiliBili(Convert.ToInt64(playNow.Mid));
+                if (generation != playbackGeneration) return;
+                DanMuPool = pool;
+            }
+            catch (Exception) { if (generation != playbackGeneration) return; DanMuPool = null; }
             danmu.ClearAll();
             ChangeQuality();
+            await LoadSubtitleMenuAsync(generation);
         }
 
 
@@ -2898,62 +2985,6 @@ namespace BiliBili.UWP.Pages
             catch (Exception)
             {
 
-            }
-
-        }
-        private async void mediaElement_MediaEnded(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                if (cb_setting_1.IsChecked.Value)
-                {
-                    mediaElement.MediaPlayer.Play();
-                    danmu.ClearAll();
-                    return;
-                }
-                if (gv_play.SelectedIndex == gv_play.Items.Count - 1)
-                {
-                    if (playNow.isInteraction)
-                    {
-                        if (nodeInfo.edges != null)
-                        {
-                            if (nodeInfo.edges.choices.Count == 1)
-                            {
-                                ChangeNode(nodeInfo.edges.choices[0].node_id, nodeInfo.edges.choices[0].cid.ToString());
-                            }
-                            else
-                            {
-                                gridview_node.Visibility = Visibility.Visible;
-                            }
-                        }
-                        else
-                        {
-                            Utils.ShowMessageToast("互动视频已结束，可点击右下角选择节点重新开始", 3000);
-                        }
-
-                    }
-                    else
-                    {
-                        if (cb_setting_2.IsChecked.Value)
-                        {
-                            gv_play.SelectedIndex = 0;
-                        }
-                        else
-                        {
-                            Utils.ShowMessageToast("全部看完了", 3000);
-                        }
-                    }
-                }
-                else
-                {
-                    //mediaElement.MediaPlayer.PlaybackSession.();
-                    Utils.ShowMessageToast("3秒后播放下一集", 3000);
-                    await Task.Delay(3000);
-                    gv_play.SelectedIndex += 1;
-                }
-            }
-            catch (Exception)
-            {
             }
 
         }
