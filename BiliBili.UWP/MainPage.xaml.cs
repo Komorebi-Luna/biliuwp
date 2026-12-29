@@ -468,9 +468,21 @@ namespace BiliBili.UWP
                 StorageFile file = await StorageFile.GetFileFromPathAsync(SettingHelper.Get_BGPath());
                 if (file != null)
                 {
-                    img_bg.Stretch = (Stretch)SettingHelper.Get_BGStretch();
-                    img_bg.HorizontalAlignment = (HorizontalAlignment)SettingHelper.Get__BGHor();
-                    img_bg.VerticalAlignment = (VerticalAlignment)SettingHelper.Get_BGVer();
+                    var configuredStretch = (Stretch)SettingHelper.Get_BGStretch();
+                    // Legacy installations stored Stretch.None as the default. It makes
+                    // a large background render at its natural size and appear zoomed/cropped.
+                    if (configuredStretch == Stretch.None)
+                    {
+                        img_bg.Stretch = Stretch.UniformToFill;
+                        img_bg.HorizontalAlignment = HorizontalAlignment.Stretch;
+                        img_bg.VerticalAlignment = VerticalAlignment.Stretch;
+                    }
+                    else
+                    {
+                        img_bg.Stretch = configuredStretch;
+                        img_bg.HorizontalAlignment = (HorizontalAlignment)SettingHelper.Get__BGHor();
+                        img_bg.VerticalAlignment = (VerticalAlignment)SettingHelper.Get_BGVer();
+                    }
                     img_bg.Opacity = Convert.ToDouble(SettingHelper.Get_BGOpacity()) / 10;
 
                     if (SettingHelper.Get_BGMaxWidth() != 0)

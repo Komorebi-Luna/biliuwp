@@ -179,10 +179,10 @@
                     <TextBlock FontSize="18"  >动态</TextBlock>
                 </PivotItem.Header>
                 <Grid>
-                    <Image x:Name="customSpace" Stretch="Uniform" Opacity="0.11" Visibility="Collapsed" IsHitTestVisible="False"/>
-                    <Image x:Name="spaceBackdrop" Stretch="Uniform" IsHitTestVisible="False"
-                           Source="{x:Bind Path=userCenterVM.top_image,Mode=OneWay}" Opacity="0.11"/>
-                    <controls:ModernDynamicControl x:Name="ls_dynamic" MaxWidth="800" LoadMore="ls_dynamic_LoadMore" Refresh="ls_dynamic_Refresh"/>
+                    <Image x:Name="customSpace" Stretch="UniformToFill" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Opacity="0.07" Visibility="Collapsed" IsHitTestVisible="False"/>
+                    <Image x:Name="spaceBackdrop" Stretch="UniformToFill" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" IsHitTestVisible="False"
+                           Source="{x:Bind Path=userCenterVM.top_image,Mode=OneWay}" Opacity="0.07"/>
+                    <controls:ModernDynamicControl x:Name="ls_dynamic" MaxWidth="800" HorizontalAlignment="Center" LoadMore="ls_dynamic_LoadMore" Refresh="ls_dynamic_Refresh"/>
                     <Button x:Name="feedRetry" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Click="FeedRetry_Click"/>
                     <ProgressRing x:Name="pr_Load" Visibility="Collapsed" IsActive="True"  VerticalAlignment="Center" HorizontalAlignment="Center" ></ProgressRing>
                 </Grid>

@@ -158,8 +158,10 @@ namespace BiliBili.UWP.Pages.User
         private async void ApplySpaceLayout()
         {
             int request = ++backdropVersion;
-            ls_dynamic.MaxWidth = SettingHelper.DynamicWide ? 1600 : 800;
-            ls_dynamic.SetWide(SettingHelper.DynamicWide);
+            // The user-space feed stays centered and single-column. A wide masonry
+            // layout made the feed look left-pinned and introduced sideways scrolling.
+            ls_dynamic.MaxWidth = 800;
+            ls_dynamic.SetWide(false);
             var show = SettingHelper.SpaceBackground && !new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast;
             spaceBackdrop.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
             customSpace.Visibility = Visibility.Collapsed;

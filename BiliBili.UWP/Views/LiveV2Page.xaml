@@ -52,7 +52,7 @@
                             <HyperlinkButton Content="全部 >" HorizontalAlignment="Right" Click="BtnAllFollow_Click" Padding="4"/>
                         </Grid>
                         <Grid Margin="0 4 0 0" Height="98">
-                            <ScrollViewer x:Name="followScroll" HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled" ManipulationMode="TranslateX" ManipulationDelta="Scroll_ManipulationDelta" ViewChanged="FollowScroll_ViewChanged" SizeChanged="FollowScroll_SizeChanged">
+                            <ScrollViewer x:Name="followScroll" HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled" ManipulationMode="TranslateX" ManipulationDelta="Scroll_ManipulationDelta" ViewChanged="FollowScroll_ViewChanged" SizeChanged="FollowScroll_SizeChanged">
                                 <ItemsControl x:Name="followList">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>

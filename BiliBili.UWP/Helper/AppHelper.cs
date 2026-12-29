@@ -86,10 +86,12 @@ namespace BiliBili.UWP.Helper
             int idx = text.IndexOf("\n/Ver ", StringComparison.Ordinal);
             return (idx > 0 ? text.Substring(0, idx) : text).Trim();
         }
-        public static string verStr = string.Format(@"Ver {0}  UWP 修复版  2026-12-28
-01、动态页改为整页宽度显示，宽窗口下完整呈现左侧个人资料、中间动态流和右侧热门推荐；从动态打开视频后自动恢复左右分栏。
+        public static string verStr = string.Format(@"Ver {0}  UWP 修复版  2026-12-29
+01、动态页恢复居中单列显示，避免宽窗口下内容左移和横向滚动。
+02、播放器倍速支持竖向调节、直接输入和常用倍数选择；修正跨视频字幕异步串台。
+03、直播关注栏和分区栏显示横向滚动条，简介展开时隐藏复制按钮，背景图按窗口比例铺满。
 
-/Ver 3.10.9.5  UWP 修复版  2026-12-28
+/Ver 3.10.9.6  UWP 修复版  2026-12-28
 01、评论支持显示图片缩略图，点击可查看大图。
 02、动态正文支持内嵌表情与富文本链接；修正纯图片、转发及多种卡片显示为空白的问题，不可见内容给出提示。
 03、动态操作栏常显点赞、评论和分享图标及计数，支持直接点赞和复制分享链接。

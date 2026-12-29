@@ -1,4 +1,5 @@
-﻿4b0d9e6ecef6bd99f9ba5dadaf5f365ea727538b992a11d6701e71afc8f158a0  BiliUWP-Native-3.10.9.6-Windows-x64-x86.exe
+﻿8fc1e83522e5f10d854bf7a8bc2c1970783dd1341e3678cfdb33eee840710f1c  BiliUWP-Native-3.10.9.7-Windows-x64-x86.exe
+4b0d9e6ecef6bd99f9ba5dadaf5f365ea727538b992a11d6701e71afc8f158a0  BiliUWP-Native-3.10.9.6-Windows-x64-x86.exe
 68b71cb77f64c251da9d0f34064a44bab87d41e9b6d72f53fe8453a1cef36cb5  BiliUWP-Native-3.10.9.5-Windows-x64-x86.exe
 32303d99ad38bdcc1977dbad1dbf09062116c746056c0de474efdc81bedb803a  BiliUWP-Native-3.10.9.4-Windows-x64-x86.exe
 6422d7a7d9658760cd39afd8690ad78e3fc986a980e32e0c9c5ac182f8ef8a8e  BiliUWP-Native-3.10.9.3-Windows-x64-x86.exe

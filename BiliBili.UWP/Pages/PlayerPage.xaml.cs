@@ -37,6 +37,7 @@ using Windows.UI.Xaml.Media.Imaging;
 using Windows.Graphics.Imaging;
 using SYEngine;
 using System.Diagnostics;
+using System.Globalization;
 using BiliBili.UWP.Modules;
 using BiliBili.UWP.Api;
 using Windows.Media.Streaming.Adaptive;
@@ -492,6 +493,7 @@ namespace BiliBili.UWP.Pages
         {
             base.OnNavigatedTo(e);
             slider_Rate.Value = SettingHelper.DefaultRate;
+            SyncRateControls(slider_Rate.Value);
             MTC.RateSelected -= MTC_RateSelected;
             MTC.RateSelected += MTC_RateSelected;
             MTC.SetRateDisplay(slider_Rate.Value);
@@ -1354,6 +1356,8 @@ namespace BiliBili.UWP.Pages
         /// 字幕文件
         /// </summary>
         SubtitleModel subtitles;
+        private string subtitleVideoKey;
+        private int subtitleRequestVersion;
         /// <summary>
         /// 字幕Timer
         /// </summary>
@@ -1385,12 +1389,26 @@ namespace BiliBili.UWP.Pages
         /// 设置字幕文件
         /// </summary>
         /// <param name="url"></param>
+        private string GetSubtitleVideoKey()
+        {
+            if (playNow == null) return null;
+            return string.Format(CultureInfo.InvariantCulture, "{0}|{1}|{2}|{3}", playNow.Mode, playNow.Aid, playNow.Mid, playNow.episode_id);
+        }
+
         private async void SetSubTitle(string url)
         {
+            int request = -1;
+            string videoKey = null;
             try
             {
                 ClearSubTitle();
-                subtitles = await PlayurlHelper.GetSubtitle(url);
+                request = subtitleRequestVersion;
+                videoKey = GetSubtitleVideoKey();
+                var loaded = await PlayurlHelper.GetSubtitle(url);
+                // A previous video's request may finish after the user moved on.
+                if (request != subtitleRequestVersion || videoKey != GetSubtitleVideoKey()) return;
+                subtitles = loaded;
+                subtitleVideoKey = videoKey;
                 if (subtitles != null && subtitles.body != null && subtitles.body.Count > 0)
                 {
                     subtitleTimer = new DispatcherTimer();
@@ -1401,17 +1419,24 @@ namespace BiliBili.UWP.Pages
                 else if (!string.IsNullOrEmpty(url))
                 {
                     subtitles = null;
+                    subtitleVideoKey = null;
                     Utils.ShowMessageToast("该字幕暂不可用");
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Utils.ShowMessageToast("加载字幕失败了");
+                if (request == subtitleRequestVersion && videoKey == GetSubtitleVideoKey())
+                    Utils.ShowMessageToast("加载字幕失败了");
             }
         }
 
         private void SubtitleTimer_Tick(object sender, object e)
         {
+            if (subtitleVideoKey != GetSubtitleVideoKey())
+            {
+                ClearSubTitle();
+                return;
+            }
             if (mediaElement?.MediaPlayer?.PlaybackSession.PlaybackState == MediaPlaybackState.Playing && subtitles?.body != null)
             {
                 var time = mediaElement.MediaPlayer.PlaybackSession.Position.TotalSeconds;
@@ -1433,17 +1458,16 @@ namespace BiliBili.UWP.Pages
 
         private void ClearSubTitle()
         {
+            subtitleRequestVersion++;
             if (subtitleTimer != null)
             {
                 subtitleTimer.Stop();
                 subtitleTimer.Tick -= SubtitleTimer_Tick;
                 subtitleTimer = null;
             }
-            if (subtitles != null)
-            {
-                MTC.HideSubtitle();
-                subtitles = null;
-            }
+            if (MTC != null) MTC.HideSubtitle();
+            subtitles = null;
+            subtitleVideoKey = null;
         }
 
 
@@ -2517,12 +2541,64 @@ namespace BiliBili.UWP.Pages
             }
         }
 
+        private bool rateControlSync;
+
+        private void SyncRateControls(double rate)
+        {
+            if (txt_RateValue == null || txt_RateInput == null || cb_Rate == null) return;
+            rate = Math.Max(slider_Rate.Minimum, Math.Min(slider_Rate.Maximum, Math.Round(rate, 2)));
+            txt_RateValue.Text = rate.ToString("0.##", CultureInfo.InvariantCulture) + "倍";
+            if (!rateControlSync)
+            {
+                rateControlSync = true;
+                txt_RateInput.Text = rate.ToString("0.##", CultureInfo.InvariantCulture);
+                ComboBoxItem match = cb_Rate.Items.OfType<ComboBoxItem>().FirstOrDefault(x =>
+                    double.TryParse(x.Tag?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var preset)
+                    && Math.Abs(preset - rate) < 0.001);
+                cb_Rate.SelectedItem = match;
+                rateControlSync = false;
+            }
+        }
+
+        private bool TrySetRateFromText(string text)
+        {
+            if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var rate)
+                && !double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out rate))
+                return false;
+            rate = Math.Max(slider_Rate.Minimum, Math.Min(slider_Rate.Maximum, rate));
+            slider_Rate.Value = Math.Round(rate, 2);
+            SyncRateControls(slider_Rate.Value);
+            ApplyRate();
+            if (MTC != null) MTC.SetRateDisplay(slider_Rate.Value);
+            return true;
+        }
+
+        private void RateInput_LostFocus(object sender, RoutedEventArgs e)
+        {
+            if (!TrySetRateFromText(txt_RateInput.Text)) SyncRateControls(slider_Rate.Value);
+        }
+
+        private void RateInput_KeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Key == Windows.System.VirtualKey.Enter)
+            {
+                if (!TrySetRateFromText(txt_RateInput.Text)) SyncRateControls(slider_Rate.Value);
+                e.Handled = true;
+            }
+        }
+
+        private void RateCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (rateControlSync) return;
+            var item = cb_Rate.SelectedItem as ComboBoxItem;
+            if (item == null) return;
+            TrySetRateFromText(item.Tag?.ToString());
+        }
+
         private void slider_Rate_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
         {
-            if (mediaElement == null)
-            {
-                return;
-            }
+            SyncRateControls(e.NewValue);
+            if (mediaElement == null) return;
             ApplyRate();
             if (MTC != null) MTC.SetRateDisplay(slider_Rate.Value);
         }
@@ -2533,6 +2609,7 @@ namespace BiliBili.UWP.Pages
             {
                 slider_Rate.Value = Math.Max(slider_Rate.Minimum, Math.Min(slider_Rate.Maximum, rate));
                 ApplyRate();
+                SyncRateControls(slider_Rate.Value);
                 MTC.SetRateDisplay(slider_Rate.Value);
             }
             catch (Exception) { }

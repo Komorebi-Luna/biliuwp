@@ -78,7 +78,7 @@ namespace BiliBili.UWP.Pages
             //{
             //mediaElement.Source = null;
             base.OnNavigatedTo(e);
-            if (e.NavigationMode == NavigationMode.New) { txt_desc.MaxLines = 3; expandIntro.Content = "展开"; }
+            if (e.NavigationMode == NavigationMode.New) { txt_desc.MaxLines = 3; expandIntro.Content = "展开"; copyDescription.Visibility = Visibility.Visible; }
             btn_OrderByUp.Visibility = Visibility.Visible;
             btn_OrderByDown.Visibility = Visibility.Collapsed;
 
@@ -1048,6 +1048,7 @@ namespace BiliBili.UWP.Pages
         {
             txt_desc.MaxLines = txt_desc.MaxLines == 0 ? 3 : 0;
             expandIntro.Content = txt_desc.MaxLines == 0 ? "收起" : "展开";
+            copyDescription.Visibility = txt_desc.MaxLines == 0 ? Visibility.Collapsed : Visibility.Visible;
         }
 
         private void CopyDescription_Click(object sender, RoutedEventArgs e)

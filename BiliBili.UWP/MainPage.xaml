@@ -1055,7 +1055,7 @@
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>-->
       
-        <Image  x:Name="img_bg" Grid.ColumnSpan="2"></Image>
+        <Image x:Name="img_bg" Grid.ColumnSpan="2" Stretch="UniformToFill" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
         <Canvas x:Name="GlassHost" Grid.ColumnSpan="2"/>
         <Grid x:Name="grid_o" BorderThickness="0 0 1 0" BorderBrush="{ThemeResource Bili-ForeColor}">
             <Grid.RowDefinitions>

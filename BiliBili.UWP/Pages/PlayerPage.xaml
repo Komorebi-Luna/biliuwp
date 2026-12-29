@@ -58,12 +58,34 @@
                         </ListView>
                         <ScrollViewer x:Name="grid_Setting" Visibility="Visible"  ScrollViewer.VerticalScrollBarVisibility="Auto" >
                             <StackPanel Margin="10 5">
-                                <Grid  Margin="0 10 0 0">
-                                    <TextBlock FontSize="16" Foreground="White" >视频倍速</TextBlock>
-                                    <TextBlock FontSize="16" HorizontalAlignment="Right" Foreground="White" ><Run Text="{Binding ElementName=slider_Rate,Path=Value,Mode=OneWay}"></Run>倍</TextBlock>
+                                <Grid Margin="0 10 0 0">
+                                    <TextBlock FontSize="16" Foreground="White">视频倍速</TextBlock>
+                                    <TextBlock x:Name="txt_RateValue" FontSize="16" HorizontalAlignment="Right" Foreground="White">1倍</TextBlock>
                                 </Grid>
-
-                                <Slider x:Name="slider_Rate" ValueChanged="slider_Rate_ValueChanged"  StepFrequency="0.05" SmallChange="0.05" Value="1" Maximum="4" Minimum="0.5"></Slider>
+                                <Grid Margin="0 4 0 0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="64"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Slider Grid.Column="0" x:Name="slider_Rate" Orientation="Vertical" Height="220" VerticalAlignment="Center"
+                                            HorizontalAlignment="Center" ValueChanged="slider_Rate_ValueChanged"
+                                            StepFrequency="0.05" SmallChange="0.05" Value="1" Maximum="4" Minimum="0.5"/>
+                                    <StackPanel Grid.Column="1" Margin="76 0 0 0">
+                                        <TextBox x:Name="txt_RateInput" Header="直接填写倍速" Text="1" InputScope="Number"
+                                                 LostFocus="RateInput_LostFocus" KeyDown="RateInput_KeyDown"/>
+                                        <ComboBox x:Name="cb_Rate" Header="选择倍速" SelectionChanged="RateCombo_SelectionChanged">
+                                            <ComboBoxItem Content="0.5x" Tag="0.5"/>
+                                            <ComboBoxItem Content="0.75x" Tag="0.75"/>
+                                            <ComboBoxItem Content="1x" Tag="1"/>
+                                            <ComboBoxItem Content="1.25x" Tag="1.25"/>
+                                            <ComboBoxItem Content="1.5x" Tag="1.5"/>
+                                            <ComboBoxItem Content="2x" Tag="2"/>
+                                            <ComboBoxItem Content="2.5x" Tag="2.5"/>
+                                            <ComboBoxItem Content="3x" Tag="3"/>
+                                            <ComboBoxItem Content="4x" Tag="4"/>
+                                        </ComboBox>
+                                    </StackPanel>
+                                </Grid>
                                 <Grid Margin="0 10 0 0">
                                     <TextBlock Foreground="White" VerticalAlignment="Center">使用DASH</TextBlock>
                                     <ToggleSwitch  Foreground="White" x:Name="sw_UseDASH" Toggled="Sw_UseDASH_Toggled" HorizontalAlignment="Right" Width="68" Margin="10 0"></ToggleSwitch>
