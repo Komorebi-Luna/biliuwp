@@ -1,0 +1,89 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
+using BiliBili.UWP.Helper;
+namespace BiliBili.UWP.Helper { /* MODELS */ }
+class FollowUserItem {public string mid,uname,face;}
+class TextBox { public string Text,Visibility; }
+class ModernDynamicItem {public string Id;}
+class ModernDynamic {
+ public List<ModernDynamicItem> Items; public string Offset; public bool HasMore;
+ public static ModernDynamic ParseResponse(JObject o){
+    return new ModernDynamic { Items=((JArray)o["data"]["items"]).Select(x=>new ModernDynamicItem {Id=(string)x["id"]}).ToList(),
+      Offset=(string)o["data"]["offset"], HasMore=true};
+ }
+}
+class FakeFeed {
+ public List<string> ids=new List<string>(); public string offset=""; public bool more;
+ public string GetLastDynamicId()=>offset;
+ public void LoadData(ObservableCollection<ModernDynamicItem> items){ids.AddRange(items.Select(x=>x.Id));}
+ public void SetPage(string o,bool m){offset=o;more=m;}
+}
+static class WebAuth {
+ public static long Uid=1; public static string last;
+ public static Queue<Task<JObject>> responses=new Queue<Task<JObject>>();
+ public static bool IsLogin()=>true;
+ public static Task<JObject> GetJsonAsync(string url,bool signed=false){last=url;return responses.Dequeue();}
+ public static void Reply(string x){responses.Enqueue(Task.FromResult(JObject.Parse(x)));}
+}
+class RecommendItemModel { public string param; }
+class RecommendBannerItemModel {}
+class RecommendItemSource {
+ public List<RecommendItemModel> data;
+ public RecommendItemSource(int seed,List<RecommendItemModel> cards){data=cards;}
+}
+class IncrementalLoadingCollection<T,U>:List<RecommendItemModel>{
+ RecommendItemSource source;
+ public IncrementalLoadingCollection(RecommendItemSource s){source=s;}
+ public Task LoadMoreItemsAsync(int count){AddRange(source.data);return Task.CompletedTask;}
+}
+class Utils { public static void ShowMessageToast(string s){} }
+class Visibility { public const string Visible="v",Collapsed="c"; }
+class Regression {
+ string Api="https://api.bilibili.com/x/polymer/web-dynamic/v1/",filter="all",selected=null,cursor;
+ int request=1,session=1,followPage,page=1,_lastSeed;
+ long account=1,Account;
+ bool busy,gettingUsers,endUsers;
+ Uri communityUrl;
+ TextBox followHint=new TextBox(),pr_Load=new TextBox();
+ List<FollowUserItem> follows=new List<FollowUserItem>();
+ HashSet<string> seen=new HashSet<string>();
+ FakeFeed ls_dynamic=new FakeFeed();
+ IncrementalLoadingCollection<RecommendItemSource,RecommendItemModel> Items;
+ ObservableCollection<RecommendBannerItemModel> Banner;
+ string FixUrl(string x)=>x;
+ /* METHODS */
+ static void Check(bool b,string n){if(!b)throw new Exception(n);Console.WriteLine("PASS "+n);}
+ static void Main(){new Regression().Run();}
+ void Run(){
+  var allowed=SubtitleTracks.Languages("zh,en,ja,ko");
+  var codes=new[]{"ai-zh","zh-Hant","ai_en-US","ai-ja","ko-KR","ai-es","id","ar","th","pt","",null};
+  Check(codes.Where(x=>allowed.Contains(SubtitleTracks.Language(x))).Count()==5,"four language families including AI and regional variants");
+  Check(SubtitleTracks.Languages("de，fr,es,DE, ja ;bad_code_long").Take(4).SequenceEqual(new[]{"de","fr","es","ja"}),"extra languages and duplicates");
+  Check(SubtitleTracks.Languages("").Length==0,"all languages unchecked");
+  WebAuth.Reply("{data:{up_list:{items:[{mid:1},{mid:2}],has_more:true,offset:'page 2'}}}");
+  LoadFollows();
+  Check(follows.Count==2 && !endUsers,"first portal page");
+  WebAuth.Reply("{data:{items:[{mid:2},{mid:3}],has_more:false}}");
+  LoadFollows();
+  Check(endUsers && follows.Count==3 && WebAuth.last.Contains("page%202"),"second page, cursor and deduplication");
+  endUsers=false; follows.Clear();cursor=null;
+  WebAuth.Reply("{code:-1}");WebAuth.Reply("{code:0,data:{list:[{mid:6}],total:1}}");
+  LoadFollows();Check(endUsers && follows.Single().mid=="6","follow list fallback");
+  var late=new TaskCompletionSource<JObject>();
+  WebAuth.responses.Enqueue(late.Task);GetFeed();
+  request++;busy=false;selected="123";
+  WebAuth.Reply("{code:0,data:{items:[{id:9},{id:9}],offset:'next'}}");GetFeed();
+  late.SetResult(JObject.Parse("{code:0,data:{items:[{id:8}],offset:'wrong'}}"));
+  Check(WebAuth.last.Contains("space?host_mid=123") && ls_dynamic.ids.Single()=="9" && ls_dynamic.more,"author switch rejects late result and duplicate");
+  WebAuth.Reply("{code:0,data:{items:[{id:10}],offset:'next'}}");GetFeed();
+  Check(!ls_dynamic.more && ls_dynamic.ids.Count==2,"repeated cursor stops pagination");
+  var cards=new List<RecommendItemModel>{new RecommendItemModel {param="8"}};
+  Check(!ResumeAsync(2,45,cards).Result && Items==null,"reject foreign account");
+  Check(!ResumeAsync(1,45,new List<RecommendItemModel>()).Result,"reject empty home cache");
+  Check(ResumeAsync(1,45,cards).Result && Items.Single().param=="8" && _lastSeed==45,"restore recommendation list and seed");
+ }
+}

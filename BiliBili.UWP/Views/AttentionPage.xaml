@@ -11,16 +11,17 @@
     mc:Ignorable="d"
     Tag="动态"
     SizeChanged="Page_SizeChanged">
-    <Grid>
+    <Grid MaxWidth="1350">
         <Grid.ColumnDefinitions>
             <ColumnDefinition x:Name="leftCol" Width="230"/>
             <ColumnDefinition Width="*"/>
             <ColumnDefinition x:Name="rightCol" Width="260"/>
         </Grid.ColumnDefinitions>
 
-        <!-- 网页版风格左侧栏：个人资料、关注的人、快捷入口 -->
+
         <ScrollViewer x:Name="leftPanel" Grid.Column="0" VerticalScrollBarVisibility="Auto" Padding="8 8 4 8">
             <StackPanel>
+                <Button x:Name="closeLeft" Content="返回动态" Click="CloseSide" Visibility="Collapsed"/>
                 <Border Background="{ThemeResource Bili-List-Background}" Padding="12" CornerRadius="6">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
@@ -41,28 +42,30 @@
                         <Button x:Name="btnLeftLogin" Click="User_Login_Click" Content="登录后同步动态" HorizontalAlignment="Stretch" Margin="0 10 0 0" Background="{ThemeResource Bili-ForeColor}" Foreground="White" Visibility="Collapsed"/>
                     </StackPanel>
                 </Border>
-
-                <TextBlock Text="关注的人" FontSize="14" FontWeight="SemiBold" Margin="2 14 0 4"/>
-                <TextBlock x:Name="followEmpty" Text="暂无关注或读取失败" FontSize="12" Foreground="Gray" Margin="2 4 0 4" Visibility="Collapsed"/>
-                <GridView x:Name="followGrid" SelectionMode="None" IsItemClickEnabled="True" ItemClick="FollowUser_ItemClick" ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" Background="Transparent">
-                    <GridView.ItemContainerStyle>
-                        <Style TargetType="GridViewItem">
-                            <Setter Property="Margin" Value="0"/>
-                            <Setter Property="Padding" Value="4"/>
-                        </Style>
-                    </GridView.ItemContainerStyle>
-                    <GridView.ItemTemplate>
-                        <DataTemplate>
-                            <StackPanel Width="64" Margin="0 2">
-                                <Rectangle style8:AvatarShape.Enabled="True" Width="44" Height="44">
-                                    <Rectangle.Fill><ImageBrush ImageSource="{Binding face}" Stretch="UniformToFill"/></Rectangle.Fill>
-                                </Rectangle>
-                                <TextBlock Text="{Binding uname}" FontSize="11" TextTrimming="CharacterEllipsis" TextAlignment="Center" Margin="0 4 0 0"/>
-                            </StackPanel>
-                        </DataTemplate>
-                    </GridView.ItemTemplate>
-                </GridView>
-
+                <Border Margin="0 10 0 0" Background="{ThemeResource Bili-List-Background}" Padding="10" CornerRadius="6">
+                    <StackPanel>
+                        <Grid>
+                            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="正在直播"/>
+                            <HyperlinkButton HorizontalAlignment="Right" Click="AllLive" Content="更多关注 ›"/>
+                        </Grid>
+                        <TextBlock x:Name="liveHint" Foreground="Gray" TextWrapping="Wrap"/>
+                        <ItemsControl x:Name="liveList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Tag="{Binding roomid}" Click="OpenLive" Background="Transparent" Padding="2 6" HorizontalContentAlignment="Left" HorizontalAlignment="Stretch">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse Width="40" Height="40"><Ellipse.Fill><ImageBrush ImageSource="{Binding face}" Stretch="UniformToFill"/></Ellipse.Fill></Ellipse>
+                                            <StackPanel Margin="10 0 0 0" Width="142">
+                                                <TextBlock Text="{Binding uname}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding title}" Foreground="Gray" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
                 <Border Background="{ThemeResource Bili-List-Background}" Padding="6" CornerRadius="6" Margin="0 10 0 0">
                     <StackPanel>
                         <HyperlinkButton Content="我的收藏" Click="NavCollect_Click" HorizontalAlignment="Stretch"/>
@@ -74,80 +77,93 @@
             </StackPanel>
         </ScrollViewer>
 
-        <!-- 中间动态流 -->
-        <Grid Grid.Column="1">
-            <Pivot x:Name="pivot" SelectionChanged="pivot_SelectionChanged">
-                <Pivot.RightHeader>
-                    <StackPanel x:Name="rightHeader" Orientation="Horizontal" Margin="8 0">
-                        <HyperlinkButton x:Name="btn_sendDynamic" Click="btn_sendDynamic_Click" Foreground="{ThemeResource Bili-Highlight-TextColor}">
-                            <StackPanel Orientation="Horizontal">
-                                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE109;" VerticalAlignment="Center" FontSize="14" Margin="4 0"/>
-                                <TextBlock FontSize="14" VerticalAlignment="Center">发表动态</TextBlock>
+
+        <Grid x:Name="center" Grid.Column="1" Margin="6 8">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+            <controls:ModernDynamicControl Grid.Row="1" x:Name="ls_dynamic" Visibility="Collapsed"  Refresh="RefreshFeed" LoadMore="MoreFeed">
+                <controls:ModernDynamicControl.FeedHeader>
+                    <StackPanel HorizontalAlignment="Stretch">
+                        <Border Background="{ThemeResource Bili-List-Background}" Padding="12" CornerRadius="6">
+                            <StackPanel>
+                                <TextBox x:Name="draft" AcceptsReturn="True" TextWrapping="Wrap" PlaceholderText="有什么想和大家分享的？" MinHeight="62" MaxHeight="160" MaxLength="2333" BorderThickness="0" Background="Transparent" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+                                <Grid Margin="0 6 0 0">
+                                    <HyperlinkButton HorizontalAlignment="Left" Click="btn_sendDynamic_Click" Content="图片与更多"/>
+                                    <Button x:Name="send" HorizontalAlignment="Right" Click="Publish" Content="发布" Background="{ThemeResource Bili-ForeColor}" Foreground="White" MinWidth="86"/>
+                                </Grid>
                             </StackPanel>
-                        </HyperlinkButton>
+                        </Border>
+                        <Grid Margin="0 8 0 4" Background="{ThemeResource Bili-List-Background}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition/><ColumnDefinition Width="32"/></Grid.ColumnDefinitions>
+                            <Button Click="Previous" Content="‹" FontSize="24" Padding="0" Width="32" VerticalAlignment="Stretch" Background="Transparent" AutomationProperties.Name="向左滚动关注"/>
+                            <ScrollViewer x:Name="strip" Grid.Column="1" HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Visible" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled" ZoomMode="Disabled" ViewChanged="StripChanged">
+                                <ItemsControl x:Name="followGrid" Margin="0 4 0 12">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Click="SelectAuthor" Background="Transparent" Padding="2" ToolTipService.ToolTip="{Binding uname}">
+                                                <StackPanel Width="72">
+                                                    <Ellipse Width="46" Height="46"><Ellipse.Fill><ImageBrush ImageSource="{Binding face}" Stretch="UniformToFill"/></Ellipse.Fill></Ellipse>
+                                                    <TextBlock Margin="0 5 0 0" Text="{Binding uname}" TextTrimming="CharacterEllipsis" FontSize="12" TextAlignment="Center"/>
+                                                </StackPanel>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                            <Button Grid.Column="2" Click="Next" Content="›" FontSize="24" Padding="0" Width="32" VerticalAlignment="Stretch" Background="Transparent" AutomationProperties.Name="向右加载关注"/>
+                        </Grid>
+                        <TextBlock x:Name="followHint" TextWrapping="Wrap" FontSize="12" Foreground="Gray"/>
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Enabled" VerticalScrollBarVisibility="Disabled" VerticalScrollMode="Disabled">
+                            <StackPanel Orientation="Horizontal">
+                                <HyperlinkButton x:Name="general" Click="Tab" Tag="all" Content="综合"/>
+                                <HyperlinkButton x:Name="videos" Click="Tab" Tag="video" Content="视频"/>
+                                <HyperlinkButton x:Name="popular" Click="Tab" Tag="hot" Content="热门"/>
+                                <Button x:Name="showLeft" Click="ShowSide" Content="直播" Background="Transparent"/>
+                                <Button x:Name="showRight" Click="ShowSide" Content="热搜" Background="Transparent"/>
+                            </StackPanel>
+                        </ScrollViewer>
                     </StackPanel>
-                </Pivot.RightHeader>
-                <PivotItem Margin="0">
-                    <PivotItem.Header>
-                        <TextBlock FontSize="16">视频</TextBlock>
-                    </PivotItem.Header>
-                    <controls:ModernDynamicControl x:Name="ls_video" Refresh="ls_video_Refresh" LoadMore="ls_video_LoadMore"></controls:ModernDynamicControl>
-                </PivotItem>
-                <PivotItem Margin="0">
-                    <PivotItem.Header>
-                        <TextBlock FontSize="16">综合</TextBlock>
-                    </PivotItem.Header>
-                    <controls:ModernDynamicControl x:Name="ls_dynamic" Refresh="DynamicControls_Refresh" LoadMore="DynamicControls_LoadMore"/>
-                </PivotItem>
-                <PivotItem Margin="0">
-                    <PivotItem.Header>
-                        <TextBlock FontSize="16">热门</TextBlock>
-                    </PivotItem.Header>
-                    <controls:DynamicControls x:Name="ls_hot" Refresh="ls_hot_Refresh" LoadMore="ls_hot_LoadMore"/>
-                </PivotItem>
-            </Pivot>
-
-            <Grid>
-                <StackPanel x:Name="DT_noLogin" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <Image Width="100" Source="ms-appx:///Assets/Logo/NoLogin.png"></Image>
-                    <Button x:Name="User_Login" Click="User_Login_Click" Width="100" Margin="10" Background="{ThemeResource Bili-ForeColor}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Content="登录" Foreground="White"/>
-                </StackPanel>
-            </Grid>
-            <AppBarButton x:Name="b_btn_Refresh" Click="b_btn_Refresh_Click" Width="48" Height="48" Margin="20" VerticalAlignment="Bottom" HorizontalAlignment="Right" Icon="Refresh" Background="{ThemeResource Bili-ForeColor}" Opacity="0.6" Foreground="White"></AppBarButton>
-            <ProgressBar x:Name="pr_Load" Visibility="Collapsed" IsIndeterminate="True" Background="{x:Null}" VerticalAlignment="Top"/>
+                </controls:ModernDynamicControl.FeedHeader>
+            </controls:ModernDynamicControl>
+            <Button x:Name="clearAuthor" Visibility="Collapsed" Click="Tab" Tag="all" HorizontalAlignment="Center" VerticalAlignment="Top" MaxWidth="250" Margin="0 2" Background="{ThemeResource Bili-ForeColor}" Foreground="White"/>
+            <StackPanel Grid.Row="1" x:Name="DT_noLogin" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Text="登录后查看关注动态" Margin="0 0 0 10"/>
+                <Button Content="登录" HorizontalAlignment="Center" Click="User_Login_Click"/>
+            </StackPanel>
+            <AppBarButton Grid.Row="1" x:Name="b_btn_Refresh" Click="b_btn_Refresh_Click" Width="48" Height="48" Margin="10 0 14 12" VerticalAlignment="Bottom" HorizontalAlignment="Right" Icon="Refresh" Background="{ThemeResource Bili-ForeColor}" Opacity="0.8" Foreground="White"/>
+            <ProgressBar Grid.Row="1" x:Name="pr_Load" Visibility="Collapsed" IsIndeterminate="True" VerticalAlignment="Top"/>
         </Grid>
-
-        <!-- 网页版风格右侧栏：热门推荐 -->
         <ScrollViewer x:Name="rightPanel" Grid.Column="2" VerticalScrollBarVisibility="Auto" Padding="4 8 8 8">
             <StackPanel>
-                <Border Background="{ThemeResource Bili-List-Background}" Padding="8" CornerRadius="6">
+                <Button x:Name="closeRight" Content="返回动态" Click="CloseSide" Visibility="Collapsed"/>
+                <Button Click="Community" HorizontalAlignment="Stretch" Background="#22B5DF" Height="108" Foreground="#102E48">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Background="White" CornerRadius="14" Padding="12" RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform><RotateTransform Angle="-9"/></Border.RenderTransform>
+                            <SymbolIcon Symbol="Message" Foreground="#F06B93"/>
+                        </Border>
+                        <StackPanel Margin="14 0 0 0">
+                            <TextBlock FontSize="13" FontWeight="SemiBold" Text="bilibili"/>
+                            <TextBlock FontSize="21" FontWeight="Bold" Text="社区中心"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Button>
+                <Border Margin="0 10" Background="{ThemeResource Bili-List-Background}" Padding="12" CornerRadius="6">
                     <StackPanel>
-                        <TextBlock Text="热门推荐" FontSize="15" FontWeight="SemiBold" Margin="2 0 0 4"/>
-                        <ListView x:Name="hotList" SelectionMode="None" IsItemClickEnabled="True" ItemClick="HotList_ItemClick" ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
-                            <ListView.ItemContainerStyle>
-                                <Style TargetType="ListViewItem">
-                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                                    <Setter Property="Padding" Value="2"/>
-                                    <Setter Property="Margin" Value="0"/>
-                                    <Setter Property="MinHeight" Value="0"/>
-                                </Style>
-                            </ListView.ItemContainerStyle>
-                            <ListView.ItemTemplate>
+                        <TextBlock FontWeight="SemiBold" Text="全站热搜" FontSize="16" Margin="4 0 0 8"/>
+                        <TextBlock x:Name="hotHint" Foreground="Gray"/>
+                        <ItemsControl x:Name="hotList">
+                            <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Grid Margin="0 4" Tag="{Binding bvid}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="88"/>
-                                            <ColumnDefinition/>
-                                        </Grid.ColumnDefinitions>
-                                        <Image Width="84" Height="50" Source="{Binding cover}" Stretch="UniformToFill"/>
-                                        <StackPanel Grid.Column="1" Margin="6 0 0 0" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding title}" FontSize="12" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding owner}" FontSize="11" Foreground="Gray" Margin="0 2 0 0" TextTrimming="CharacterEllipsis"/>
-                                        </StackPanel>
-                                    </Grid>
+                                    <Button Background="Transparent" Click="HotClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="4 9">
+                                        <Grid>
+                                            <TextBlock Foreground="{ThemeResource Bili-Highlight-TextColor}" Text="{Binding rank}" FontWeight="Bold"/>
+                                            <TextBlock Margin="28 0 0 0" Text="{Binding title}" TextWrapping="Wrap"/>
+                                        </Grid>
+                                    </Button>
                                 </DataTemplate>
-                            </ListView.ItemTemplate>
-                        </ListView>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
                 </Border>
             </StackPanel>

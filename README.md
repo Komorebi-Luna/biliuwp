@@ -4,7 +4,7 @@
 
 原生 UWP 客户端，保留 XAML 界面、系统播放器、弹幕、分集和离线回放。历史接口可能失效。请遵守平台协议、内容版权和访问限制，仅在获准范围内使用。
 
-## [下载 Windows 离线安装包 · 3.10.9.10 · x64 / x86](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.10/BiliUWP-Native-3.10.9.10-Windows-x64-x86.exe)
+## [下载 Windows 离线安装包 · 3.10.9.11 · x64 / x86](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.11/BiliUWP-Native-3.10.9.11-Windows-x64-x86.exe)
 
 适用于常规 Windows 10 1809 及以上和 Windows 11。[核对 SHA-256](docs/SHA256SUMS.txt) 后双击 EXE，阅读许可并确认。程序自动选择架构、补齐随包附带的依赖。无需另装运行库、商店安装程序或开发工具。
 
@@ -21,6 +21,7 @@
 
 | 版本 | Windows 桌面 | 源码 | 主要变化 |
 | --- | --- | --- | --- |
+| [3.10.9.11](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.11) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.11/BiliUWP-Native-3.10.9.11-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.11.zip) | 动态三栏、发布动态和首页缓存 |
 | [3.10.9.10](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.10) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.10/BiliUWP-Native-3.10.9.10-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.10.zip) | 更新日志标题修复 |
 | [3.10.9.9](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.9) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.9/BiliUWP-Native-3.10.9.9-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.9.zip) | 自定义倍速、空间背景和字幕语言 |
 | [3.10.9.8](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.8) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.8/BiliUWP-Native-3.10.9.8-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.8.zip) | 字幕串台与连播修复 |
@@ -41,6 +42,17 @@
 本次只整理历史版本的发布方式。Xbox 开发模式和 Windows 10 Mobile 留有实验构建记录，不适用桌面安装程序。下方历史测试文档中的 ZIP、脚本和校验值属于当时的交付文件。
 
 ## 版本记录
+
+### 3.10.9.11（2026-12-29）
+
+- 动态页在宽屏上分成个人信息与关注直播、编辑与动态、社区中心与全站热搜三栏。小窗口可通过「直播」「热搜」打开侧栏，再点「返回动态」。
+- 在动态页直接写文字，点「发布」提交。发布结果不明确时保留正文，请先核实自己的动态以免重复发送。图片和更多选项保留原有入口。
+- 关注栏支持触摸滑动、鼠标拖动、滚轮和左右按钮。向右靠近末尾自动加载下一页，点头像看该作者最近动态。点顶部作者条或「综合」取消筛选。列表读到末尾后停止。
+- 空间动态遵循宽屏双列开关，内容区达到 840 个有效像素时分两列。修复话题编号被清空的问题，旧接口没有内容时提供搜索或网页入口。
+- 常规设置默认显示中、英、日、韩字幕。其他语言填写语言代码，如 es,fr,th。字幕菜单在打开下一视频或点击「重新加载字幕」时更新。原有字幕与当前分集的匹配校验仍然生效。
+- 默认启动时刷新首页推荐。在「设置 → 常规/外观」关闭此开关后，保留本机同账号的推荐列表及停止滚动时的位置。改变窗口宽度时尽量定位到上次可见的卡片。缓存不可用时重新获取推荐。此项只影响首页推荐，手动刷新继续生效。
+
+[验证记录](docs/versions/3.10.9.11/REGRESSION.md) · [安装说明](docs/versions/3.10.9.11/DELIVERY.md)
 
 ### 3.10.9.10（2026-12-29）
 

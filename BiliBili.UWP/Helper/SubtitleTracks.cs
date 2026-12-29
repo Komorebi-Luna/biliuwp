@@ -9,6 +9,25 @@ namespace BiliBili.UWP.Helper
 {
     internal static class SubtitleTracks
     {
+        internal static string Language(string code)
+        {
+            var s = (code ?? "").Trim().ToLowerInvariant().Replace('_', '-');
+            if (s.StartsWith("ai-")) s = s.Substring(3);
+            s = s.Split('-')[0];
+            switch (s)
+            {
+                case "cmn": case "yue": case "zho": case "chi": case "zh": return "zh";
+                case "eng": return "en";
+                case "jp": case "jpn": return "ja";
+                case "kr": case "kor": return "ko";
+                default: return (s.Length == 2 || s.Length == 3) && s.All(c => c >= 'a' && c <= 'z') ? s : "";
+            }
+        }
+
+        internal static string[] Languages(string value) =>
+            (value ?? "").Split(',', '，', ' ', ';', '；', '、').Select(Language)
+                .Where(code => code.Length > 0).Distinct().ToArray();
+
         static bool Matches(JToken token, string requested) =>
             long.TryParse(requested, out var expected) && expected > 0 &&
             long.TryParse(token?.ToString(), out var actual) && expected == actual;

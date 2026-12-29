@@ -1364,8 +1364,10 @@ namespace BiliBili.UWP.Pages
         {
             var menu = new MenuFlyout();
             ToggleMenuFlyoutItem preferred = null;
+            var allowed = SubtitleTracks.Languages(SettingHelper.SubtitleLanguages);
             foreach (var track in hasSub.subtitles)
             {
+                if (Array.IndexOf(allowed, SubtitleTracks.Language(track.lan)) < 0) continue;
                 var option = new ToggleMenuFlyoutItem
                 {
                     Text = track.IsAuto && track.lan_doc.IndexOf("AI", StringComparison.OrdinalIgnoreCase) < 0
@@ -1378,7 +1380,7 @@ namespace BiliBili.UWP.Pages
             }
 
             if (menu.Items.Count == 0)
-                menu.Items.Add(new MenuFlyoutItem { Text = hasSub.Error ?? "当前分集未返回字幕", IsEnabled = false });
+                menu.Items.Add(new MenuFlyoutItem { Text = hasSub.Error ?? (hasSub.subtitles.Count > 0 ? "其他语言已隐藏，可在常规设置中添加" : "当前分集未返回字幕"), IsEnabled = false });
             else
             {
                 var off = new ToggleMenuFlyoutItem { Text = "关闭字幕", IsChecked = true };

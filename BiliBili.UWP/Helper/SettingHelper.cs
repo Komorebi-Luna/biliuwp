@@ -74,6 +74,23 @@ namespace BiliBili.UWP
             get => ApplicationData.Current.LocalSettings.Values["QualityStyle9"] as int? ?? 0;
             set => ApplicationData.Current.LocalSettings.Values["QualityStyle9"] = value;
         }
+        internal static event Action RefreshHomeChanged;
+        public static bool RefreshHome
+        {
+            get => ApplicationData.Current.LocalSettings.Values["RefreshHome11"] as bool? ?? true;
+            set
+            {
+                ApplicationData.Current.LocalSettings.Values["RefreshHome11"] = value;
+                RefreshHomeChanged?.Invoke();
+            }
+        }
+
+        public static string SubtitleLanguages
+        {
+            get => ApplicationData.Current.LocalSettings.Values["SubtitleLanguages11"] as string ?? "zh,en,ja,ko";
+            set => ApplicationData.Current.LocalSettings.Values["SubtitleLanguages11"] = value;
+        }
+
         public static bool DynamicWide
         {
             get => ApplicationData.Current.LocalSettings.Values["DynamicWide9"] as bool? ?? false;

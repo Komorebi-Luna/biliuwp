@@ -1307,7 +1307,7 @@ namespace BiliBili.UWP
             Grid.SetColumn(frame,1);
             bg.Visibility = Visibility.Visible;
             btn_OpenMenu.Visibility = Visibility.Visible;
-            if (main_frame.SourcePageType == typeof(Views.AttentionPage))
+            if (main_frame.SourcePageType == typeof(Views.AttentionPage) && (frame.CurrentSourcePageType == null || frame.CurrentSourcePageType == typeof(BlankPage)))
             {
                 SetOneColumn();
             }

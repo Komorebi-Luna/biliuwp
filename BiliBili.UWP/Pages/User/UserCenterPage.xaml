@@ -198,7 +198,7 @@
                     <TextBlock FontSize="18"  >动态</TextBlock>
                 </PivotItem.Header>
                 <Grid>
-                    <controls:ModernDynamicControl x:Name="ls_dynamic" MaxWidth="800" HorizontalAlignment="Center" LoadMore="ls_dynamic_LoadMore" Refresh="ls_dynamic_Refresh"/>
+                    <controls:ModernDynamicControl x:Name="ls_dynamic" HorizontalAlignment="Stretch" LoadMore="ls_dynamic_LoadMore" Refresh="ls_dynamic_Refresh"/>
                     <Button x:Name="feedRetry" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Click="FeedRetry_Click"/>
                     <ProgressRing x:Name="pr_Load" Visibility="Collapsed" IsActive="True"  VerticalAlignment="Center" HorizontalAlignment="Center" ></ProgressRing>
                 </Grid>

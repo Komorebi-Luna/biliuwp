@@ -57,12 +57,13 @@ namespace BiliBili.UWP.Pages.FindMore
             {
                 base.OnNavigatedTo(e);
                 var par = (e.Parameter as object[])[0].ToString();
+                channel_id = 0;
+                searchTopic.Visibility = Visibility.Collapsed;
                 if ((e.Parameter as object[]).Length>=2)
                 {
                     channel_id = (e.Parameter as object[])[1].ToInt32();
                 }
                 channel_name = par;
-                channel_id = 0;
                 txt_Header.Text = "#" + par + "#";
                 tag = Uri.EscapeDataString(par);
 
@@ -72,6 +73,13 @@ namespace BiliBili.UWP.Pages.FindMore
                 pr_Load.Visibility = Visibility.Visible;
                 await Task.Delay(200);
                 await GetTab();
+                if (string.IsNullOrWhiteSpace(channel_name) && channel_id > 0)
+                {
+                    txt_Header.Text = "#" + channel_id + "#";
+                    searchTopic.Content = "在浏览器中打开话题 ›";
+                    searchTopic.Visibility = Visibility.Visible;
+                }
+                else searchTopic.Content = "话题接口暂无内容，搜索相关视频 ›";
                 GetFeed();
                 GetDynamic();
                 pr_Load.Visibility = Visibility.Collapsed;
@@ -79,6 +87,17 @@ namespace BiliBili.UWP.Pages.FindMore
          
         }
        
+        private async void SearchTopic_Click(object sender, RoutedEventArgs e)
+        {
+            if (!string.IsNullOrWhiteSpace(channel_name))
+                MessageCenter.SendNavigateTo(NavigateMode.Info, typeof(SearchV2Page), new object[] { channel_name });
+            else if (channel_id > 0)
+            {
+                try { await Windows.System.Launcher.LaunchUriAsync(new Uri("https://www.bilibili.com/tag/" + channel_id + "/feed")); }
+                catch (Exception) { Utils.ShowMessageToast("请检查默认浏览器"); }
+            }
+        }
+
         private async void GetDynamic()
         {
             try
@@ -128,10 +147,11 @@ namespace BiliBili.UWP.Pages.FindMore
             catch (Exception)
             {
 
-                Utils.ShowMessageToast("读取综合动态失败");
+                searchTopic.Visibility = Visibility.Visible;
             }
             finally
             {
+                if (ls_dynamic.Count() == 0) searchTopic.Visibility = Visibility.Visible;
                 _loadDynamic = false;
                 pr_Load.Visibility = Visibility.Collapsed;
                
@@ -144,6 +164,12 @@ namespace BiliBili.UWP.Pages.FindMore
             if (data.success)
             {
                 channel_id = data.data.id;
+                if (string.IsNullOrWhiteSpace(channel_name) && !string.IsNullOrWhiteSpace(data.data.name))
+                {
+                    channel_name = data.data.name;
+                    txt_Header.Text = "#" + channel_name + "#";
+                    tag = Uri.EscapeDataString(channel_name);
+                }
                 if (data.data.is_atten==1)
                 {
                     btn_Follow.Visibility = Visibility.Collapsed;
@@ -166,6 +192,7 @@ namespace BiliBili.UWP.Pages.FindMore
             {
                 if (data.data.Count==0)
                 {
+                    if (page == 1) searchTopic.Visibility = Visibility.Visible;
                     Utils.ShowMessageToast("没有更多了");
                     return;
                 }
@@ -184,6 +211,7 @@ namespace BiliBili.UWP.Pages.FindMore
             }
             else
             {
+                searchTopic.Visibility = Visibility.Visible;
                 Utils.ShowMessageToast(data.message);
             }
         }
@@ -196,7 +224,7 @@ namespace BiliBili.UWP.Pages.FindMore
                 num = (int)availableSize.Width / 160;
             }
             bor_width3.Width = (availableSize.Width - (num * 18)) / num;
-            bor_height.Width = bor_width3.Width * (10 / 16);
+            bor_height.Width = bor_width3.Width * (10.0 / 16);
             return base.MeasureOverride(availableSize);
         }
 

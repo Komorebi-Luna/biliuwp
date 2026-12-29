@@ -63,7 +63,7 @@ namespace BiliBili.UWP.Controls
 
         private void UpdateColumns()
         {
-            bool next = wide && ActualWidth >= 1000;
+            bool next = wide && ActualWidth >= 840;
             double width = next && SettingHelper.LargeFeedCards ? Math.Min(356, Math.Floor((ActualWidth / 2 - 180) / 32) * 32) : 140;
             if (next == paired && width == coverWidth) return;
             coverWidth = width;
@@ -91,6 +91,17 @@ namespace BiliBili.UWP.Controls
             this.InitializeComponent();
             list_dynamic.ItemsSource = rows;
             SizeChanged += (sender, args) => UpdateColumns();
+        }
+
+        public FrameworkElement FeedHeader
+        {
+            get => list_dynamic.Header as FrameworkElement;
+            set => list_dynamic.Header = value;
+        }
+
+        public void GoToTop()
+        {
+            if (FeedHeader != null) FeedHeader.StartBringIntoView();
         }
 
         public void ClearData()

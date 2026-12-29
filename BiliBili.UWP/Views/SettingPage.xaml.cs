@@ -72,6 +72,25 @@ namespace BiliBili.UWP.Views
         }
 
         bool get_ing = true;
+        private void RefreshHome_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (!loadsetting) SettingHelper.RefreshHome = sw_RefreshHome.IsOn;
+        }
+
+        private void Language_Click(object sender, RoutedEventArgs e) => SaveLanguages();
+        private void ExtraLanguages_Changed(object sender, TextChangedEventArgs e) => SaveLanguages();
+
+        private void SaveLanguages()
+        {
+            if (loadsetting) return;
+            var codes = SubtitleTracks.Languages(extraLanguages.Text).Except(new[] { "zh", "en", "ja", "ko" }).ToList();
+            if (langzh.IsChecked == true) codes.Add("zh");
+            if (langen.IsChecked == true) codes.Add("en");
+            if (langja.IsChecked == true) codes.Add("ja");
+            if (langko.IsChecked == true) codes.Add("ko");
+            SettingHelper.SubtitleLanguages = string.Join(",", codes);
+        }
+
         bool loadsetting = true;
         private async void GetSetting()
         {
@@ -91,6 +110,13 @@ namespace BiliBili.UWP.Views
                 CustomBg.Visibility = Visibility.Visible;
                 cb_AvatarShape.SelectedIndex = SettingHelper.SquareAvatars ? 1 : 0;
                 cb_QualityStyle.SelectedIndex = SettingHelper.QualityStyle;
+                sw_RefreshHome.IsOn = SettingHelper.RefreshHome;
+                var languages = SubtitleTracks.Languages(SettingHelper.SubtitleLanguages);
+                langzh.IsChecked = languages.Contains("zh");
+                langen.IsChecked = languages.Contains("en");
+                langja.IsChecked = languages.Contains("ja");
+                langko.IsChecked = languages.Contains("ko");
+                extraLanguages.Text = string.Join(", ", languages.Except(new[] { "zh", "en", "ja", "ko" }));
                 sw_DynamicWide.IsOn = SettingHelper.DynamicWide;
                 sw_SpaceBackground.IsOn = SettingHelper.SpaceBackground;
                 spaceTransparency.Value = 100 - SettingHelper.SpaceOpacity;

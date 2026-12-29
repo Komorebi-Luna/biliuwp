@@ -52,6 +52,21 @@ namespace BiliBili.UWP.Modules.Home
 
 
         int _lastSeed = 1;
+        internal int Seed => _lastSeed;
+        internal long Account { get; private set; }
+
+        internal async Task<bool> ResumeAsync(long account, int seed, List<RecommendItemModel> cards)
+        {
+            if (cards == null || cards.Count == 0 || cards.Any(c => c == null || string.IsNullOrWhiteSpace(c.param))) return false;
+            var restored = new IncrementalLoadingCollection<RecommendItemSource, RecommendItemModel>(new RecommendItemSource(seed, cards));
+            await restored.LoadMoreItemsAsync(20);
+            if (WebAuth.Uid != account || Items != null || restored.Count == 0) return false;
+            _lastSeed = seed;
+            Account = account;
+            Banner = new ObservableCollection<RecommendBannerItemModel>();
+            Items = restored;
+            return true;
+        }
         public async Task LoadRecommend(bool refresh = false)
         {
             try
@@ -62,8 +77,11 @@ namespace BiliBili.UWP.Modules.Home
                 {
                     seed = new Random().Next(1, 50000);
                 }
-                _lastSeed = seed;
+                long account = WebAuth.Uid;
                 var cards = await NativeVideo.FeedAsync(false, seed);
+                if (account != WebAuth.Uid) return;
+                _lastSeed = seed;
+                Account = account;
                 var items = cards.Select(c => c.ToObject<RecommendItemModel>()).ToList();
                 // 推荐接口不再返回真实的轮播配置，不再用前三个视频封面冒充 Banner
                 Banner = new ObservableCollection<RecommendBannerItemModel>();

@@ -260,6 +260,19 @@
 
                             </Grid>
                             <Grid Margin="0 10 0 0">
+                                <TextBlock Foreground="Gray" VerticalAlignment="Center" Margin="0 0 90 0" TextWrapping="Wrap">启动时刷新首页推荐（关闭后从上次位置继续）</TextBlock>
+                                <ToggleSwitch x:Name="sw_RefreshHome" Toggled="RefreshHome_Toggled" HorizontalAlignment="Right" Margin="10 0" Width="68"/>
+                            </Grid>
+                            <TextBlock Margin="0 14 0 4" Text="字幕菜单显示的语言" />
+                            <StackPanel Orientation="Horizontal">
+                                <CheckBox x:Name="langzh" Content="中文" MinWidth="64" Click="Language_Click"/>
+                                <CheckBox x:Name="langen" Content="英语" MinWidth="64" Click="Language_Click"/>
+                                <CheckBox x:Name="langja" Content="日语" MinWidth="64" Click="Language_Click"/>
+                                <CheckBox x:Name="langko" Content="韩语" MinWidth="64" Click="Language_Click"/>
+                            </StackPanel>
+                            <TextBox x:Name="extraLanguages" TextChanged="ExtraLanguages_Changed" MaxLength="180" PlaceholderText="其他语言代码，逗号分隔，如 es, fr, de"/>
+                            <TextBlock Foreground="Gray" TextWrapping="Wrap" Margin="0 4 0 6" Text="西语 es、法语 fr、德语 de、葡语 pt、泰语 th、印尼语 id、阿拉伯语 ar。留空仅显示勾选的语言。"/>
+                            <Grid Margin="0 10 0 0">
                                 <TextBlock Foreground="Gray" VerticalAlignment="Center">空间动态显示更多内容（宽屏双列）</TextBlock>
                                 <ToggleSwitch x:Name="sw_DynamicWide" Toggled="sw_DynamicWide_Toggled" HorizontalAlignment="Right" Margin="10 0" Width="68"/>
                             </Grid>

@@ -87,6 +87,11 @@ namespace BiliBili.UWP.Helper
             return (idx > 0 ? text.Substring(0, idx) : text).Trim();
         }
         public static string verStr = string.Format(@"Ver {0}  UWP 修复版  2026-12-29
+01、动态页加入横向关注栏、作者筛选、文字发布、直播和全站热搜，修复宽屏空间双列。
+02、字幕菜单默认显示中英日韩，可在常规设置中增减语言。
+03、可关闭启动刷新，恢复上次的首页推荐和阅读位置。
+04、桌面版提供直接安装包，另提供 Windows 10 Mobile ARM32 包。
+/Ver 3.10.9.10  UWP 修复版  2026-12-29
 01、补回设置中 3.10.9.5 的十条更新记录，恢复 3.10.9.6 的动态页布局修复说明。
 
 /Ver 3.10.9.9  UWP 修复版  2026-12-29

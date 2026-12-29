@@ -181,14 +181,17 @@ namespace BiliBili.UWP.Pages.User
             artLabel.Text = $"背景透明度  {e.NewValue:0}%";
         }
 
+        private void ApplyFeedWidth()
+        {
+            ls_dynamic.MaxWidth = SettingHelper.DynamicWide ? 1520 : 800;
+            ls_dynamic.SetWide(SettingHelper.DynamicWide);
+        }
+
         private int backdropVersion;
         private async void ApplySpaceLayout()
         {
             int request = ++backdropVersion;
-            // The user-space feed stays centered and single-column. A wide masonry
-            // layout made the feed look left-pinned and introduced sideways scrolling.
-            ls_dynamic.MaxWidth = 800;
-            ls_dynamic.SetWide(false);
+            ApplyFeedWidth();
             spaceArtLayer.Opacity = SettingHelper.SpaceOpacity / 100;
             var show = SettingHelper.SpaceBackground && !new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast;
             spaceBackdrop.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
@@ -211,6 +214,7 @@ namespace BiliBili.UWP.Pages.User
         {
             if (pivot.SelectedIndex == 1)
             {
+                ApplyFeedWidth();
                 if (ls_dynamic.Count() == 0)
                 {
                     GetDynamic();

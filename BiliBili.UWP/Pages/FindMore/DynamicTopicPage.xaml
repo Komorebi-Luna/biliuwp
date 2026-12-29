@@ -33,6 +33,9 @@
         </Grid>
         <Border x:Name="bor_width3" Width="160"></Border>
         <Border x:Name="bor_height" Width="100"></Border>
+        <Grid Grid.Row="1">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+            <HyperlinkButton x:Name="searchTopic" HorizontalAlignment="Center" Visibility="Collapsed" Click="SearchTopic_Click" Content="话题接口暂无内容，搜索相关视频 ›"/>
         <Pivot Grid.Row="1">
             <PivotItem Margin="0">
                 <PivotItem.Header>
@@ -88,6 +91,7 @@
                <Controls:DynamicControls x:Name="ls_dynamic" MaxWidth="800" LoadMore="ls_dynamic_LoadMore" Refresh="ls_dynamic_Refresh"/>
             </PivotItem>
         </Pivot>
+        </Grid>
 
         <ProgressRing Width="56" Height="56" x:Name="pr_Load" Grid.RowSpan="2"  IsActive="True" Visibility="Collapsed"></ProgressRing>
     </Grid>
