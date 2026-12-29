@@ -343,7 +343,7 @@ namespace BiliBili.UWP.Pages
 
         private void PlayerPage_KeyDown(CoreWindow sender, KeyEventArgs args)
         {
-            if (mediaElement?.MediaPlayer == null || MTC == null || sp_View.IsPaneOpen) return;
+            if (mediaElement?.MediaPlayer == null || MTC == null || sp_View.IsPaneOpen || MTC.IsSpeedMenuOpen) return;
             if (SettingHelper.IsXbox)
             {
                 var key = args.VirtualKey;
@@ -498,6 +498,9 @@ namespace BiliBili.UWP.Pages
         protected async override void OnNavigatedTo(NavigationEventArgs e)
         {
             base.OnNavigatedTo(e);
+            MTC.SpeedPresetsChanged -= RefreshSpeedPresets;
+            MTC.SpeedPresetsChanged += RefreshSpeedPresets;
+            RefreshSpeedPresets(null, EventArgs.Empty);
             slider_Rate.Value = SettingHelper.DefaultRate;
             SyncRateControls(slider_Rate.Value);
             MTC.RateSelected -= MTC_RateSelected;
@@ -505,8 +508,9 @@ namespace BiliBili.UWP.Pages
             MTC.SetRateDisplay(slider_Rate.Value);
             CoreWindow.GetForCurrentThread().KeyDown += PlayerPage_KeyDown;
             this.Frame.Visibility = Visibility.Visible;
+            var navigation = playbackGeneration;
             int flag = 1;
-            while (true)
+            while (navigation == playbackGeneration)
             {
                 if (danmu != null)
                 {
@@ -524,8 +528,7 @@ namespace BiliBili.UWP.Pages
                 flag++;
             }
 
-            // CheckNetwork();
-            //await Task.sp_View(200);
+            if (navigation != playbackGeneration) return;
             if (e.NavigationMode == NavigationMode.New)
             {
                 object[] obj = e.Parameter as object[];
@@ -544,7 +547,11 @@ namespace BiliBili.UWP.Pages
                 ClosePlayer();
                 //Debug.WriteLine("开始返回");
                 CoreWindow.GetForCurrentThread().KeyDown -= PlayerPage_KeyDown;
-                if (MTC != null) MTC.RateSelected -= MTC_RateSelected;
+                if (MTC != null)
+                {
+                    MTC.RateSelected -= MTC_RateSelected;
+                    MTC.SpeedPresetsChanged -= RefreshSpeedPresets;
+                }
                 this.Frame.Visibility = Visibility.Collapsed;
                 mediaElement.MediaPlayer.Pause();
 
@@ -1335,7 +1342,8 @@ namespace BiliBili.UWP.Pages
             ClearSubTitle();
             MTC.CCSelectFlyout?.Hide();
             var menu = new MenuFlyout();
-            menu.Items.Add(new ToggleMenuFlyoutItem { Text = "无", IsChecked = true, IsEnabled = false });
+            bool local = playNow?.Mode == PlayMode.Local || playNow?.Mode == PlayMode.FormLocal;
+            menu.Items.Add(new ToggleMenuFlyoutItem { Text = local ? "本地播放无在线字幕" : "正在读取字幕…", IsEnabled = false });
             MTC.CCSelectFlyout = menu;
         }
 
@@ -1354,75 +1362,70 @@ namespace BiliBili.UWP.Pages
 
         private void LoadSubTitleMenu(HasSubtitleModel hasSub)
         {
-            var tracks = hasSub.subtitles?.Where(x => !string.IsNullOrWhiteSpace(x?.subtitle_url)).ToList();
-            if (tracks != null && tracks.Count != 0)
+            var menu = new MenuFlyout();
+            ToggleMenuFlyoutItem preferred = null;
+            foreach (var track in hasSub.subtitles)
             {
-                AddLog($"该视频包含了{tracks.Count}个字幕文件");
-                var menu = new MenuFlyout();
-
-
-                foreach (var item in tracks)
+                var option = new ToggleMenuFlyoutItem
                 {
-                    ToggleMenuFlyoutItem menuitem = new ToggleMenuFlyoutItem() { Text = item.lan_doc, Tag = item.subtitle_url };
-                    menuitem.Click += Menuitem_Click;
-                    menu.Items.Add(menuitem);
-                }
-                ToggleMenuFlyoutItem noneItem = new ToggleMenuFlyoutItem() { Text = "无" };
-                noneItem.Click += Menuitem_Click;
-                menu.Items.Add(noneItem);
-                (menu.Items[0] as ToggleMenuFlyoutItem).IsChecked = true;
-                SetSubTitle((menu.Items[0] as ToggleMenuFlyoutItem).Tag.ToString());
-                MTC.CCSelectFlyout = menu;
+                    Text = track.IsAuto && track.lan_doc.IndexOf("AI", StringComparison.OrdinalIgnoreCase) < 0
+                        ? "AI · " + track.lan_doc : track.lan_doc,
+                    Tag = track.subtitle_url
+                };
+                option.Click += Menuitem_Click;
+                menu.Items.Add(option);
+                if (!track.IsAuto && SubtitleTracks.IsChinese(track) && preferred == null) preferred = option;
             }
+
+            if (menu.Items.Count == 0)
+                menu.Items.Add(new MenuFlyoutItem { Text = hasSub.Error ?? "当前分集未返回字幕", IsEnabled = false });
             else
             {
-                AddLog("该视频没有字幕文件");
-                var menu = new MenuFlyout();
-                menu.Items.Add(new ToggleMenuFlyoutItem() { Text = "无", IsChecked = true });
-                MTC.CCSelectFlyout = menu;
+                var off = new ToggleMenuFlyoutItem { Text = "关闭字幕", IsChecked = true };
+                off.Click += Menuitem_Click;
+                menu.Items.Add(off);
             }
-
-
+            var retry = new MenuFlyoutItem { Text = "重新加载字幕" };
+            retry.Click += async (s, e) =>
+            {
+                if (MTC.CCSelectFlyout != menu) return;
+                ResetSubtitleMenu();
+                await LoadSubtitleMenuAsync(playbackGeneration);
+            };
+            menu.Items.Add(new MenuFlyoutSeparator());
+            menu.Items.Add(retry);
+            MTC.CCSelectFlyout = menu;
+            if (preferred != null) SelectTrack(menu, preferred);
         }
-        /// <summary>
-        /// 字幕文件
-        /// </summary>
+
         SubtitleModel subtitles;
         private string subtitleVideoKey;
         private int subtitleRequestVersion;
-        /// <summary>
-        /// 字幕Timer
-        /// </summary>
         DispatcherTimer subtitleTimer;
-        /// <summary>
-        /// 选择字幕
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
+
         private void Menuitem_Click(object sender, RoutedEventArgs e)
         {
-
             var menu = MTC.CCSelectFlyout as MenuFlyout;
-            var menuitem = sender as ToggleMenuFlyoutItem;
-            if (menuitem == null || menu == null || !menu.Items.Contains(menuitem)) return;
-            foreach (ToggleMenuFlyoutItem item in menu.Items)
-            {
-                item.IsChecked = false;
-            }
-            if (menuitem.Tag == null)
-            {
-                ClearSubTitle();
-            }
-            else
-            {
-                SetSubTitle(menuitem.Tag.ToString());
-            }
-            menuitem.IsChecked = true;
+            var item = sender as ToggleMenuFlyoutItem;
+            if (menu == null || item == null || !menu.Items.Contains(item)) return;
+            SelectTrack(menu, item);
         }
-        /// <summary>
-        /// 设置字幕文件
-        /// </summary>
-        /// <param name="url"></param>
+
+        private void SelectTrack(MenuFlyout menu, ToggleMenuFlyoutItem choice)
+        {
+            foreach (var item in menu.Items.OfType<ToggleMenuFlyoutItem>()) item.IsChecked = item == choice;
+            if (choice.Tag == null) ClearSubTitle();
+            else SetSubTitle(choice.Tag.ToString());
+        }
+
+        private void TrackUnavailable()
+        {
+            var menu = MTC.CCSelectFlyout as MenuFlyout;
+            if (menu != null)
+                foreach (var item in menu.Items.OfType<ToggleMenuFlyoutItem>()) item.IsChecked = item.Tag == null;
+            Utils.ShowMessageToast("字幕文件加载失败，可在字幕菜单重新加载");
+        }
+
         private string GetSubtitleVideoKey()
         {
             if (playNow == null) return null;
@@ -1449,18 +1452,19 @@ namespace BiliBili.UWP.Pages
                     subtitleTimer.Interval = TimeSpan.FromMilliseconds(100);
                     subtitleTimer.Tick += SubtitleTimer_Tick;
                     subtitleTimer.Start();
+                    SubtitleTimer_Tick(subtitleTimer, null);
                 }
                 else if (!string.IsNullOrEmpty(url))
                 {
                     subtitles = null;
                     subtitleVideoKey = null;
-                    Utils.ShowMessageToast("该字幕暂不可用");
+                    TrackUnavailable();
                 }
             }
             catch (Exception)
             {
                 if (request == subtitleRequestVersion && videoKey == GetSubtitleVideoKey())
-                    Utils.ShowMessageToast("加载字幕失败了");
+                    TrackUnavailable();
             }
         }
 
@@ -1477,7 +1481,7 @@ namespace BiliBili.UWP.Pages
                 (session.PlaybackState == MediaPlaybackState.Playing || session.PlaybackState == MediaPlaybackState.Paused))
             {
                 var time = session.Position.TotalSeconds;
-                var first = subtitles.body.FirstOrDefault(x => x != null && x.from <= time && time < x.to);
+                var first = subtitles.body.LastOrDefault(x => x != null && x.from <= time && time < x.to);
                 if (first != null)
                 {
                     if (first.content != MTC.GetSubtitle()) MTC.SetSubtitle(first.content);
@@ -1499,7 +1503,7 @@ namespace BiliBili.UWP.Pages
                 subtitleTimer.Tick -= SubtitleTimer_Tick;
                 subtitleTimer = null;
             }
-            if (MTC != null) MTC.HideSubtitle();
+            if (MTC != null) { MTC.HideSubtitle(); MTC.SetSubtitle(string.Empty); }
             subtitles = null;
             subtitleVideoKey = null;
         }
@@ -2612,6 +2616,20 @@ namespace BiliBili.UWP.Pages
             {
                 if (slider_Rate.Value != 1) { slider_Rate.Value = 1; Utils.ShowMessageToast("当前片源不支持此倍速"); }
             }
+        }
+
+        private void RefreshSpeedPresets(object sender, EventArgs e)
+        {
+            rateControlSync = true;
+            try
+            {
+                cb_Rate.Items.Clear();
+                foreach (var rate in PlayerPreferences.All(SettingHelper.CustomSpeeds))
+                    cb_Rate.Items.Add(new ComboBoxItem { Content = rate.ToString("0.##") + "×",
+                        Tag = rate.ToString("0.##", CultureInfo.InvariantCulture) });
+            }
+            finally { rateControlSync = false; }
+            SyncRateControls(slider_Rate.Value);
         }
 
         private bool rateControlSync;

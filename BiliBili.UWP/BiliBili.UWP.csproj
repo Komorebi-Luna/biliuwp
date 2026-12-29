@@ -375,6 +375,8 @@
     <Compile Include="Helper\BiliLinks.cs" />
     <Compile Include="Helper\NativeVideo.cs" />
     <Compile Include="Helper\ClientData8.cs" />
+    <Compile Include="Helper\PlayerPreferences.cs" />
+    <Compile Include="Helper\SubtitleTracks.cs" />
     <Compile Include="Helper\AvatarShape.cs" />
     <Compile Include="Helper\ClientData7.cs" />
     <Compile Include="Helper\DisplayData.cs" />

@@ -11,7 +11,9 @@ mtc = (app / "Controls/DanmakuMTC.cs").read_text(encoding="utf-8-sig")
 settings = ET.parse(app/"Pages/PlayerPage.xaml")
 combo = next(e for e in settings.iter() if e.get("{http://schemas.microsoft.com/winfx/2006/xaml}Name") == "cb_Rate")
 presets = [float(e.get("Tag")) for e in combo]
-rates = re.search(r"foreach \(var rate in new\[\] \{ ([0-9., ]+) \}",mtc)
+preferences = (app/"Helper/PlayerPreferences.cs").read_text(encoding="utf-8-sig")
+rates = re.search(r"Defaults = \{ ([0-9., ]+) \}", preferences)
+assert "PlayerPreferences.All(SettingHelper.CustomSpeeds)" in mtc and "PlayerPreferences.All(SettingHelper.CustomSpeeds)" in player
 assert rates and [float(n) for n in rates[1].split(",")] == sorted(presets, reverse=True)
 assert len(set(presets)) == 9 and min(presets) == 0.5 and max(presets) == 4
 print("PASS toolbar presets match settings in descending order", flush=True)

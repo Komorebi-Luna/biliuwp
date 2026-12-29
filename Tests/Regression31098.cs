@@ -34,7 +34,7 @@ class MediaPlayer {
     public object Source = new object();
     public void Play(){}
 }
-enum PlayMode { Bangumi, Movie, VipBangumi, Video, QQ, Sohu }
+enum PlayMode { Bangumi, Movie, VipBangumi, Video, QQ, Sohu, Local, FormLocal }
 enum UsePlayMode { System, Dash, Playlist }
 class AdaptiveMediaSource {}
 static class MediaSource {

@@ -59,6 +59,13 @@ namespace BiliBili.UWP.Views
         {
             if (!loadsetting) SettingHelper.DynamicWide = sw_DynamicWide.IsOn;
         }
+        private void SpaceTransparency_Changed(object sender, RangeBaseValueChangedEventArgs e)
+        {
+            if (spaceOpacityLabel == null) return;
+            spaceOpacityLabel.Text = $"空间背景透明度  {e.NewValue:0}%（越低越清晰）";
+            if (!loadsetting) SettingHelper.SpaceOpacity = 100 - e.NewValue;
+        }
+
         private void sw_SpaceBackground_Toggled(object sender, RoutedEventArgs e)
         {
             if (!loadsetting) SettingHelper.SpaceBackground = sw_SpaceBackground.IsOn;
@@ -86,6 +93,8 @@ namespace BiliBili.UWP.Views
                 cb_QualityStyle.SelectedIndex = SettingHelper.QualityStyle;
                 sw_DynamicWide.IsOn = SettingHelper.DynamicWide;
                 sw_SpaceBackground.IsOn = SettingHelper.SpaceBackground;
+                spaceTransparency.Value = 100 - SettingHelper.SpaceOpacity;
+                spaceOpacityLabel.Text = $"空间背景透明度  {spaceTransparency.Value:0}%（越低越清晰）";
                 sw_HideStatus.IsOn = SettingHelper.Get_HideStatus();
 
 

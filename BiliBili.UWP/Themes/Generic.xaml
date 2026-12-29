@@ -418,7 +418,7 @@
                                             Storyboard.TargetProperty="Opacity"
                                             To="0"
                                             Duration="0" />
-                                        <DoubleAnimation Storyboard.TargetName="MediaControlsCommandBar"
+                                        <DoubleAnimation Storyboard.TargetName="PlaybackCommandRow"
                                             Storyboard.TargetProperty="Opacity"
                                             To="0"
                                             Duration="0" />
@@ -493,32 +493,8 @@
                             <!-- Focus states -->
                             <VisualStateGroup x:Name="MediaTransportControlMode">
                                 <VisualState x:Name="NormalMode" />
-                                <VisualState x:Name="CompactMode">
-                                    <Storyboard>
-                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="LeftSidePlayBorder" Storyboard.TargetProperty="Visibility">
-                                            <DiscreteObjectKeyFrame KeyTime="0" Value="Visible" />
-                                        </ObjectAnimationUsingKeyFrames>
-                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="TimeTextGrid" Storyboard.TargetProperty="Visibility">
-                                            <DiscreteObjectKeyFrame KeyTime="0" Value="Collapsed" />
-                                        </ObjectAnimationUsingKeyFrames>
-                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="MediaTransportControls_Command_Border" Storyboard.TargetProperty="(Grid.Column)">
-                                            <DiscreteObjectKeyFrame KeyTime="0" Value="2" />
-                                        </ObjectAnimationUsingKeyFrames>
-                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="MediaTransportControls_Command_Border" Storyboard.TargetProperty="(Grid.Row)">
-                                            <DiscreteObjectKeyFrame KeyTime="0" Value="1" />
-                                        </ObjectAnimationUsingKeyFrames>
-                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="MediaControlsCommandBar" Storyboard.TargetProperty="Margin">
-                                            <DiscreteObjectKeyFrame KeyTime="0" Value="0" />
-                                        </ObjectAnimationUsingKeyFrames>
-                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="PlayPauseButton" Storyboard.TargetProperty="Visibility">
-                                            <DiscreteObjectKeyFrame KeyTime="0">
-                                                <DiscreteObjectKeyFrame.Value>
-                                                    <Visibility>Collapsed</Visibility>
-                                                </DiscreteObjectKeyFrame.Value>
-                                            </DiscreteObjectKeyFrame>
-                                        </ObjectAnimationUsingKeyFrames>
-                                    </Storyboard>
-                                </VisualState>
+                                <!-- Keep the transport group centered in compact windows as well. -->
+                                <VisualState x:Name="CompactMode"/>
                             </VisualStateGroup>
                             <!-- PlayPause states -->
                             <VisualStateGroup x:Name="PlayPauseStates">
@@ -560,8 +536,8 @@
                                 </VisualState>
                             </VisualStateGroup>-->
                         </VisualStateManager.VisualStateGroups>
-                        <Grid x:Name="grid_subtitle" Margin="24" Visibility="Collapsed" VerticalAlignment="Bottom" HorizontalAlignment="Center" Padding="8" Background="{TemplateBinding SubTitleBackground}">
-                            <TextBlock  x:Name="text_subtitle" FontFamily="{TemplateBinding SubTitleFontFamily}" Foreground="{TemplateBinding SubTitleColor}" FontSize="{TemplateBinding SubTitleFontSize}" Text="这是一条测试的字幕"></TextBlock>
+                        <Grid x:Name="grid_subtitle" Margin="24,24,24,48" IsHitTestVisible="False" Visibility="Collapsed" VerticalAlignment="Bottom" HorizontalAlignment="Center" Padding="8" Background="{TemplateBinding SubTitleBackground}">
+                            <TextBlock  x:Name="text_subtitle" FontFamily="{TemplateBinding SubTitleFontFamily}" Foreground="{TemplateBinding SubTitleColor}" FontSize="{TemplateBinding SubTitleFontSize}" TextWrapping="Wrap" TextAlignment="Center" MaxLines="4"></TextBlock>
                         </Grid>
                         <c:Danmaku x:Name="danmuControls"></c:Danmaku>
                         <Grid Background="#99000000" Opacity="{TemplateBinding Brightness}"></Grid>
@@ -693,9 +669,15 @@
                                         </AppBarButton>
                                     </Border>
                                     <Border x:Name="MediaTransportControls_Command_Border"
-                                    Grid.Column="1"
+                                    Grid.Column="0" Grid.ColumnSpan="3" HorizontalAlignment="Stretch"
                                     Grid.Row="2">
-                                        <CommandBar x:Name="MediaControlsCommandBar" Margin="0,0" Style="{StaticResource CommandBarStyle}" IsDynamicOverflowEnabled="False" DefaultLabelPosition="Right">
+                                    <Grid x:Name="PlaybackCommandRow">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <CommandBar x:Name="PlaybackLeftBar" Grid.Column="0" Margin="0,0" Style="{StaticResource CommandBarStyle}" IsDynamicOverflowEnabled="True" OverflowButtonVisibility="Auto" DefaultLabelPosition="Right">
                                             <CommandBar.PrimaryCommands>
                                                 <AppBarButton x:Name='VolumeMuteButton'
                                                 Width="48"
@@ -781,6 +763,36 @@
                                                         <FontIcon Glyph="&#xED1E;"/>
                                                     </AppBarButton.Icon>
                                                 </AppBarButton>
+                                            </CommandBar.PrimaryCommands>
+                                        </CommandBar>
+                                        <StackPanel x:Name="CenteredPlayback" Grid.Column="1" HorizontalAlignment="Center" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <AppBarButton x:Name='btn_Previous'
+                                                Icon='Previous'
+                                                Width="48" Height="48"
+                                                              Style='{StaticResource AppBarButtonStyle}'
+                                                              MediaTransportControlsHelper.DropoutOrder='3'
+                                                IsEnabled="{TemplateBinding ShowPreviousButton}"
+                                                ToolTipService.ToolTip="上一P"
+                                            />
+
+                                                <AppBarButton x:Name='PlayPauseButton' Width='48' Height='48' ToolTipService.ToolTip='播放 / 暂停'
+                                                Style='{StaticResource AppBarButtonStyle}'
+                                                MediaTransportControlsHelper.DropoutOrder='23'>
+                                                    <AppBarButton.Icon>
+                                                        <SymbolIcon x:Name='PlayPauseSymbol' Symbol='Play' />
+                                                    </AppBarButton.Icon>
+                                                </AppBarButton>
+                                                <AppBarButton x:Name='btn_Next'
+                                                Icon="Next"
+                                                Width="48" Height="48"
+                                                  MediaTransportControlsHelper.DropoutOrder='3'
+                                                ToolTipService.ToolTip="下一P"
+                                                              Style='{StaticResource AppBarButtonStyle}'
+                                                IsEnabled='{TemplateBinding ShowNextButton}' />
+
+                                        </StackPanel>
+                                        <CommandBar x:Name="MediaControlsCommandBar" Grid.Column="2" Style="{StaticResource CommandBarStyle}" IsDynamicOverflowEnabled="True" OverflowButtonVisibility="Auto" DefaultLabelPosition="Right">
+                                            <CommandBar.PrimaryCommands>
                                                 <AppBarButton x:Name='AudioTracksSelectionButton'
                                                 Style='{StaticResource AppBarButtonStyle}'
                                                 MediaTransportControlsHelper.DropoutOrder='13'
@@ -812,28 +824,12 @@
                                                 MediaTransportControlsHelper.DropoutOrder='3'
                                                 Visibility='Collapsed'/>
 
-                                                <AppBarButton x:Name='btn_Previous'
-                                                Icon='Previous'
-                                                Width="48" Height="48"
-                                                              Style='{StaticResource AppBarButtonStyle}'
-                                                              MediaTransportControlsHelper.DropoutOrder='3'
-                                                IsEnabled="{TemplateBinding ShowPreviousButton}"
-                                                ToolTipService.ToolTip="上一P"
-                                            />
-
                                                 <AppBarButton x:Name='RewindButton'
                                               Style='{StaticResource AppBarButtonStyle}'
                                               MediaTransportControlsHelper.DropoutOrder='1'
                                               Visibility='Collapsed'>
                                                     <AppBarButton.Icon>
                                                         <FontIcon Glyph="&#xEB9E;"/>
-                                                    </AppBarButton.Icon>
-                                                </AppBarButton>
-                                                <AppBarButton x:Name='PlayPauseButton'
-                                                Style='{StaticResource AppBarButtonStyle}'
-                                                MediaTransportControlsHelper.DropoutOrder='23'>
-                                                    <AppBarButton.Icon>
-                                                        <SymbolIcon x:Name='PlayPauseSymbol' Symbol='Play' />
                                                     </AppBarButton.Icon>
                                                 </AppBarButton>
                                                 <AppBarButton x:Name='FastForwardButton'
@@ -851,14 +847,6 @@
                                               Visibility="Collapsed">
 
                                                 </AppBarButton>
-                                                <AppBarButton x:Name='btn_Next'
-                                                Icon="Next"
-                                                Width="48" Height="48"
-                                                  MediaTransportControlsHelper.DropoutOrder='3'
-                                                ToolTipService.ToolTip="下一P"
-                                                              Style='{StaticResource AppBarButtonStyle}'
-                                                IsEnabled='{TemplateBinding ShowNextButton}' />
-
                                                 <AppBarButton x:Name='SkipForwardButton'
                                                 Style='{StaticResource AppBarButtonStyle}'
                                              
@@ -944,6 +932,7 @@
                                                 </AppBarButton>
                                             </CommandBar.PrimaryCommands>
                                         </CommandBar>
+                                    </Grid>
                                     </Border>
                                 </Grid>
                             </Grid>

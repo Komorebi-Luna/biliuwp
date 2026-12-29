@@ -264,15 +264,20 @@
                                 <ToggleSwitch x:Name="sw_DynamicWide" Toggled="sw_DynamicWide_Toggled" HorizontalAlignment="Right" Margin="10 0" Width="68"/>
                             </Grid>
                             <Grid Margin="0 10 0 0">
-                                <TextBlock Foreground="Gray" VerticalAlignment="Center">空间动态使用淡背景</TextBlock>
+                                <TextBlock Foreground="Gray" VerticalAlignment="Center">空间投稿和动态显示背景图</TextBlock>
                                 <ToggleSwitch x:Name="sw_SpaceBackground" Toggled="sw_SpaceBackground_Toggled" HorizontalAlignment="Right" Margin="10 0" Width="68"/>
                             </Grid>
+                            <StackPanel Margin="0 6 10 0">
+                                <TextBlock x:Name="spaceOpacityLabel" Text="空间背景透明度" Foreground="Gray"/>
+                                <Slider x:Name="spaceTransparency" IsEnabled="{Binding IsOn,ElementName=sw_SpaceBackground}" Minimum="0" Maximum="100" StepFrequency="1"
+                                        AutomationProperties.Name="空间背景透明度" ValueChanged="SpaceTransparency_Changed"/>
+                            </StackPanel>
                             <Grid Margin="0 6 0 0">
                                 <TextBlock Foreground="Gray" VerticalAlignment="Center" Margin="0 0 82 0" TextWrapping="Wrap">空间双列使用大封面（等比放大）</TextBlock>
                                 <ToggleSwitch x:Name="sw_LargeFeedCards" Toggled="LayoutOption_Toggled" HorizontalAlignment="Right" Margin="10 0" Width="68"/>
                             </Grid>
                             <Grid Margin="0 6 0 0">
-                                <TextBlock Foreground="Gray" VerticalAlignment="Center" Margin="0 0 82 0" TextWrapping="Wrap">空间动态使用上方自定义背景图</TextBlock>
+                                <TextBlock Foreground="Gray" VerticalAlignment="Center" Margin="0 0 82 0" TextWrapping="Wrap">空间投稿和动态使用上方自定义背景图</TextBlock>
                                 <ToggleSwitch x:Name="sw_UseLocalSpaceArt" Toggled="LayoutOption_Toggled" HorizontalAlignment="Right" Margin="10 0" Width="68"/>
                             </Grid>
                             <Grid Margin="0 6 0 0">

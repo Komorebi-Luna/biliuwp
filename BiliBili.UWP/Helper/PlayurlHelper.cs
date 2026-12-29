@@ -871,45 +871,33 @@ namespace BiliBili.UWP.Helper
 
         public static async Task<HasSubtitleModel> GetHasSubTitle(string aid, string cid)
         {
-            var result = new HasSubtitleModel() { allow_submit = false, subtitles = new List<HasSubtitleItemModel>() };
+            if (!long.TryParse(aid, out var av) || av <= 0 || !long.TryParse(cid, out var part) || part <= 0)
+                return SubtitleTracks.Error("缺少视频或分集编号");
             try
             {
-                var obj = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/player/v2?aid=" + Uri.EscapeDataString(aid ?? "") + "&cid=" + Uri.EscapeDataString(cid ?? ""), false);
-                if ((int?)obj["code"] == 0 && obj["data"]?["subtitle"] is JObject sub)
-                {
-                    result.allow_submit = (bool?)sub["allow_submit"] ?? false;
-                    foreach (var s in (sub["subtitles"] as JArray ?? new JArray()).OfType<JObject>())
-                    {
-                        result.subtitles.Add(new HasSubtitleItemModel()
-                        {
-                            id = (long?)s["id"] ?? 0,
-                            lan = (string)s["lan"] ?? "",
-                            lan_doc = (string)s["lan_doc"] ?? "",
-                            subtitle_url = (string)s["subtitle_url"] ?? ""
-                        });
-                    }
-                }
+                var obj = await WebAuth.GetJsonAsync($"https://api.bilibili.com/x/player/v2?aid={av}&cid={part}", false);
+                return SubtitleTracks.Parse(obj, aid, cid);
             }
-            catch (Exception ex)
-            {
-                LogHelper.WriteLog("读取字幕列表失败", LogType.ERROR, ex);
-            }
-            return result;
+            catch (Exception) { return SubtitleTracks.Error("字幕列表读取失败"); }
         }
+
         public static async Task<SubtitleModel> GetSubtitle(string url)
         {
+            var address = SubtitleTracks.Address(url);
+            if (address == null) return null;
+            // Keep login credentials out of CDN requests.
             try
             {
-                if (string.IsNullOrEmpty(url)) return null;
-                if (url.StartsWith("//")) url = "https:" + url;
-                else if (!url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) url = "https://" + url.TrimStart('/');
-                var obj = await WebAuth.GetJsonAsync(url, false);
-                return obj.ToObject<SubtitleModel>();
+                using (var handler = new System.Net.Http.HttpClientHandler { UseCookies = false, AllowAutoRedirect = false })
+                using (var client = new System.Net.Http.HttpClient(handler) { Timeout = TimeSpan.FromSeconds(12) })
+                {
+                    client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", WebAuth.Agent);
+                    client.DefaultRequestHeaders.Referrer = new Uri(WebAuth.Origin);
+                    var json = await client.GetStringAsync(address).ConfigureAwait(false);
+                    return SubtitleTracks.ParseBody(JObject.Parse(json));
+                }
             }
-            catch (Exception)
-            {
-                return null;
-            }
+            catch (Exception) { return null; }
         }
 
         private static async Task<IMediaSource> CreateAdaptiveMediaSource(DashItem video, DashItem audio)
@@ -1203,12 +1191,14 @@ namespace BiliBili.UWP.Helper
 
     public class HasSubtitleModel
     {
+        public string Error { get; set; }
         public bool allow_submit { get; set; }
         public List<HasSubtitleItemModel> subtitles { get; set; }
     }
 
     public class HasSubtitleItemModel
     {
+        public bool IsAuto { get; set; }
         public long id { get; set; }
         public string lan { get; set; }
         public string lan_doc { get; set; }

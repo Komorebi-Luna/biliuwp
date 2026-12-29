@@ -57,7 +57,7 @@ namespace BiliBili.UWP.Controls
         {
             try
             {
-                HideOrShowMTC();
+                if (!IsSpeedMenuOpen) HideOrShowMTC();
             }
             catch (Exception ex)
             {
@@ -127,17 +127,7 @@ namespace BiliBili.UWP.Controls
                 speedButton = GetTemplateChild("btn_Speed") as AppBarButton;
                 if (speedButton != null)
                 {
-                    speedItems.Clear();
-                    var flyout = new MenuFlyout();
-                    foreach (var rate in new[] { 4.0, 3.0, 2.5, 2.0, 1.5, 1.25, 1.0, 0.75, 0.5 })
-                    {
-                        var item = new ToggleMenuFlyoutItem { Text = rate.ToString("0.##") + "x", Tag = rate };
-                        item.Click += SpeedItem_Click;
-                        flyout.Items.Add(item);
-                        speedItems.Add(item);
-                    }
-                    speedButton.Flyout = flyout;
-                    UpdateSpeedDisplay(currentSpeed);
+                    BuildSpeedFlyout();
                 }
                 (GetTemplateChild("Video360Button") as AppBarToggleButton).Checked += DanmakuMTC_Checked;
                 (GetTemplateChild("Video360Button") as AppBarToggleButton).Unchecked += DanmakuMTC_Unchecked;
@@ -350,11 +340,12 @@ namespace BiliBili.UWP.Controls
 
         public void SetSubtitle(string text)
         {
-            (GetTemplateChild("text_subtitle") as TextBlock).Text = text;
+            var block = GetTemplateChild("text_subtitle") as TextBlock;
+            if (block != null) block.Text = text;
         }
         public string GetSubtitle()
         {
-            return (GetTemplateChild("text_subtitle") as TextBlock).Text;
+            return (GetTemplateChild("text_subtitle") as TextBlock)?.Text;
         }
         public void HideSubtitle()
         {
@@ -400,7 +391,111 @@ namespace BiliBili.UWP.Controls
 
         double currentSpeed = 1;
         AppBarButton speedButton;
-        readonly List<ToggleMenuFlyoutItem> speedItems = new List<ToggleMenuFlyoutItem>();
+        readonly List<ToggleButton> speedItems = new List<ToggleButton>();
+        public bool IsSpeedMenuOpen { get; private set; }
+        public event EventHandler SpeedPresetsChanged;
+
+        private void BuildSpeedFlyout()
+        {
+            var panel = new StackPanel { Width = 174 };
+            var editor = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+            var input = new TextBox { PlaceholderText = "0.5 – 4", Margin = new Thickness(0, 0, 46, 0), MaxLength = 6 };
+            var add = new Button { Content = "＋", Width = 40, HorizontalAlignment = HorizontalAlignment.Right };
+            var status = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12, Visibility = Visibility.Collapsed };
+            var rows = new StackPanel();
+            var scroll = new ScrollViewer { Content = rows, MaxHeight = 340, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            var flyout = new Flyout { Content = panel, Placement = FlyoutPlacementMode.Top };
+            Windows.UI.Xaml.Automation.AutomationProperties.SetName(input, "自定义倍速");
+            Windows.UI.Xaml.Automation.AutomationProperties.SetName(add, "添加并使用倍速");
+            ToolTipService.SetToolTip(add, "添加并使用倍速");
+            editor.Children.Add(input);
+            editor.Children.Add(add);
+            panel.Children.Add(editor);
+            panel.Children.Add(status);
+            panel.Children.Add(scroll);
+
+            void Rebuild()
+            {
+                speedItems.Clear();
+                rows.Children.Clear();
+                foreach (double rate in PlayerPreferences.All(SettingHelper.CustomSpeeds))
+                {
+                    var row = new Grid();
+                    var label = rate.ToString("0.##") + "×";
+                    var select = new ToggleButton
+                    {
+                        Content = label, Tag = rate, HorizontalAlignment = HorizontalAlignment.Stretch,
+                        Margin = new Thickness(0, 1, 40, 1), MinHeight = 34
+                    };
+                    select.Click += SpeedItem_Click;
+                    speedItems.Add(select);
+                    row.Children.Add(select);
+                    if (!PlayerPreferences.Defaults.Contains(rate))
+                    {
+                        var remove = new Button { Content = "×", HorizontalAlignment = HorizontalAlignment.Right, Width = 36 };
+                        Windows.UI.Xaml.Automation.AutomationProperties.SetName(remove, "移除 " + label);
+                        ToolTipService.SetToolTip(remove, "移除这个倍速");
+                        remove.Click += (s, e) =>
+                        {
+                            var saved = PlayerPreferences.Custom(SettingHelper.CustomSpeeds);
+                            saved.Remove(rate);
+                            SettingHelper.CustomSpeeds = PlayerPreferences.Serialize(saved);
+                            Rebuild();
+                            SpeedPresetsChanged?.Invoke(this, EventArgs.Empty);
+                            if (Math.Abs(currentSpeed - rate) < 0.001) RateSelected?.Invoke(this, 1.0);
+                        };
+                        row.Children.Add(remove);
+                    }
+                    rows.Children.Add(row);
+                }
+                UpdateSpeedDisplay(currentSpeed);
+            }
+
+            void AddSpeed()
+            {
+                if (!PlayerPreferences.Parse(input.Text, out double rate))
+                {
+                    status.Text = "请输入 0.5 到 4 之间的数字";
+                    status.Visibility = Visibility.Visible;
+                    return;
+                }
+                var saved = PlayerPreferences.Custom(SettingHelper.CustomSpeeds);
+                if (!PlayerPreferences.Defaults.Contains(rate) && !saved.Contains(rate))
+                {
+                    if (saved.Count >= PlayerPreferences.Limit)
+                    {
+                        status.Text = "最多保存 24 个自定义倍速";
+                        status.Visibility = Visibility.Visible;
+                        return;
+                    }
+                    saved.Add(rate);
+                    SettingHelper.CustomSpeeds = PlayerPreferences.Serialize(saved);
+                    Rebuild();
+                    SpeedPresetsChanged?.Invoke(this, EventArgs.Empty);
+                }
+                input.Text = "";
+                status.Visibility = Visibility.Collapsed;
+                RateSelected?.Invoke(this, rate);
+                flyout.Hide();
+            }
+            add.Click += (s, e) => AddSpeed();
+            input.KeyDown += (s, e) =>
+            {
+                if (e.Key != Windows.System.VirtualKey.Enter) return;
+                e.Handled = true;
+                AddSpeed();
+            };
+            flyout.Opening += (s, e) =>
+            {
+                IsSpeedMenuOpen = true;
+                status.Visibility = Visibility.Collapsed;
+                scroll.MaxHeight = Math.Min(340, Math.Max(72, ActualHeight - 208));
+                Rebuild();
+            };
+            flyout.Closed += (s, e) => IsSpeedMenuOpen = false;
+            speedButton.Flyout = flyout;
+            UpdateSpeedDisplay(currentSpeed);
+        }
 
         public void SetRateDisplay(double rate)
         {
@@ -426,10 +521,11 @@ namespace BiliBili.UWP.Controls
 
         void SpeedItem_Click(object sender, RoutedEventArgs e)
         {
-            var item = sender as ToggleMenuFlyoutItem;
+            var item = sender as ToggleButton;
             double rate;
             if (item == null || !double.TryParse(item.Tag?.ToString(), out rate)) return;
             UpdateSpeedDisplay(rate);
+            speedButton.Flyout.Hide();
             var handler = RateSelected;
             if (handler != null) handler(this, rate);
         }

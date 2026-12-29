@@ -19,4 +19,4 @@ MSBuild.exe BiliBili.UWP/BiliBili.UWP.csproj /restore /t:Build /p:Configuration=
 MSBuild.exe BiliBili.UWP/BiliBili.UWP.csproj /restore /t:Build /p:Configuration=Release /p:Platform=x86 /p:VisualStudioVersion=17.0
 ~~~
 
-安装器封装和自检方法见 [docs/installer](../../installer/README.md)。本版本已通过 GitHub 标签与 Releases 提供源码归档和离线安装包。
+安装器封装和自检方法见 [docs/installer](../../installer/README.md)。本次仅本地交付，未推送提交、标签或发行附件。

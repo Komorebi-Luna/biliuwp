@@ -79,6 +79,18 @@ namespace BiliBili.UWP
             get => ApplicationData.Current.LocalSettings.Values["DynamicWide9"] as bool? ?? false;
             set => ApplicationData.Current.LocalSettings.Values["DynamicWide9"] = value;
         }
+        public static double SpaceOpacity
+        {
+            get => Math.Min(100, Math.Max(0, ApplicationData.Current.LocalSettings.Values["SpaceOpacityPercent"] as double? ?? 18));
+            set => ApplicationData.Current.LocalSettings.Values["SpaceOpacityPercent"] = Math.Min(100, Math.Max(0, value));
+        }
+
+        public static string CustomSpeeds
+        {
+            get => ApplicationData.Current.LocalSettings.Values["CustomSpeedPresets"] as string ?? "";
+            set => ApplicationData.Current.LocalSettings.Values["CustomSpeedPresets"] = value;
+        }
+
         public static bool SpaceBackground
         {
             get => ApplicationData.Current.LocalSettings.Values["SpaceBackground9"] as bool? ?? true;

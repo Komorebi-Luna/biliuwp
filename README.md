@@ -4,7 +4,7 @@
 
 原生 UWP 客户端，保留 XAML 界面、系统播放器、弹幕、分集和离线回放。历史接口可能失效。请遵守平台协议、内容版权和访问限制，仅在获准范围内使用。
 
-## [下载 Windows 离线安装包 · 3.10.9.8 · x64 / x86](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.8/BiliUWP-Native-3.10.9.8-Windows-x64-x86.exe)
+## [下载 Windows 离线安装包 · 3.10.9.9 · x64 / x86](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.9/BiliUWP-Native-3.10.9.9-Windows-x64-x86.exe)
 
 适用于常规 Windows 10 1809 及以上和 Windows 11。[核对 SHA-256](docs/SHA256SUMS.txt) 后双击 EXE，阅读许可并确认。程序自动选择架构、补齐随包附带的依赖。无需另装运行库、商店安装程序或开发工具。
 
@@ -21,6 +21,7 @@
 
 | 版本 | Windows 桌面 | 源码 | 主要变化 |
 | --- | --- | --- | --- |
+| [3.10.9.9](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.9) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.9/BiliUWP-Native-3.10.9.9-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.9.zip) | 自定义倍速、空间背景和字幕语言 |
 | [3.10.9.8](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.8) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.8/BiliUWP-Native-3.10.9.8-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.8.zip) | 字幕串台与连播修复 |
 | [3.10.9.7](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.7) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.7/BiliUWP-Native-3.10.9.7-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.7.zip) | 动态单列、倍速与字幕修复 |
 | [3.10.9.6](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.6) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.6/BiliUWP-Native-3.10.9.6-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.6.zip) | 动态页整页三栏布局修正 |
@@ -39,6 +40,16 @@
 本次只整理历史版本的发布方式。Xbox 开发模式和 Windows 10 Mobile 留有实验构建记录，不适用桌面安装程序。下方历史测试文档中的 ZIP、脚本和校验值属于当时的交付文件。
 
 ## 版本记录
+
+### 3.10.9.9（2026-12-29）
+
+- 上一集、播放或暂停、下一集位于底栏中央。两侧使用等宽区域，空间不足时让辅助操作进入更多菜单。紧凑模式保留中央按钮。
+- 点播放器的「倍速」，在列表上方输入 0.5 到 4 的数字，点「＋」或按回车保存并切换。常用预设保留，从下往上递增。自定义档位最多保存 24 个，保留两位小数，相同倍速不会重复添加。点「×」可移除自定义档位，移除正在使用的档位会回到 1×。
+- 投稿与动态页共用空间背景。点空间头图左上方的图片按钮可实时调整，也可在「设置 → 常规/外观」更改。透明度 0% 显示原图，100% 隐藏，初始值 82%。共用本机设置，支持原来的本地图选项。高对比度模式下隐藏背景。
+- 字幕列表核对视频和分集编号，自动选择未标记为 AI 的中文轨。AI 识别和其他语言可在字幕菜单手动启用。读取失败可点「重新加载字幕」。切换视频清空旧文本，字幕重叠时优先显示较晚开始的一句。下载字幕文件时不附带登录 Cookie。
+- 播放器只能控制独立字幕轨。画面内压制的字幕不能单独关闭，平台未提供的字幕和错误的转写内容无法由客户端补全或纠正。
+
+[验证记录](docs/versions/3.10.9.9/REGRESSION.md) · [安装说明](docs/versions/3.10.9.9/DELIVERY.md)
 
 ### 3.10.9.8（2026-12-29）
 

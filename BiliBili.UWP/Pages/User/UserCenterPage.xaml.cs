@@ -154,6 +154,33 @@ namespace BiliBili.UWP.Pages.User
             Controls.ModernDynamicControl.ShowVideoMenu(el, el?.Tag?.ToString(), e);
         }
 
+        private bool loadingSpaceArt;
+        private void SpaceArt_Opening(object sender, object args)
+        {
+            loadingSpaceArt = true;
+            spaceArtToggle.IsOn = SettingHelper.SpaceBackground;
+            artSlider.IsEnabled = spaceArtToggle.IsOn;
+            artSlider.Value = 100 - SettingHelper.SpaceOpacity;
+            artLabel.Text = $"背景透明度  {artSlider.Value:0}%";
+            loadingSpaceArt = false;
+        }
+
+        private void SpaceArt_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (loadingSpaceArt || artSlider == null) return;
+            SettingHelper.SpaceBackground = spaceArtToggle.IsOn;
+            artSlider.IsEnabled = spaceArtToggle.IsOn;
+            ApplySpaceLayout();
+        }
+
+        private void SpaceArt_Changed(object sender, RangeBaseValueChangedEventArgs e)
+        {
+            if (loadingSpaceArt || spaceArtLayer == null) return;
+            SettingHelper.SpaceOpacity = 100 - e.NewValue;
+            spaceArtLayer.Opacity = SettingHelper.SpaceOpacity / 100;
+            artLabel.Text = $"背景透明度  {e.NewValue:0}%";
+        }
+
         private int backdropVersion;
         private async void ApplySpaceLayout()
         {
@@ -162,6 +189,7 @@ namespace BiliBili.UWP.Pages.User
             // layout made the feed look left-pinned and introduced sideways scrolling.
             ls_dynamic.MaxWidth = 800;
             ls_dynamic.SetWide(false);
+            spaceArtLayer.Opacity = SettingHelper.SpaceOpacity / 100;
             var show = SettingHelper.SpaceBackground && !new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast;
             spaceBackdrop.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
             customSpace.Visibility = Visibility.Collapsed;
@@ -183,7 +211,6 @@ namespace BiliBili.UWP.Pages.User
         {
             if (pivot.SelectedIndex == 1)
             {
-                ApplySpaceLayout();
                 if (ls_dynamic.Count() == 0)
                 {
                     GetDynamic();

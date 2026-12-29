@@ -84,6 +84,20 @@
                     <ColumnDefinition/>
                     <ColumnDefinition Width="auto"/>
                 </Grid.ColumnDefinitions>
+                <AppBarButton Grid.Column="1" HorizontalAlignment="Left" Margin="44,0,0,0" Foreground="White" Width="44" Height="48"
+                              Icon="Pictures" ToolTipService.ToolTip="空间背景透明度" AutomationProperties.Name="空间背景透明度">
+                    <AppBarButton.Flyout>
+                        <Flyout Opening="SpaceArt_Opening">
+                            <StackPanel Width="236">
+                                <ToggleSwitch x:Name="spaceArtToggle" Header="投稿和动态背景图" Toggled="SpaceArt_Toggled"/>
+                                <TextBlock x:Name="artLabel" Margin="0,10,0,0"/>
+                                <Slider x:Name="artSlider" Minimum="0" Maximum="100" StepFrequency="1" ValueChanged="SpaceArt_Changed"
+                                        AutomationProperties.Name="空间背景透明度"/>
+                                <TextBlock Text="0% 清晰可见，100% 完全透明" Opacity="0.7" FontSize="12"/>
+                            </StackPanel>
+                        </Flyout>
+                    </AppBarButton.Flyout>
+                </AppBarButton>
                 <AppBarButton Grid.Column="1" HorizontalAlignment="Left" Click="OpenSpaceWeb" Foreground="White" Width="44" Height="48" Icon="Globe" ToolTipService.ToolTip="在浏览器打开空间" AutomationProperties.Name="在浏览器打开空间"/>
                 <AppBarButton x:Name="btnBack" Click="btnBack_Click" Width="48" Height="48" Icon="Back" Foreground="White"></AppBarButton>
                 <StackPanel Visibility="{x:Bind Path=userCenterVM.is_self,Converter={StaticResource display},Mode=OneWay}" Grid.Column="2" Orientation="Horizontal">
@@ -118,13 +132,18 @@
             </Grid>
             
         </Grid>
-        <Pivot x:Name="pivot" SelectionChanged="pivot_SelectionChanged" Grid.Row="1" >
+        <Grid Grid.Row="1" x:Name="spaceArtLayer" IsHitTestVisible="False" Opacity="0.18">
+                    <Image x:Name="customSpace" Stretch="UniformToFill" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Visibility="Collapsed" IsHitTestVisible="False"/>
+                    <Image x:Name="spaceBackdrop" Stretch="UniformToFill" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" IsHitTestVisible="False"
+                           Source="{x:Bind Path=userCenterVM.top_image,Mode=OneWay}"/>
+        </Grid>
+        <Pivot Background="Transparent" x:Name="pivot" SelectionChanged="pivot_SelectionChanged" Grid.Row="1" >
             <PivotItem Margin="0">
                 <PivotItem.Header>
                     <TextBlock FontSize="18" >投稿</TextBlock>
                 </PivotItem.Header>
                 <Grid>
-                    <toolkit:AdaptiveGridView 
+                    <toolkit:AdaptiveGridView Background="Transparent"
                 Padding="8 4" 
                 ItemHeight="100" 
                 DesiredWidth="500" 
@@ -179,9 +198,6 @@
                     <TextBlock FontSize="18"  >动态</TextBlock>
                 </PivotItem.Header>
                 <Grid>
-                    <Image x:Name="customSpace" Stretch="UniformToFill" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Opacity="0.07" Visibility="Collapsed" IsHitTestVisible="False"/>
-                    <Image x:Name="spaceBackdrop" Stretch="UniformToFill" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" IsHitTestVisible="False"
-                           Source="{x:Bind Path=userCenterVM.top_image,Mode=OneWay}" Opacity="0.07"/>
                     <controls:ModernDynamicControl x:Name="ls_dynamic" MaxWidth="800" HorizontalAlignment="Center" LoadMore="ls_dynamic_LoadMore" Refresh="ls_dynamic_Refresh"/>
                     <Button x:Name="feedRetry" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Click="FeedRetry_Click"/>
                     <ProgressRing x:Name="pr_Load" Visibility="Collapsed" IsActive="True"  VerticalAlignment="Center" HorizontalAlignment="Center" ></ProgressRing>
