@@ -4,7 +4,9 @@
 
 原生 UWP 客户端，保留 XAML 界面、系统播放器、弹幕、分集和离线回放。历史接口可能失效。请遵守平台协议、内容版权和访问限制，仅在获准范围内使用。
 
-## [下载 Windows 离线安装包 · 3.10.9.12 · x64 / x86](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.12/BiliUWP-Native-3.10.9.12-Windows-x64-x86.exe)
+## [下载 Windows 离线安装包 · 3.10.9.13 · x64 / x86](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.13/BiliUWP-Native-3.10.9.13-Windows-x64-x86.exe)
+
+从本版起客户端内置自动检测更新：每次启动自动检测，左下角「检查更新」可手动检测；应用内更新优先通过系统 App Installer 块级差量下载并原地覆盖（保留数据与登录状态），不下载全量 EXE。
 
 适用于常规 Windows 10 1809 及以上和 Windows 11。[核对 SHA-256](docs/SHA256SUMS.txt) 后双击 EXE，阅读许可并确认。程序自动选择架构、补齐随包附带的依赖。无需另装运行库、商店安装程序或开发工具。
 
@@ -21,6 +23,7 @@
 
 | 版本 | Windows 桌面 | 源码 | 主要变化 |
 | --- | --- | --- | --- |
+| [3.10.9.13](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.13) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.13/BiliUWP-Native-3.10.9.13-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.13.zip) | 自动检测更新与差量增量安装 |
 | [3.10.9.12](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.12) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.12/BiliUWP-Native-3.10.9.12-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.12.zip) | 图文长文动态解析与详情补全 |
 | [3.10.9.11](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.11) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.11/BiliUWP-Native-3.10.9.11-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.11.zip) | 动态三栏、发布动态和首页缓存 |
 | [3.10.9.10](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.10) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.10/BiliUWP-Native-3.10.9.10-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.10.zip) | 更新日志标题修复 |
@@ -43,6 +46,16 @@
 本次只整理历史版本的发布方式。Xbox 开发模式和 Windows 10 Mobile 留有实验构建记录，不适用桌面安装程序。下方历史测试文档中的 ZIP、脚本和校验值属于当时的交付文件。
 
 ## 版本记录
+
+### 3.10.9.13（2027-01-01）
+
+- 每次启动自动检测新版本；左下角新增「检查更新」按钮支持手动检测。
+- 首次打开默认弹出当前最新版本完整更新日志；检测出新版本时弹窗完整列出所有未更新版本的更新日志，最新版本在最上方。
+- 更新弹窗主题配色跟随软件整体风格（自动适配浅色/深色主题）；多链路并发拉取 GitHub 更新清单，支持失败回退。
+- 增量更新优先调用系统 App Installer 按 BlockMap 差量下载（只拉取变化的块），原地覆盖保留数据与登录状态；无差量组件时回退单架构包（带多链路测速、断点续传与 SHA-256 校验）。
+- 国内线路优先通过清单 `mirrors` / `manifestMirrors` 配置境内官方镜像（Gitee/GitCode 等），不内置任何第三方加速反代。
+
+[安装说明](docs/versions/3.10.9.13/DELIVERY.md)
 
 ### 3.10.9.12（2027-01-01）
 

@@ -1,0 +1,40 @@
+<ContentDialog
+    x:Class="BiliBili.UWP.Controls.UpdateDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="{ThemeResource Bili-Background}"
+    CloseButtonText="稍后">
+    <StackPanel x:Name="rootPanel">
+        <TextBlock x:Name="txtSummary" TextWrapping="Wrap" FontSize="14" IsTextSelectionEnabled="True"
+                   Foreground="{ThemeResource Bili-FontColor}" Margin="0 0 0 6"/>
+        <TextBlock x:Name="txtSource" TextWrapping="Wrap" FontSize="12" IsTextSelectionEnabled="True"
+                   Foreground="{ThemeResource Bili-FontColor-Light}" Margin="0 0 0 10"/>
+        <ScrollViewer x:Name="scrollNotes" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      MaxHeight="360" HorizontalContentAlignment="Stretch">
+            <ItemsControl x:Name="notesList">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="{ThemeResource Bili-List-Background}" CornerRadius="6" Padding="12" Margin="0 0 0 10">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Header}" FontSize="15" FontWeight="SemiBold"
+                                           Foreground="{ThemeResource Main-ForeColor}" Margin="0 0 0 4"/>
+                                <ItemsControl ItemsSource="{Binding Lines}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" FontSize="13" TextWrapping="Wrap" IsTextSelectionEnabled="True"
+                                                       Foreground="{ThemeResource Bili-FontColor}" Margin="0 4 0 0"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        <ProgressBar x:Name="proUpdate" Height="6" Margin="0 10 0 6" Minimum="0" Maximum="100"
+                     Foreground="{ThemeResource Main-ForeColor}" Visibility="Collapsed"/>
+        <TextBlock x:Name="txtProgress" TextWrapping="Wrap" FontSize="12" IsTextSelectionEnabled="True"
+                   Foreground="{ThemeResource Bili-FontColor}" Visibility="Collapsed"/>
+    </StackPanel>
+</ContentDialog>

@@ -380,28 +380,8 @@ namespace BiliBili.UWP
 
             if (SettingHelper.Get_First())
             {
-                TextBlock tx = new TextBlock()
-                {
-                    Text = string.Format(@"{0}", AppHelper.GetLastVersionStr()),
-                    IsTextSelectionEnabled = true,
-                    TextWrapping = TextWrapping.Wrap,
-                    MaxWidth = 520
-                };
-                ScrollViewer scroll = new ScrollViewer()
-                {
-                    Content = tx,
-                    MaxHeight = Math.Max(100, Math.Min(500, Window.Current.Bounds.Height - 220)),
-                    HorizontalScrollMode = ScrollMode.Disabled,
-                    VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                    VerticalScrollMode = ScrollMode.Auto
-                };
-                await new ContentDialog() { Title = "更新日志", Content = scroll, PrimaryButtonText = "知道了", DefaultButton = ContentDialogButton.Primary }.ShowAsync();
-
-
+                await UpdateDialog.ShowStartupChangelogAsync();
                 SettingHelper.Set_First(false);
-
-
-
             }
 
 
@@ -426,8 +406,24 @@ namespace BiliBili.UWP
                 }
             }
 
-
+            _ = AutoCheckUpdateOnStartupAsync();
         }
+
+        private int _autoUpdateStarted;
+        private async System.Threading.Tasks.Task AutoCheckUpdateOnStartupAsync()
+        {
+            try
+            {
+                if (System.Threading.Interlocked.Exchange(ref _autoUpdateStarted, 1) == 1) return;
+                if (!UpdateService.IsAutoCheckEnabled()) return;
+                await Task.Delay(TimeSpan.FromSeconds(4));
+                var result = await UpdateService.CheckAsync(false);
+                if (result != null && result.Success && result.HasUpdate)
+                    await UpdateDialog.ShowResultAsync(result);
+            }
+            catch (Exception) { }
+        }
+
         protected override void OnNavigatedFrom(NavigationEventArgs e)
         {
             MessageCenter.ChanageThemeEvent -= MessageCenter_ChanageThemeEvent;
@@ -1155,6 +1151,12 @@ namespace BiliBili.UWP
             else if (item == "Test")
             {
                
+            }
+            else if (item == "Update")
+            {
+                Utils.ShowMessageToast("正在检测更新…");
+                var result = await UpdateService.CheckAsync(true);
+                await UpdateDialog.ShowResultAsync(result);
             }
             else
             {
