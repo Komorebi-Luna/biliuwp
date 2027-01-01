@@ -87,6 +87,10 @@ namespace BiliBili.UWP.Helper
             return (idx > 0 ? text.Substring(0, idx) : text).Trim();
         }
         public static string verStr = string.Format(@"Ver {0}  UWP 修复版  2027-01-01
+01、修复更新弹窗位置偏移到左上角的问题，改用系统原生 ContentDialog 居中显示，保持加宽布局与主题配色。
+02、完善多链路更新与差量覆盖升级，原地安装保留本地数据与登录状态。
+
+/Ver 3.10.9.14  UWP 修复版  2027-01-01
 01、加宽更新日志弹窗并解除系统默认宽度限制，修复日志文字溢出弹窗外框被截断的问题。
 02、优化更新清单竞速逻辑，修正多链路并发等待判断与系统代理探测冲突导致的连接失败。
 03、更新下载关闭代理自动探测，支持系统 App Installer 差量原地覆盖，登录状态与数据不丢。

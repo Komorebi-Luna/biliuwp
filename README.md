@@ -4,7 +4,7 @@
 
 原生 UWP 客户端，保留 XAML 界面、系统播放器、弹幕、分集和离线回放。历史接口可能失效。请遵守平台协议、内容版权和访问限制，仅在获准范围内使用。
 
-## [下载 Windows 离线安装包 · 3.10.9.14 · x64 / x86](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.13/BiliUWP-Native-3.10.9.14-Windows-x64-x86.exe)
+## [下载 Windows 离线安装包 · 3.10.9.15 · x64 / x86](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.13/BiliUWP-Native-3.10.9.15-Windows-x64-x86.exe)
 
 从本版起客户端内置自动检测更新：每次启动自动检测，左下角「检查更新」可手动检测；应用内更新优先通过系统 App Installer 块级差量下载并原地覆盖（保留数据与登录状态），不下载全量 EXE。
 
@@ -23,6 +23,7 @@
 
 | 版本 | Windows 桌面 | 源码 | 主要变化 |
 | --- | --- | --- | --- |
+| [3.10.9.15](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.15) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.15/BiliUWP-Native-3.10.9.15-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.15.zip) | 原生弹窗居中显示 |
 | [3.10.9.14](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.14) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.14/BiliUWP-Native-3.10.9.14-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.14.zip) | 加宽更新弹窗、多链路修复 |
 | [3.10.9.13](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.13) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.13/BiliUWP-Native-3.10.9.13-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.13.zip) | 自动检测更新与差量增量安装 |
 | [3.10.9.12](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.12) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.12/BiliUWP-Native-3.10.9.12-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.12.zip) | 图文长文动态解析与详情补全 |
@@ -47,6 +48,13 @@
 本次只整理历史版本的发布方式。Xbox 开发模式和 Windows 10 Mobile 留有实验构建记录，不适用桌面安装程序。下方历史测试文档中的 ZIP、脚本和校验值属于当时的交付文件。
 
 ## 版本记录
+
+### 3.10.9.15（2027-01-01）
+
+- 修复更新弹窗位置偏到左上角的问题：改用原生 `ContentDialog` 承载 `UserControl` 内容，由系统原生弹窗居中显示，保持加宽布局与主题配色。
+- 保留自动/手动检测更新、多版本完整日志最新在上、多链路清单、App Installer 差量原地覆盖安装。
+
+[安装说明](docs/versions/3.10.9.15/DELIVERY.md)
 
 ### 3.10.9.14（2027-01-01）
 
