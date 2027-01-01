@@ -48,6 +48,8 @@ namespace BiliBili.UWP.Controls
         public event EventHandler<string> LoadMore;
         public event EventHandler Refresh;
         ObservableCollection<ModernDynamicItem> _items = new ObservableCollection<ModernDynamicItem>();
+        private int hydrateVersion;
+        private readonly HashSet<string> hydrateTried = new HashSet<string>();
         public string Offset { get; set; }
         public bool HasMore { get; set; }
 
@@ -106,6 +108,8 @@ namespace BiliBili.UWP.Controls
 
         public void ClearData()
         {
+            hydrateVersion++;
+            hydrateTried.Clear();
             _items = new ObservableCollection<ModernDynamicItem>();
             rows.Clear();
             Offset = "";
@@ -137,6 +141,25 @@ namespace BiliBili.UWP.Controls
                 if (_items.Count > start) AppendRows(start);
             }
             btn_LoadMore.Visibility = HasMore && _items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            HydrateMissingAsync(items, hydrateVersion);
+        }
+
+        private async void HydrateMissingAsync(IEnumerable<ModernDynamicItem> batch, int version)
+        {
+            try
+            {
+                if (batch == null) return;
+                var targets = new List<ModernDynamicItem>();
+                foreach (var it in batch)
+                    if (ModernDynamic.NeedsHydration(it) && hydrateTried.Add(it.Id)) targets.Add(it);
+                foreach (var it in targets.Take(12))
+                {
+                    if (version != hydrateVersion) return;
+                    await ModernDynamic.HydrateItemAsync(it);
+                    await Task.Delay(180);
+                }
+            }
+            catch (Exception) { }
         }
 
         public void SetPage(string offset, bool hasMore)

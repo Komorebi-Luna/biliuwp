@@ -245,7 +245,7 @@ namespace BiliBili.UWP.Pages.User
                 feedRetry.Visibility = Visibility.Collapsed;
                 pr_Load.Visibility = Visibility.Visible;
                 var offset = ls_dynamic.GetLastDynamicId();
-                var url = "https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/space?host_mid=" + Uri.EscapeDataString(mid);
+                var url = "https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/space?host_mid=" + Uri.EscapeDataString(mid) + "&features=itemOpusStyle,itemProfileStyle";
                 if (!string.IsNullOrEmpty(offset)) url += "&offset=" + Uri.EscapeDataString(offset);
                 var cached = !retry && string.IsNullOrEmpty(offset) ? userCenterVM?.FirstFeed : null;
                 var obj = cached ?? await WebAuth.GetJsonAsync(url, true);

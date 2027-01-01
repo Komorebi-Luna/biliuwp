@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory() as folder:
     dyn = read('Helper/ModernDynamic.cs')
     seg_cls = part(dyn, '    public class DynamicTextSegment', '    public class ModernDynamicItem')
     fix_url = part(dyn, '        internal static string FixUrl', '        static string TimeText')
-    parse_seg = part(dyn, '        static List<DynamicTextSegment> ParseSegments', '        static void SetVideo')
+    parse_seg = part(dyn, '        static List<DynamicTextSegment> ParseSegments', '        static string CleanTitle')
     hist = read('Pages/User/MyHistroryPage.xaml.cs')
     fmt_time = part(hist, '        private static string FormatViewTime', '        long _viewAt = 0;')
     parse_seg = parse_seg.replace('static List<DynamicTextSegment> ParseSegments', 'public static List<DynamicTextSegment> ParseSegments', 1)

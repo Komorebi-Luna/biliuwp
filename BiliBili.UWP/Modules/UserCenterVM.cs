@@ -212,7 +212,7 @@ namespace BiliBili.UWP.Modules
                 {
                     try
                     {
-                        var dyn = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/space?host_mid=" + mid, true);
+                        var dyn = await WebAuth.GetJsonAsync("https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/space?host_mid=" + mid + "&features=itemOpusStyle,itemProfileStyle", true);
                         if ((int?)dyn["code"] == 0)
                         {
                             FirstFeed = dyn;

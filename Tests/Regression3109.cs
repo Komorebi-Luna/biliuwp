@@ -53,7 +53,7 @@ public static class Regression3109
         Check(today.StartsWith("今天 ") && Regex.IsMatch(today, @"^今天 \d{2}:\d{2}$"), "view time today");
         string y = Harness.FormatViewTime(now - 86400);
         Check(y.StartsWith("昨天 ") && Regex.IsMatch(y, @"^昨天 \d{2}:\d{2}$"), "view time yesterday");
-        string older = Harness.FormatViewTime(now - 86400L * 60);
+        string older = Harness.FormatViewTime(new DateTimeOffset(DateTimeOffset.Now.Year, 1, 15, 12, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds());
         Check(Regex.IsMatch(older, @"^\d{2}-\d{2} \d{2}:\d{2}$"), "view time same year");
         string prev = Harness.FormatViewTime(now - 86400L * 400);
         Check(Regex.IsMatch(prev, @"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$"), "view time previous year");

@@ -86,7 +86,13 @@ namespace BiliBili.UWP.Helper
             int idx = text.IndexOf("\n/Ver ", StringComparison.Ordinal);
             return (idx > 0 ? text.Substring(0, idx) : text).Trim();
         }
-        public static string verStr = string.Format(@"Ver {0}  UWP 修复版  2026-12-29
+        public static string verStr = string.Format(@"Ver {0}  UWP 修复版  2027-01-01
+01、修复部分图文/长文动态在列表中显示为空白并提示“暂不可见”、只能在浏览器查看的问题。
+02、动态流和空间动态请求补充新版图文参数；卡片解析支持图文长文标题、正文和图片。
+03、对仍未能展开的公开卡片自动请求详情接口补全，原转发为空时同样补全，保留点赞评论数。
+04、区分仅粉丝可见、审核中、已删除与普通加载失败提示，权限受限内容仍可在浏览器查看。
+
+/Ver 3.10.9.11  UWP 修复版  2026-12-29
 01、动态页加入横向关注栏、作者筛选、文字发布、直播和全站热搜，修复宽屏空间双列。
 02、字幕菜单默认显示中英日韩，可在常规设置中增减语言。
 03、可关闭启动刷新，恢复上次的首页推荐和阅读位置。

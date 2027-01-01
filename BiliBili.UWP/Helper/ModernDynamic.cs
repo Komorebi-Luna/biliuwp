@@ -1,9 +1,10 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using Windows.UI;
 using Windows.UI.Xaml;
@@ -45,6 +46,8 @@ namespace BiliBili.UWP.Helper
         public Visibility ShowVideo { get { return string.IsNullOrEmpty(VideoTitle) ? Visibility.Collapsed : Visibility.Visible; } }
         public Visibility ShowForward { get { return ForwardVisible ? Visibility.Visible : Visibility.Collapsed; } }
         public bool ForwardVisible { get; set; }
+        public bool ForwardEmpty { get; set; }
+        public bool HydrationBlocked { get; set; }
         public Visibility ShowForwardImage { get { return string.IsNullOrEmpty(ForwardImage) ? Visibility.Collapsed : Visibility.Visible; } }
         public Visibility ShowForwardImages { get { return ForwardImages != null && ForwardImages.Count > 0 ? Visibility.Visible : Visibility.Collapsed; } }
         public Visibility ShowForwardVideo { get { return string.IsNullOrEmpty(ForwardVideoTitle) ? Visibility.Collapsed : Visibility.Visible; } }
@@ -114,6 +117,17 @@ namespace BiliBili.UWP.Helper
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("LikeText"));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("CommentText"));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("ForwardCountText"));
+        }
+
+        public void NotifyContentChanged()
+        {
+            string[] names = { "Description", "DescriptionSegments", "HasText", "ShowText", "Pics", "ShowImages",
+                "VideoCover", "VideoTitle", "VideoMeta", "VideoBadge", "ShowVideo", "ShowBadge", "TargetType", "TargetId", "TargetBvid",
+                "ForwardVisible", "ShowForward", "ForwardHeader", "ForwardText", "ForwardSegments", "ForwardImage", "ForwardImages",
+                "ShowForwardImage", "ShowForwardImages", "ForwardVideoCover", "ForwardVideoTitle", "ForwardVideoMeta", "ShowForwardVideo",
+                "ForwardTargetType", "ForwardTargetId", "ForwardTargetBvid", "ForwardMid", "ForwardAuthorName",
+                "Unavailable", "UnavailableText", "ShowUnavailable", "ActivityUri", "ShowActivity" };
+            foreach (var n in names) PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
         }
 
         public event PropertyChangedEventHandler PropertyChanged;
@@ -206,6 +220,85 @@ namespace BiliBili.UWP.Helper
             return segments;
         }
 
+        static string CleanTitle(string title)
+        {
+            if (string.IsNullOrEmpty(title)) return "";
+            return title.Trim('\u200b', '\u200e', '\u200f', '\ufeff', '\u00a0', ' ', '\t', '\r', '\n');
+        }
+
+        static string DescribeUnavailable(JObject it)
+        {
+            var basic = it?["basic"] as JObject;
+            if ((bool?)it?["visible"] == false) return "该动态已被删除或设为不可见（可在浏览器查看）";
+            if ((bool?)basic?["in_audit"] == true) return "该动态正在审核中，暂时无法显示（可在浏览器查看）";
+            if ((bool?)basic?["is_only_fans"] == true) return "该动态为仅粉丝可见内容（可在浏览器登录后查看）";
+            var blocked = it?["modules"]?["module_dynamic"]?["major"]?["blocked"] as JObject;
+            if (blocked != null) return "该动态受到平台内容限制，应用内无法展开（可在浏览器查看）";
+            return "该动态内容暂未在应用内加载（可在浏览器查看）";
+        }
+
+        public static bool NeedsHydration(ModernDynamicItem item)
+        {
+            if (item == null || string.IsNullOrEmpty(item.Id) || item.HydrationBlocked) return false;
+            return !HasContent(item) || item.ForwardEmpty;
+        }
+
+        public static bool ApplyHydrated(ModernDynamicItem target, ModernDynamicItem fresh)
+        {
+            if (target == null || fresh == null || fresh.Unavailable || !HasContent(fresh)) return false;
+            target.Description = fresh.Description;
+            target.DescriptionSegments = fresh.DescriptionSegments;
+            target.Pics = fresh.Pics;
+            target.VideoCover = fresh.VideoCover;
+            target.VideoTitle = fresh.VideoTitle;
+            target.VideoMeta = fresh.VideoMeta;
+            target.VideoBadge = fresh.VideoBadge;
+            target.TargetType = fresh.TargetType;
+            target.TargetId = fresh.TargetId;
+            target.TargetBvid = fresh.TargetBvid;
+            target.ForwardVisible = fresh.ForwardVisible;
+            target.ForwardEmpty = fresh.ForwardEmpty;
+            target.ForwardHeader = fresh.ForwardHeader;
+            target.ForwardText = fresh.ForwardText;
+            target.ForwardSegments = fresh.ForwardSegments;
+            target.ForwardImage = fresh.ForwardImage;
+            target.ForwardImages = fresh.ForwardImages;
+            target.ForwardVideoCover = fresh.ForwardVideoCover;
+            target.ForwardVideoTitle = fresh.ForwardVideoTitle;
+            target.ForwardVideoMeta = fresh.ForwardVideoMeta;
+            target.ForwardTargetType = fresh.ForwardTargetType;
+            target.ForwardTargetId = fresh.ForwardTargetId;
+            target.ForwardTargetBvid = fresh.ForwardTargetBvid;
+            target.ForwardMid = fresh.ForwardMid;
+            target.ForwardAuthorName = fresh.ForwardAuthorName;
+            if (fresh.ActivityUri != null) target.ActivityUri = fresh.ActivityUri;
+            target.Unavailable = false;
+            target.UnavailableText = "";
+            target.NotifyContentChanged();
+            return true;
+        }
+
+        public static async Task<bool> HydrateItemAsync(ModernDynamicItem item)
+        {
+            if (!NeedsHydration(item)) return false;
+            string url = "https://api.bilibili.com/x/polymer/web-dynamic/v1/detail?id=" + Uri.EscapeDataString(item.Id) + "&features=itemOpusStyle,itemProfileStyle";
+            try
+            {
+                var obj = await WebAuth.GetJsonAsync(url, true);
+                if ((int?)obj["code"] != 0) return false;
+                var detail = obj["data"]?["item"] as JObject;
+                if (detail == null) return false;
+                string id = (string)detail["id_str"];
+                if (!string.IsNullOrEmpty(id) && id != item.Id) return false;
+                return ApplyHydrated(item, ParseItem(detail));
+            }
+            catch (Exception ex)
+            {
+                LogHelper.WriteLog("动态详情补全失败", LogType.ERROR, ex);
+                return false;
+            }
+        }
+
         static void SetVideo(ModernDynamicItem item, string cover, string title, string meta, string targetType, string targetId, string bvid)
         {
             item.VideoCover = FixUrl(cover);
@@ -241,23 +334,25 @@ namespace BiliBili.UWP.Helper
                         SetVideo(item, (string)archive["cover"], (string)archive["title"], meta, "video", (string)archive["aid"], (string)archive["bvid"]);
                     }
                 }
-                else if (majorType == "MAJOR_TYPE_PGC" || major["pgc"] != null)
+                else if (majorType == "MAJOR_TYPE_PGC" || major["pgc"] is JObject)
                 {
                     var pgc = major["pgc"] as JObject;
                     if (pgc != null)
                         SetVideo(item, (string)pgc["cover"], (string)pgc["title"], (string)pgc["index_show"], "pgc", (string)pgc["season_id"], "");
                 }
-                else if (majorType == "MAJOR_TYPE_DRAW" || major["draw"] != null)
+                else if (majorType == "MAJOR_TYPE_DRAW" || major["draw"] is JObject)
                 {
                     var items = major["draw"]?["items"] as JArray;
                     if (items != null)
                         foreach (var p in items.OfType<JObject>())
                         {
                             var u = FixUrl((string)p["src"]);
+                            if (string.IsNullOrEmpty(u)) u = FixUrl((string)p["url"]);
+                            if (string.IsNullOrEmpty(u)) u = FixUrl((string)p["live_src"]);
                             if (!string.IsNullOrEmpty(u)) pics.Add(u);
                         }
                 }
-                else if (majorType == "MAJOR_TYPE_OPUS" || major["opus"] != null)
+                else if (majorType == "MAJOR_TYPE_OPUS" || major["opus"] is JObject)
                 {
                     var opus = major["opus"] as JObject;
                     var opusPics = opus?["pics"] as JArray;
@@ -267,20 +362,36 @@ namespace BiliBili.UWP.Helper
                             var u = FixUrl((string)p["url"]);
                             if (!string.IsNullOrEmpty(u)) pics.Add(u);
                         }
-                    if (string.IsNullOrEmpty(item.Description))
+                    if (string.IsNullOrEmpty(item.Description) && opus?["summary"] is JObject)
                     {
-                        var summary = opus?["summary"] as JObject;
+                        var summary = opus["summary"] as JObject;
                         string plain;
-                        item.DescriptionSegments = ParseSegments(summary, (string)summary?["text"], out plain);
+                        item.DescriptionSegments = ParseSegments(summary, (string)summary["text"], out plain);
                         item.Description = plain ?? "";
-                        if (opus?["pics"] == null && opus?["thumb"] != null)
+                    }
+                    var thumbToken = opus?["thumb"];
+                    if (pics.Count == 0 && thumbToken != null && thumbToken.Type != JTokenType.Null)
+                    {
+                        var u = FixUrl((string)(thumbToken is JObject ? thumbToken["url"] : thumbToken));
+                        if (!string.IsNullOrEmpty(u)) pics.Add(u);
+                    }
+                    string opusTitle = CleanTitle((string)opus?["title"]);
+                    if (!string.IsNullOrEmpty(opusTitle) && !item.Description.Contains(opusTitle))
+                    {
+                        if (item.DescriptionSegments == null) item.DescriptionSegments = new List<DynamicTextSegment>();
+                        if (string.IsNullOrEmpty(item.Description))
                         {
-                            var u = FixUrl((string)(opus["thumb"] is JObject ? opus["thumb"]["url"] : opus["thumb"]));
-                            if (!string.IsNullOrEmpty(u)) pics.Add(u);
+                            item.DescriptionSegments.Insert(0, new DynamicTextSegment() { Text = opusTitle });
+                            item.Description = opusTitle;
+                        }
+                        else
+                        {
+                            item.DescriptionSegments.Insert(0, new DynamicTextSegment() { Text = opusTitle + "\n" });
+                            item.Description = opusTitle + "\n" + item.Description;
                         }
                     }
                 }
-                else if (majorType == "MAJOR_TYPE_ARTICLE" || major["article"] != null)
+                else if (majorType == "MAJOR_TYPE_ARTICLE" || major["article"] is JObject)
                 {
                     var article = major["article"] as JObject;
                     if (article != null)
@@ -293,7 +404,7 @@ namespace BiliBili.UWP.Helper
                         SetVideo(item, pics.FirstOrDefault(), (string)article["title"], (string)article["desc"], "article", (string)article["id"], "");
                     }
                 }
-                else if (majorType == "MAJOR_TYPE_LIVE_RCMD" || major["live_rcmd"] != null)
+                else if (majorType == "MAJOR_TYPE_LIVE_RCMD" || major["live_rcmd"] is JObject)
                 {
                     var lr = major["live_rcmd"] as JObject;
                     JObject info = null;
@@ -312,7 +423,7 @@ namespace BiliBili.UWP.Helper
                         SetVideo(item, (string)info["cover"] ?? (string)info["cover_src"], (string)info["title"], meta, "live", (string)info["room_id"] ?? (string)info["roomid"], "");
                     }
                 }
-                else if (majorType == "MAJOR_TYPE_LIVE" || major["live"] != null)
+                else if (majorType == "MAJOR_TYPE_LIVE" || major["live"] is JObject)
                 {
                     var live = major["live"] as JObject;
                     if (live != null)
@@ -323,13 +434,13 @@ namespace BiliBili.UWP.Helper
                         SetVideo(item, (string)live["cover"], (string)live["title"], meta, "live", (string)live["id"] ?? (string)live["roomid"], "");
                     }
                 }
-                else if (majorType == "MAJOR_TYPE_MEDIALIST" || major["medialist"] != null)
+                else if (majorType == "MAJOR_TYPE_MEDIALIST" || major["medialist"] is JObject)
                 {
                     var m = major["medialist"] as JObject;
                     if (m != null)
                         SetVideo(item, (string)m["cover"], (string)m["title"], (string)m["desc"], "browser", "https://www.bilibili.com/medialist/detail/ml" + ((string)m["id"] ?? ""), "");
                 }
-                else if (majorType == "MAJOR_TYPE_UGC_SEASON" || major["ugc_season"] != null)
+                else if (majorType == "MAJOR_TYPE_UGC_SEASON" || major["ugc_season"] is JObject)
                 {
                     var s = major["ugc_season"] as JObject;
                     if (s != null)
@@ -340,13 +451,13 @@ namespace BiliBili.UWP.Helper
                         SetVideo(item, (string)s["cover"], (string)s["title"], (string)s["desc"] ?? "合集", "video", id, "");
                     }
                 }
-                else if (majorType == "MAJOR_TYPE_COURSES" || major["courses"] != null)
+                else if (majorType == "MAJOR_TYPE_COURSES" || major["courses"] is JObject)
                 {
                     var c = major["courses"] as JObject;
                     if (c != null)
                         SetVideo(item, (string)c["cover"], (string)c["title"], (string)c["desc"] ?? "课程", "browser", "https://www.bilibili.com/cheese/play/ss" + ((string)c["id"] ?? ""), "");
                 }
-                else if (majorType == "MAJOR_TYPE_MUSIC" || major["music"] != null)
+                else if (majorType == "MAJOR_TYPE_MUSIC" || major["music"] is JObject)
                 {
                     var m = major["music"] as JObject;
                     if (m != null)
@@ -467,12 +578,15 @@ namespace BiliBili.UWP.Helper
                 {
                     item.ForwardText = "原动态内容暂不可见";
                     item.ForwardSegments = new List<DynamicTextSegment>() { new DynamicTextSegment() { Text = item.ForwardText } };
+                    item.ForwardEmpty = true;
                 }
             }
+            var basic = it["basic"] as JObject;
+            item.HydrationBlocked = (bool?)it["visible"] == false || (bool?)basic?["in_audit"] == true || (bool?)basic?["is_only_fans"] == true;
             if (!HasContent(item))
             {
                 item.Unavailable = true;
-                item.UnavailableText = "该动态内容暂不可见（可能仅粉丝可见、已删除或暂不支持的类型）";
+                item.UnavailableText = DescribeUnavailable(it);
             }
             return item;
         }

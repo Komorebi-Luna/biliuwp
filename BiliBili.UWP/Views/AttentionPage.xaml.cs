@@ -342,11 +342,11 @@ namespace BiliBili.UWP.Views
                 string path = selected != null ? "space?host_mid=" + selected :
                     hot ? "hot?page=" + page : "all?platform=web&timezone_offset=-480&type=" + filter + "&page=" + page;
                 if (!string.IsNullOrEmpty(offset) && !hot) path += "&offset=" + Uri.EscapeDataString(offset);
-                var obj = await WebAuth.GetJsonAsync(Api + "feed/" + path + "&features=itemOpusStyle", true);
+                var obj = await WebAuth.GetJsonAsync(Api + "feed/" + path + "&features=itemOpusStyle,itemProfileStyle", true);
                 if (request == id && filter == "video" && selected == null && page == 1 &&
                     (obj["data"]?["items"] as JArray)?.Count == 0)
                 {
-                    var fallback = await WebAuth.GetJsonAsync(Api + "feed/all?platform=web&type=all&page=1", true);
+                    var fallback = await WebAuth.GetJsonAsync(Api + "feed/all?platform=web&type=all&page=1&features=itemOpusStyle,itemProfileStyle", true);
                     if (fallback["data"]?["items"] is JArray mixed)
                     {
                         foreach (var item in mixed.OfType<JObject>().ToList())

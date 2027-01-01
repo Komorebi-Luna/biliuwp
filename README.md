@@ -4,7 +4,7 @@
 
 原生 UWP 客户端，保留 XAML 界面、系统播放器、弹幕、分集和离线回放。历史接口可能失效。请遵守平台协议、内容版权和访问限制，仅在获准范围内使用。
 
-## [下载 Windows 离线安装包 · 3.10.9.11 · x64 / x86](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.11/BiliUWP-Native-3.10.9.11-Windows-x64-x86.exe)
+## [下载 Windows 离线安装包 · 3.10.9.12 · x64 / x86](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.12/BiliUWP-Native-3.10.9.12-Windows-x64-x86.exe)
 
 适用于常规 Windows 10 1809 及以上和 Windows 11。[核对 SHA-256](docs/SHA256SUMS.txt) 后双击 EXE，阅读许可并确认。程序自动选择架构、补齐随包附带的依赖。无需另装运行库、商店安装程序或开发工具。
 
@@ -21,6 +21,7 @@
 
 | 版本 | Windows 桌面 | 源码 | 主要变化 |
 | --- | --- | --- | --- |
+| [3.10.9.12](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.12) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.12/BiliUWP-Native-3.10.9.12-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.12.zip) | 图文长文动态解析与详情补全 |
 | [3.10.9.11](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.11) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.11/BiliUWP-Native-3.10.9.11-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.11.zip) | 动态三栏、发布动态和首页缓存 |
 | [3.10.9.10](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.10) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.10/BiliUWP-Native-3.10.9.10-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.10.zip) | 更新日志标题修复 |
 | [3.10.9.9](https://github.com/Komorebi-Luna/biliuwp/releases/tag/v3.10.9.9) | [离线安装](https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.9/BiliUWP-Native-3.10.9.9-Windows-x64-x86.exe) | [ZIP](https://github.com/Komorebi-Luna/biliuwp/archive/refs/tags/v3.10.9.9.zip) | 自定义倍速、空间背景和字幕语言 |
@@ -42,6 +43,15 @@
 本次只整理历史版本的发布方式。Xbox 开发模式和 Windows 10 Mobile 留有实验构建记录，不适用桌面安装程序。下方历史测试文档中的 ZIP、脚本和校验值属于当时的交付文件。
 
 ## 版本记录
+
+### 3.10.9.12（2027-01-01）
+
+- 修复部分图文/长文动态在列表中显示为空白并提示“暂不可见”、只能在浏览器查看的问题。
+- 动态流和空间动态请求补充 `features=itemOpusStyle,itemProfileStyle` 参数；卡片解析支持图文长文标题、正文、内嵌表情和图片。
+- 对仍未能展开的公开卡片自动请求详情接口补全，原转发内容为空时同样补全，补全后保留点赞/评论/转发数。
+- 区分仅粉丝可见、审核中、已删除与普通加载失败提示；确实受限内容仍可浏览器查看。
+
+[原因分析](docs/versions/3.10.9.12/ANALYSIS.md) · [验证记录](docs/versions/3.10.9.12/REGRESSION.md) · [安装说明](docs/versions/3.10.9.12/DELIVERY.md)
 
 ### 3.10.9.11（2026-12-29）
 
