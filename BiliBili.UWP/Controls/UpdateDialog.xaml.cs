@@ -25,11 +25,15 @@ namespace BiliBili.UWP.Controls
         public UpdateDialog()
         {
             this.InitializeComponent();
-            double w = 0;
-            try { w = Windows.UI.Xaml.Window.Current.Bounds.Width; } catch (Exception) { }
-            rootPanel.Width = w > 700 ? Math.Min(560, w - 120) : Math.Max(240, w - 110);
-            double h = w > 0 ? Windows.UI.Xaml.Window.Current.Bounds.Height : 800;
-            scrollNotes.MaxHeight = Math.Max(140, Math.Min(420, h - 300));
+            double w = 800, h = 800;
+            try { w = Windows.UI.Xaml.Window.Current.Bounds.Width; h = Windows.UI.Xaml.Window.Current.Bounds.Height; } catch (Exception) { }
+            double contentW = w > 1000 ? 680 : Math.Max(300, w - 160);
+            this.Resources["ContentDialogMaxWidth"] = contentW + 80;
+            this.Resources["ContentDialogMinWidth"] = Math.Min(contentW, 520);
+            this.MaxWidth = contentW + 80;
+            rootPanel.Width = contentW;
+            rootPanel.HorizontalAlignment = Windows.UI.Xaml.HorizontalAlignment.Stretch;
+            scrollNotes.MaxHeight = Math.Max(160, Math.Min(440, h - 300));
 
             this.PrimaryButtonClick += UpdateDialog_PrimaryButtonClick;
             this.SecondaryButtonClick += UpdateDialog_SecondaryButtonClick;

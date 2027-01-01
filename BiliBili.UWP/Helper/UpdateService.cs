@@ -359,13 +359,33 @@ namespace BiliBili.UWP.Helper
 
         #region 网络与多链路
 
-        static HttpClient CreateHttpClient()
+        static HttpClient CreateHttpClient(bool useSystemProxy = false)
         {
-            var handler = new HttpClientHandler() { AllowAutoRedirect = true };
+            var handler = new HttpClientHandler() { AllowAutoRedirect = true, UseProxy = useSystemProxy };
             var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(12) };
             client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "BiliUWP-Native-UpdateCheck/3.10.9.13");
             client.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "application/vnd.github+json, application/json");
             return client;
+        }
+
+        static async Task<string> GetStringWinRtAsync(string url)
+        {
+            using (var filter = new Windows.Web.Http.Filters.HttpBaseProtocolFilter())
+            {
+                filter.UseProxy = false;
+                filter.MaxConnectionsPerServer = 4;
+                using (var client = new Windows.Web.Http.HttpClient(filter))
+                using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(9)))
+                {
+                    client.DefaultRequestHeaders.TryAppendWithoutValidation("User-Agent", "BiliUWP-Native-UpdateCheck/3.10.9.13");
+                    var req = new Windows.Web.Http.HttpRequestMessage(Windows.Web.Http.HttpMethod.Get, new Uri(url));
+                    using (var resp = await client.SendRequestAsync(req).AsTask(cts.Token).ConfigureAwait(false))
+                    {
+                        if (!resp.IsSuccessStatusCode) throw new Exception("HTTP " + (int)resp.StatusCode);
+                        return await resp.Content.ReadAsStringAsync().AsTask(cts.Token).ConfigureAwait(false);
+                    }
+                }
+            }
         }
 
         private class TextFetchResult
@@ -374,25 +394,44 @@ namespace BiliBili.UWP.Helper
             public string Source;
         }
 
-        static async Task<TextFetchResult> FetchManifestFromUrlAsync(string url, string label)
+        static string ExtractManifestText(string text, string url)
         {
-            using (var client = CreateHttpClient())
-            using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(9)))
+            string trimmed = (text ?? "").TrimStart();
+            if (url.Contains("api.github.com/repos/") && url.Contains("/contents/"))
+            {
+                var obj = JObject.Parse(text);
+                string b64 = ((string)obj["content"] ?? "").Replace("\n", "").Replace("\r", "");
+                if (!string.IsNullOrWhiteSpace(b64))
+                {
+                    string decoded = Encoding.UTF8.GetString(Convert.FromBase64String(b64));
+                    if (!string.IsNullOrWhiteSpace(decoded)) return decoded;
+                }
+            }
+            if (trimmed.StartsWith("{")) return text;
+            throw new Exception("清单格式不匹配");
+        }
+
+        static async Task<TextFetchResult> FetchViaSystemHttpAsync(string url, string label, bool useProxy)
+        {
+            using (var client = CreateHttpClient(useProxy))
+            using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(useProxy ? 7 : 8)))
             {
                 var resp = await client.GetAsync(url, HttpCompletionOption.ResponseContentRead, cts.Token).ConfigureAwait(false);
                 if (!resp.IsSuccessStatusCode) throw new Exception("HTTP " + (int)resp.StatusCode);
                 string text = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
-                string trimmed = text.TrimStart();
-                if (trimmed.StartsWith("{")) return new TextFetchResult() { Text = text, Source = label };
-                if (url.Contains("api.github.com/repos/") && url.Contains("/contents/"))
-                {
-                    var obj = JObject.Parse(text);
-                    string b64 = ((string)obj["content"] ?? "").Replace("\n", "").Replace("\r", "");
-                    string decoded = Encoding.UTF8.GetString(Convert.FromBase64String(b64));
-                    if (!string.IsNullOrWhiteSpace(decoded)) return new TextFetchResult() { Text = decoded, Source = label };
-                }
-                throw new Exception("清单格式不匹配");
+                return new TextFetchResult() { Text = ExtractManifestText(text, url), Source = label };
             }
+        }
+
+        static async Task<TextFetchResult> FetchViaWinRtAsync(string url, string label)
+        {
+            string text = await GetStringWinRtAsync(url).ConfigureAwait(false);
+            return new TextFetchResult() { Text = ExtractManifestText(text, url), Source = label };
+        }
+
+        static Task<TextFetchResult> FetchManifestFromUrlAsync(string url, string label)
+        {
+            return FetchViaWinRtAsync(url, label + " · WinRT");
         }
 
         static async Task<TextFetchResult> RaceAsync(List<Task<TextFetchResult>> tasks, int secondsTimeout)
@@ -403,18 +442,66 @@ namespace BiliBili.UWP.Helper
             {
                 TimeSpan left = deadline - DateTime.UtcNow;
                 if (left <= TimeSpan.Zero) break;
-                var allTask = Task.WhenAny(pending);
-                var completed = await Task.WhenAny(allTask, Task.Delay(left)).ConfigureAwait(false) as Task<TextFetchResult>;
-                if (completed == null) break;
-                pending.Remove(completed);
-                try
+                var timeout = Task.Delay(left);
+                var all = new List<Task>();
+                foreach (var t in pending) all.Add(t);
+                all.Add(timeout);
+                var finished = await Task.WhenAny(all).ConfigureAwait(false);
+                if (ReferenceEquals(finished, timeout)) break;
+                foreach (var t in pending.ToList())
                 {
-                    var res = await completed.ConfigureAwait(false);
-                    if (res != null && !string.IsNullOrWhiteSpace(res.Text)) return res;
+                    if (!t.IsCompleted) continue;
+                    pending.Remove(t);
+                    try
+                    {
+                        var res = await t.ConfigureAwait(false);
+                        if (res != null && !string.IsNullOrWhiteSpace(res.Text)) return res;
+                    }
+                    catch (Exception) { }
                 }
-                catch (Exception) { }
             }
             throw new Exception("所有清单链路均超时或不可用");
+        }
+
+        static async Task<string> FetchPlainTextAsync(string url, bool viaWinRt, int seconds)
+        {
+            if (viaWinRt) return await GetStringWinRtAsync(url).ConfigureAwait(false);
+            using (var c = CreateHttpClient(false))
+            using (var cts = new CancellationTokenSource(seconds * 1000))
+            using (var r = await c.GetAsync(url, cts.Token).ConfigureAwait(false))
+            {
+                if (!r.IsSuccessStatusCode) throw new Exception("HTTP " + (int)r.StatusCode);
+                return await r.Content.ReadAsStringAsync().ConfigureAwait(false);
+            }
+        }
+
+        static async Task<string> FetchReleasesTextRaceAsync(List<Task<TextFetchResult>> unused, int seconds)
+        {
+            string relsApi = "https://api.github.com/repos/" + RepoOwner + "/" + RepoName + "/releases?per_page=20";
+            var runners = new List<Task<string>>()
+            {
+                FetchPlainTextAsync(relsApi, false, seconds),
+                FetchPlainTextAsync(relsApi, true, seconds)
+            };
+            DateTime end = DateTime.UtcNow.AddSeconds(seconds);
+            while (runners.Count > 0)
+            {
+                TimeSpan left = end - DateTime.UtcNow;
+                if (left <= TimeSpan.Zero) break;
+                var timeout = Task.Delay(left);
+                var all = new List<Task>();
+                foreach (var t in runners) all.Add(t);
+                all.Add(timeout);
+                var finished = await Task.WhenAny(all).ConfigureAwait(false);
+                if (ReferenceEquals(finished, timeout)) break;
+                foreach (var t in runners.ToList())
+                {
+                    if (!t.IsCompleted) continue;
+                    runners.Remove(t);
+                    try { var txt = await t.ConfigureAwait(false); if (!string.IsNullOrWhiteSpace(txt)) return txt; } catch (Exception) { }
+                }
+            }
+            throw new Exception("Releases API 回退链路超时");
         }
 
         public static async Task<UpdateManifest> FetchManifestAsync()
@@ -432,39 +519,80 @@ namespace BiliBili.UWP.Helper
                     var m = ParseManifest(JObject.Parse(r.Text), r.Source);
                     if (m != null) return m;
                 }
-                catch (Exception ex) { errors.Add(ex.Message); }
+                catch (Exception ex) { errors.Add(DescribeNetworkError(ex)); }
             }
 
-            // 两条官方链路并发竞速：raw 清单与 GitHub Contents API 清单
+            // 多后端 + 多传输栈并发竞速：Release 稳定附件、Raw、Contents API、github.com raw
             string rawUrl = "https://raw.githubusercontent.com/" + RepoOwner + "/" + RepoName + "/master/docs/update/manifest.json";
+            string latestAssetManifest = "https://github.com/" + RepoOwner + "/" + RepoName + "/releases/latest/download/update-manifest.json";
             string apiContentUrl = "https://api.github.com/repos/" + RepoOwner + "/" + RepoName + "/contents/docs/update/manifest.json?ref=master";
-            var officialManifestTasks = new List<Task<TextFetchResult>>()
+            string githubRawRedirect = "https://github.com/" + RepoOwner + "/" + RepoName + "/raw/master/docs/update/manifest.json";
+            var urls = new List<KeyValuePair<string, string>>()
             {
-                FetchManifestFromUrlAsync(rawUrl, "GitHub Raw 清单"),
-                FetchManifestFromUrlAsync(apiContentUrl, "GitHub API 清单")
+                new KeyValuePair<string, string>(latestAssetManifest, "Release 稳定清单链路"),
+                new KeyValuePair<string, string>(rawUrl, "GitHub Raw 清单"),
+                new KeyValuePair<string, string>(apiContentUrl, "GitHub API 清单"),
+                new KeyValuePair<string, string>(githubRawRedirect, "GitHub 网页源清单")
             };
+            var officialManifestTasks = new List<Task<TextFetchResult>>();
+            foreach (var kv in urls)
+            {
+                officialManifestTasks.Add(FetchViaWinRtAsync(kv.Key, kv.Value + "（WinRT）"));
+                officialManifestTasks.Add(FetchViaSystemHttpAsync(kv.Key, kv.Value + "（直连）", false));
+            }
             try
             {
-                var r = await RaceAsync(officialManifestTasks, 11);
+                var r = await RaceAsync(officialManifestTasks, 12);
                 var m = ParseManifest(JObject.Parse(r.Text), r.Source);
                 if (m != null) return m;
             }
-            catch (Exception ex) { errors.Add(ex.Message); }
+            catch (Exception ex) { errors.Add(DescribeNetworkError(ex)); }
 
-            // 回退：Releases 列表 API
-            using (var client = CreateHttpClient())
-            using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10)))
+            // 第二梯队：允许使用系统代理的通道（照顾本身配置了可用代理的用户）
+            var proxyTasks = new List<Task<TextFetchResult>>();
+            foreach (var kv in urls.Take(2))
+                proxyTasks.Add(FetchViaSystemHttpAsync(kv.Key, kv.Value + "（系统代理）", true));
+            try
             {
-                string relsApi = "https://api.github.com/repos/" + RepoOwner + "/" + RepoName + "/releases?per_page=20";
-                var resp = await client.GetAsync(relsApi, cts.Token).ConfigureAwait(false);
-                if (resp.IsSuccessStatusCode)
-                {
-                    var j = JArray.Parse(await resp.Content.ReadAsStringAsync().ConfigureAwait(false));
-                    var m = ParseReleasesApi(j);
-                    if (m != null) return m;
-                }
+                var r = await RaceAsync(proxyTasks, 6);
+                var m = ParseManifest(JObject.Parse(r.Text), r.Source);
+                if (m != null) return m;
             }
-            throw new Exception("更新清单获取失败（" + (errors.Count > 0 ? errors[0] : "网络超时") + "）。请稍后重试或从浏览器打开下载页。");
+            catch (Exception ex) { errors.Add(DescribeNetworkError(ex)); }
+
+            // 回退：Releases 列表 API（WinRT 与 SystemHttp 并发）
+            string relsApi = "https://api.github.com/repos/" + RepoOwner + "/" + RepoName + "/releases?per_page=20";
+            try
+            {
+                var fastText = await FetchReleasesTextRaceAsync(null, 10);
+                var m = ParseReleasesApi(JArray.Parse(fastText));
+                if (m != null) return m;
+            }
+            catch (Exception ex) { errors.Add(DescribeNetworkError(ex)); }
+            var err = new Exception("更新清单获取失败（" + (errors.Count > 0 ? errors[0] : "网络超时") + "）。请稍后重试或从浏览器打开下载页。");
+            throw err;
+        }
+
+        static string DescribeNetworkError(Exception ex)
+        {
+            if (ex == null) return "未知错误";
+            var parts = new List<string>();
+            Exception cur = ex;
+            int depth = 0;
+            while (cur != null && depth < 4)
+            {
+                string m = cur.Message;
+                if (!string.IsNullOrWhiteSpace(m) && !parts.Contains(m)) parts.Add(m);
+                if (cur.HResult != 0)
+                {
+                    string hx = "0x" + cur.HResult.ToString("X8");
+                    if (!parts.Contains(hx)) parts.Add(hx);
+                }
+                cur = cur.InnerException;
+                depth++;
+            }
+            string full = string.Join(" / ", parts);
+            return full.Length > 260 ? full.Substring(0, 260) : full;
         }
 
         public static async Task<UpdateCheckResult> CheckAsync(bool manual)
@@ -489,7 +617,8 @@ namespace BiliBili.UWP.Helper
             }
             catch (Exception ex)
             {
-                return new UpdateCheckResult() { Success = false, CurrentVersion = cur, Error = ex.Message };
+                LogHelper.WriteLog("更新检查失败 manual=" + manual, LogType.ERROR, ex);
+                return new UpdateCheckResult() { Success = false, CurrentVersion = cur, Error = DescribeNetworkError(ex) };
             }
         }
 
@@ -549,10 +678,18 @@ namespace BiliBili.UWP.Helper
             {
                 TimeSpan left = deadline - DateTime.UtcNow;
                 if (left <= TimeSpan.Zero) break;
-                var done = await Task.WhenAny(Task.WhenAny(pending), Task.Delay(left)).ConfigureAwait(false) as Task<KeyValuePair<string, double>>;
-                if (done == null) break;
-                pending.Remove(done);
-                try { results.Add(await done); } catch (Exception) { }
+                var timeout = Task.Delay(left);
+                var all = new List<Task>();
+                foreach (var t in pending) all.Add(t);
+                all.Add(timeout);
+                var finished = await Task.WhenAny(all).ConfigureAwait(false);
+                if (ReferenceEquals(finished, timeout)) break;
+                foreach (var t in pending.ToList())
+                {
+                    if (!t.IsCompleted) continue;
+                    pending.Remove(t);
+                    try { results.Add(await t.ConfigureAwait(false)); } catch (Exception) { }
+                }
                 if (results.Count > 0 && results.Count >= Math.Min(2, best.Count)) break;
             }
             if (results.Count == 0) return urls[0];
