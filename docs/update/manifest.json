@@ -1,8 +1,16 @@
 {
-  "latest": "3.10.9.15",
+  "latest": "3.10.9.16",
   "manifestMirrors": [],
   "notes": "应用内更新通道使用 assets 中的单架构 MSIX 差量/安装源；mirrors 数组用于填入境内官方平台（如 Gitee/GitCode）镜像附件链接，国内链接排在首位优先使用。全量 EXE 仅供首次安装。",
   "releases": [
+    {
+      "version": "3.10.9.16",
+      "date": "2027-01-01",
+      "tag": "v3.10.9.16",
+      "notes": [
+        "01、修复更新弹窗水平位置偏左的问题，使用原生 ContentDialog 默认居中模板显示加宽完整日志。"
+      ]
+    },
     {
       "version": "3.10.9.15",
       "date": "2027-01-01",
@@ -302,35 +310,23 @@
         "06、音量亮度设置保存",
         "07、支持高级弹幕(Model 7)"
       ]
-    },
-    {
-      "version": "3.6.4.0",
-      "date": "2018-05-07",
-      "tag": "v3.6.4.0",
-      "notes": [
-        "01、修复专栏无法打开",
-        "02、增加动态话题支持",
-        "03、播放器支持手势操作(快进、音量、亮度调节)",
-        "04、增加反馈页面",
-        "05、修复其他BUG"
-      ]
     }
   ],
   "assets": {
-    "3.10.9.15": {
+    "3.10.9.16": {
       "x64": {
-        "msix": "https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.15/BiliUWP-x64.msix",
+        "msix": "https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.16/BiliUWP-x64.msix",
         "mirrors": [],
-        "sha256": "e5cdb928b4b181a121069b041206b0f9edb6e359107f1c1354a1cfc1703101e0",
-        "size": 54575571,
-        "appinstaller": "https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.15/BiliUWP-x64.appinstaller"
+        "sha256": "12b7d81162f3201872c8dbab34c3982038fb66525a248bb540addfb44442893d",
+        "size": 54585884,
+        "appinstaller": "https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.16/BiliUWP-x64.appinstaller"
       },
       "x86": {
-        "msix": "https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.15/BiliUWP-x86.msix",
+        "msix": "https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.16/BiliUWP-x86.msix",
         "mirrors": [],
-        "sha256": "68d4aa6b907c5a3580f672a9fc4f5a8f5b26a2022dca4144d50ff61050cc4246",
-        "size": 50775908,
-        "appinstaller": "https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.15/BiliUWP-x86.appinstaller"
+        "sha256": "7f2cd69baae94152ac213e0c774c093de9d4d9f4dfeff593f1656885576c503b",
+        "size": 50775647,
+        "appinstaller": "https://github.com/Komorebi-Luna/biliuwp/releases/download/v3.10.9.16/BiliUWP-x86.appinstaller"
       }
     }
   }

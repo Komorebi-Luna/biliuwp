@@ -34,10 +34,11 @@ namespace BiliBili.UWP.Controls
             double w = 800, h = 800;
             try { w = Windows.UI.Xaml.Window.Current.Bounds.Width; h = Windows.UI.Xaml.Window.Current.Bounds.Height; } catch (Exception) { }
             double contentW = w > 1000 ? 680 : Math.Max(280, w - 200);
-            host.MaxWidth = contentW + 80;
-            host.Resources["ContentDialogMaxWidth"] = contentW + 80;
             rootPanel.Width = contentW;
             rootPanel.HorizontalAlignment = Windows.UI.Xaml.HorizontalAlignment.Stretch;
+            host.HorizontalAlignment = Windows.UI.Xaml.HorizontalAlignment.Center;
+            host.VerticalAlignment = Windows.UI.Xaml.VerticalAlignment.Center;
+            host.HorizontalContentAlignment = Windows.UI.Xaml.HorizontalAlignment.Stretch;
             scrollNotes.MaxHeight = Math.Max(160, Math.Min(420, h - 310));
         }
 
